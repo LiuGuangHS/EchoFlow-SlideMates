@@ -26,24 +26,18 @@ description: "常见问题解答"
 
 通常是模型配置错误。建议先在设置页底部点击「**服务测试**」验证配置，再排查具体问题。
 
-也可以查看后端日志：
-```bash
-docker logs --tail 200 banana-slides-backend
-```
+也可以查看启动后端服务的终端输出，通常会包含具体错误信息。
 
 ## 修改 .env 后没有生效
 
-- Docker 部署需重启容器才生效。
+- 修改 `.env` 后需重启后端服务才生效。
 - 如果在网页设置页配置过参数，数据库中的值优先级高于 `.env`，点击「**还原默认设置**」可以清除。
 
 ## PPT 翻新上传后解析结果不对
 
 - 推荐先在本地将 PPTX 转为 PDF 再上传，效果更稳定。
 - 直接上传 PPTX 需要服务端 LibreOffice 转换，可能因缺少字体（微软雅黑、Calibri 等）导致排版偏差。
-- Docker 用户需要在容器内安装 LibreOffice 才支持 PPTX 上传：
-  ```bash
-  docker exec -it banana-slides-backend bash -c "apt-get update && apt-get install -y libreoffice-impress"
-  ```
+- 直接上传 PPTX 需要本机安装 LibreOffice；如果不想安装，建议先在本地导出为 PDF 后上传。
 
 ## 如何更改画面比例？
 
@@ -54,7 +48,7 @@ docker logs --tail 200 banana-slides-backend
 ## 生成速度很慢
 
 - 在「**设置**」中调大「**描述生成最大并发数**」和「**图像生成最大并发数**」，提高并行度。
-- 如果使用免费 API 额度，可能有速率限制，考虑使用付费额度或 [AIHubMix](https://aihubmix.com/?aff=17EC) 等中转服务。
+- 如果使用免费 API 额度，可能有速率限制，考虑使用付费额度或 [EchoFlowAPI](https://api.echoflow.cn/) 等中转服务。
 
 ## 如何只重新生成某一页？
 

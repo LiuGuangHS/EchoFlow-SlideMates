@@ -3,7 +3,7 @@ title: "Desktop App"
 description: "Install the desktop app, package locally, and verify releases"
 ---
 
-The desktop app uses Electron for the frontend shell and a PyInstaller-packaged backend for local APIs. It is intended for local use: you do not need to start browser-mode frontend/backend services manually, and you do not need Docker at runtime.
+The desktop app uses Electron for the frontend shell and a PyInstaller-packaged backend for local APIs. It is intended for local use: you do not need to start browser-mode frontend/backend services manually.
 
 <Note>
   The desktop app still requires valid model provider credentials. On first launch, open **Settings** and configure the provider, models, and API key. The settings are stored in the local app data directory.
@@ -11,7 +11,7 @@ The desktop app uses Electron for the frontend shell and a PyInstaller-packaged 
 
 ## Install a Released Build
 
-Download the installer for your platform from [GitHub Releases](https://github.com/Anionex/banana-slides/releases).
+Download the installer for your platform from [GitHub Releases](https://github.com/LiuGuangHS/EchoFlowAI-PPT/releases).
 
 | System | Artifact | Installation |
 |--------|----------|--------------|
@@ -92,7 +92,7 @@ Desktop releases are driven by `.github/workflows/release-desktop.yml`. Pushing 
 5. Running `npm run build:win`, `npm run build:mac`, and `npm run build:linux` on Windows, macOS, and Linux runners.
 6. Uploading `desktop/dist/*` to a GitHub draft Release.
 
-Before publishing the draft Release, manually check artifact names, version numbers, platform coverage, and release notes. The desktop update check reads the latest GitHub Release from `Anionex/banana-slides` and uses `build-meta.json` commit timestamps to avoid showing older releases as updates.
+Before publishing the draft Release, manually check artifact names, version numbers, platform coverage, and release notes. The desktop update check reads the latest GitHub Release from `LiuGuangHS/EchoFlowAI-PPT` and uses `build-meta.json` commit timestamps to avoid showing older releases as updates.
 
 ## Signing and Distribution Limits
 

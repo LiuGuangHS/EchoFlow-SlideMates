@@ -34,7 +34,7 @@ const homeI18n = {
       theme: { label: '主题模式', light: '浅色', dark: '深色', system: '跟随系统' }
     },
     home: {
-      title: '蕉幻',
+      title: 'EchoFlow AI PPT',
       subtitle: 'Vibe your slides like vibe coding',
       tagline: '基于 nano banana pro🍌 的原生 AI PPT 生成器',
       features: {
@@ -282,11 +282,6 @@ export const Home: React.FC = () => {
       setSearchParams(nextSearchParams, { replace: true });
     }
   }, [searchParams, setSearchParams]);
-
-  const handleOpenMaterialModal = () => {
-    // 在主页始终生成全局素材，不关联任何项目
-    setIsMaterialModalOpen(true);
-  };
 
   const textareaRef = useRef<MarkdownTextareaRef>(null);
   const [isMaterialSelectorOpen, setIsMaterialSelectorOpen] = useState(false);
@@ -722,544 +717,348 @@ export const Home: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-yellow-50 via-orange-50/30 to-pink-50/50 dark:from-background-primary dark:via-background-primary dark:to-background-primary relative overflow-hidden">
-      {/* 背景装饰元素 - 仅在亮色模式显示 */}
-      <div className="absolute inset-0 overflow-hidden pointer-events-none dark:hidden">
-        <div className="absolute -top-40 -right-40 w-80 h-80 bg-banana-500/10 rounded-full blur-3xl animate-pulse"></div>
-        <div className="absolute -bottom-40 -left-40 w-96 h-96 bg-orange-400/10 rounded-full blur-3xl animate-pulse" style={{ animationDelay: '1s' }}></div>
-        <div className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 w-72 h-72 bg-yellow-400/5 rounded-full blur-3xl"></div>
-      </div>
+    <div className="flex h-screen overflow-hidden bg-gray-50 dark:bg-background-primary">
 
-      {/* 导航栏 — web only */}
+      {/* 左侧边栏 - 桌面端显示 */}
       {!isDesktop && (
-      <nav className="relative z-50 h-16 md:h-18 bg-white/40 dark:bg-background-primary backdrop-blur-2xl dark:backdrop-blur-none dark:border-b dark:border-border-primary">
-
-        <div className="max-w-7xl mx-auto px-4 md:px-6 h-full flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <div className="flex items-center">
-              <img
-                src={logoUrl}
-                alt="蕉幻 Banana Slides Logo"
-                className="h-10 md:h-12 w-auto rounded-lg object-contain"
-              />
-            </div>
-            <span className="text-xl md:text-2xl font-bold bg-gradient-to-r from-banana-600 via-orange-500 to-pink-500 bg-clip-text text-transparent">
-              蕉幻
+        <aside className="hidden md:flex flex-col w-56 shrink-0 bg-white dark:bg-background-secondary border-r border-gray-100 dark:border-border-primary">
+          {/* Logo */}
+          <div className="flex items-center gap-2.5 px-5 h-14 border-b border-gray-100 dark:border-border-primary shrink-0">
+            <img src={logoUrl} alt="logo" className="h-7 w-7 rounded-xl object-contain" />
+            <span className="text-sm font-bold bg-gradient-to-r from-indigo-600 to-violet-600 bg-clip-text text-transparent tracking-tight">
+              EchoFlow AI PPT
             </span>
           </div>
-          <div className="flex items-center gap-2 md:gap-3">
-            {/* 桌面端：带文字的素材生成按钮 */}
-            <Button
-              variant="ghost"
-              size="sm"
-              icon={<ImagePlus size={16} className="md:w-[18px] md:h-[18px]" />}
-              onClick={handleOpenMaterialModal}
-              className="hidden sm:inline-flex hover:bg-banana-100/60 hover:shadow-sm hover:scale-105 transition-all duration-200 font-medium"
-            >
-              <span className="hidden md:inline">{t('nav.materialGenerate')}</span>
-            </Button>
-            {/* 手机端：仅图标的素材生成按钮 */}
-            <Button
-              variant="ghost"
-              size="sm"
-              icon={<ImagePlus size={16} />}
-              onClick={handleOpenMaterialModal}
-              className="sm:hidden hover:bg-banana-100/60 hover:shadow-sm hover:scale-105 transition-all duration-200"
-              title={t('nav.materialGenerate')}
-            />
-            {/* 桌面端：带文字的素材中心按钮 */}
-            <Button
-              variant="ghost"
-              size="sm"
-              icon={<FolderOpen size={16} className="md:w-[18px] md:h-[18px]" />}
-              onClick={() => setIsMaterialCenterOpen(true)}
-              className="hidden sm:inline-flex hover:bg-banana-100/60 hover:shadow-sm hover:scale-105 transition-all duration-200 font-medium"
-            >
-              <span className="hidden md:inline">{t('nav.materialCenter')}</span>
-            </Button>
-            {/* 手机端：仅图标的素材中心按钮 */}
-            <Button
-              variant="ghost"
-              size="sm"
-              icon={<FolderOpen size={16} />}
-              onClick={() => setIsMaterialCenterOpen(true)}
-              className="sm:hidden hover:bg-banana-100/60 hover:shadow-sm hover:scale-105 transition-all duration-200"
-              title={t('nav.materialCenter')}
-            />
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => navigate('/history')}
-              className="text-xs md:text-sm hover:bg-banana-100/60 hover:shadow-sm hover:scale-105 transition-all duration-200 font-medium"
-            >
-              <span className="hidden sm:inline">{t('nav.history')}</span>
-              <span className="sm:hidden">{t('nav.history')}</span>
-            </Button>
-            <Button
-              variant="ghost"
-              size="sm"
-              icon={<Settings size={16} className="md:w-[18px] md:h-[18px]" />}
-              onClick={() => navigate('/settings')}
-              className="text-xs md:text-sm hover:bg-banana-100/60 hover:shadow-sm hover:scale-105 transition-all duration-200 font-medium"
-            >
-              <span className="hidden md:inline">{t('nav.settings')}</span>
-            </Button>
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => setIsHelpModalOpen(true)}
-              className="hidden md:inline-flex hover:bg-banana-50/50"
-            >
-              {t('nav.help')}
-            </Button>
-            {/* 移动端帮助按钮 */}
-            <Button
-              variant="ghost"
-              size="sm"
-              icon={<HelpCircle size={16} />}
-              onClick={() => setIsHelpModalOpen(true)}
-              className="md:hidden hover:bg-banana-100/60 hover:shadow-sm hover:scale-105 transition-all duration-200"
-              title={t('nav.help')}
-            />
-            {/* 分隔线 */}
-            <div className="h-5 w-px bg-gray-300 dark:bg-border-primary mx-1" />
-            {/* 语言切换按钮 */}
+
+          {/* 导航列表 */}
+          <nav className="flex-1 px-3 py-4 space-y-0.5 overflow-y-auto">
+            {[
+              { key: 'new', icon: <Sparkles size={16} />, label: t('home.tabs.idea'), active: true, onClick: () => {} },
+              { key: 'history', icon: <FolderOpen size={16} />, label: t('nav.history'), active: false, onClick: () => navigate('/history') },
+              { key: 'material', icon: <ImagePlus size={16} />, label: t('nav.materialGenerate'), active: false, onClick: () => navigate('/materials/generate') },
+              { key: 'center', icon: <Search size={16} />, label: t('nav.materialCenter'), active: false, onClick: () => navigate('/materials/center') },
+              { key: 'settings', icon: <Settings size={16} />, label: t('nav.settings'), active: false, onClick: () => navigate('/settings') },
+              { key: 'help', icon: <HelpCircle size={16} />, label: t('nav.help'), active: false, onClick: () => setIsHelpModalOpen(true) },
+            ].map(item => (
+              <button
+                key={item.key}
+                onClick={item.onClick}
+                className={`w-full flex items-center gap-3 px-3 py-2 rounded-xl text-sm font-medium transition-colors ${
+                  item.active
+                    ? 'bg-indigo-50 text-indigo-600 dark:bg-indigo-900/20 dark:text-indigo-400'
+                    : 'text-gray-600 dark:text-foreground-secondary hover:bg-gray-50 dark:hover:bg-background-hover hover:text-gray-900'
+                }`}
+              >
+                {item.icon}
+                {item.label}
+              </button>
+            ))}
+          </nav>
+
+          {/* 底部工具栏 */}
+          <div className="px-3 pb-4 border-t border-gray-100 dark:border-border-primary pt-3 space-y-1">
             <button
               onClick={() => i18n.changeLanguage(i18n.language?.startsWith('zh') ? 'en' : 'zh')}
-              className="flex items-center gap-1 px-2 py-1 text-xs font-medium text-gray-600 dark:text-foreground-tertiary hover:text-gray-900 dark:hover:text-gray-100 hover:bg-banana-100/60 dark:hover:bg-background-hover rounded-md transition-all"
-              title={t('settings.language.label')}
+              className="w-full flex items-center gap-3 px-3 py-2 rounded-xl text-sm text-gray-500 hover:bg-gray-50 hover:text-gray-800 dark:text-foreground-tertiary dark:hover:bg-background-hover transition-colors"
             >
-              <Globe size={14} />
-              <span>{i18n.language?.startsWith('zh') ? 'EN' : '中'}</span>
+              <Globe size={16} />
+              <span>{i18n.language?.startsWith('zh') ? 'English' : '中文'}</span>
             </button>
-            {/* 主题切换按钮 */}
             <div className="relative" ref={themeMenuRef}>
               <button
                 onClick={() => setIsThemeMenuOpen(!isThemeMenuOpen)}
-                className="flex items-center gap-1 p-1.5 text-gray-600 dark:text-foreground-tertiary hover:text-gray-900 dark:hover:text-gray-100 hover:bg-banana-100/60 dark:hover:bg-background-hover rounded-md transition-all"
-                title={t('settings.theme.label')}
+                className="w-full flex items-center gap-3 px-3 py-2 rounded-xl text-sm text-gray-500 hover:bg-gray-50 hover:text-gray-800 dark:text-foreground-tertiary dark:hover:bg-background-hover transition-colors"
               >
                 {theme === 'system' ? <Monitor size={16} /> : isDark ? <Moon size={16} /> : <Sun size={16} />}
-                <ChevronDown size={12} className={`transition-transform ${isThemeMenuOpen ? 'rotate-180' : ''}`} />
+                <span>{t('settings.theme.label')}</span>
               </button>
-              {/* 主题下拉菜单 */}
               {isThemeMenuOpen && (
                 <>
                   <div className="fixed inset-0 z-40" onClick={() => setIsThemeMenuOpen(false)} />
-                  <div className="absolute right-0 top-full mt-1 z-50 bg-white dark:bg-background-secondary border border-gray-200 dark:border-border-primary rounded-lg shadow-lg dark:shadow-none py-1 min-w-[120px]">
-                    <button
-                      onClick={() => { setTheme('light'); setIsThemeMenuOpen(false); }}
-                      className={`w-full flex items-center gap-2 px-3 py-2 text-sm hover:bg-gray-100 dark:hover:bg-background-hover transition-colors ${theme === 'light' ? 'text-banana' : 'text-gray-700 dark:text-foreground-secondary'}`}
-                    >
-                      <Sun size={14} />
-                      <span>{t('settings.theme.light')}</span>
-                    </button>
-                    <button
-                      onClick={() => { setTheme('dark'); setIsThemeMenuOpen(false); }}
-                      className={`w-full flex items-center gap-2 px-3 py-2 text-sm hover:bg-gray-100 dark:hover:bg-background-hover transition-colors ${theme === 'dark' ? 'text-banana' : 'text-gray-700 dark:text-foreground-secondary'}`}
-                    >
-                      <Moon size={14} />
-                      <span>{t('settings.theme.dark')}</span>
-                    </button>
-                    <button
-                      onClick={() => { setTheme('system'); setIsThemeMenuOpen(false); }}
-                      className={`w-full flex items-center gap-2 px-3 py-2 text-sm hover:bg-gray-100 dark:hover:bg-background-hover transition-colors ${theme === 'system' ? 'text-banana' : 'text-gray-700 dark:text-foreground-secondary'}`}
-                    >
-                      <Monitor size={14} />
-                      <span>{t('settings.theme.system')}</span>
-                    </button>
+                  <div className="absolute left-0 bottom-full mb-1 z-50 bg-white dark:bg-background-elevated border border-gray-100 dark:border-border-primary rounded-xl shadow-lg py-1 min-w-[130px]">
+                    {[
+                      { mode: 'light' as const, icon: <Sun size={13} />, label: t('settings.theme.light') },
+                      { mode: 'dark' as const, icon: <Moon size={13} />, label: t('settings.theme.dark') },
+                      { mode: 'system' as const, icon: <Monitor size={13} />, label: t('settings.theme.system') },
+                    ].map(({ mode, icon, label }) => (
+                      <button
+                        key={mode}
+                        onClick={() => { setTheme(mode); setIsThemeMenuOpen(false); }}
+                        className={`w-full flex items-center gap-2 px-3 py-2 text-xs hover:bg-indigo-50 dark:hover:bg-background-hover transition-colors ${theme === mode ? 'text-indigo-600 font-semibold' : 'text-gray-600 dark:text-foreground-secondary'}`}
+                      >
+                        {icon}<span>{label}</span>
+                      </button>
+                    ))}
                   </div>
                 </>
               )}
             </div>
-            {/* 分隔线 */}
-            <div className="h-5 w-px bg-gray-300 dark:bg-border-primary mx-1" />
-            {/* GitHub 仓库卡片 */}
-            <GithubRepoCard />
-            {/* 分隔线 */}
+            <div className="px-1 pt-1">
+              <GithubRepoCard />
+            </div>
           </div>
-        </div>
-      </nav>
+        </aside>
       )}
 
-      {/* 主内容 */}
-      <main className="relative max-w-5xl mx-auto px-3 md:px-4 py-8 md:py-12">
-        {/* Hero 标题区 */}
-        <div className="text-center mb-10 md:mb-16 space-y-4 md:space-y-6">
-          <div className="inline-flex items-center gap-2 px-4 py-2 bg-white/60 dark:bg-background-secondary backdrop-blur-sm rounded-full shadow-sm dark:shadow-none mb-4">
-            <span className="text-2xl animate-pulse"><Sparkles size={20} className="text-orange-500 dark:text-banana" /></span>
-            <span className="text-sm font-medium text-gray-700 dark:text-foreground-secondary">{t('home.tagline')}</span>
+      {/* 右侧主区域 */}
+      <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
+
+        {/* 顶部栏 - 移动端 & 桌面端都有 */}
+        <div className="h-14 border-b border-gray-100 dark:border-border-primary bg-white dark:bg-background-secondary flex items-center justify-between px-4 md:px-6 shrink-0">
+          <div className="flex items-center gap-2.5">
+            {/* 仅移动端显示 logo */}
+            <img src={logoUrl} alt="logo" className="h-7 w-7 rounded-xl object-contain md:hidden" />
           </div>
-
-          <h1 className="text-4xl md:text-6xl lg:text-7xl font-extrabold leading-tight">
-            <span className="bg-gradient-to-r from-yellow-600 via-orange-500 to-pink-500 dark:from-banana-dark dark:via-banana dark:to-banana-light bg-clip-text text-transparent dark:italic" style={{
-              backgroundSize: '200% auto',
-              animation: 'gradient 3s ease infinite',
-            }}>
-              {i18n.language?.startsWith('zh') ? `${t('home.title')} · Banana Slides` : 'Banana Slides'}
-            </span>
-          </h1>
-
-          <p className="text-lg md:text-xl text-gray-600 dark:text-foreground-secondary max-w-2xl mx-auto font-light">
-            {t('home.subtitle')}
-          </p>
-
-          {/* 特性标签 */}
-          <div className="flex flex-wrap items-center justify-center gap-2 md:gap-3 pt-4">
-            {[
-              { icon: <Sparkles size={14} className="text-yellow-600 dark:text-banana" />, label: t('home.features.oneClick') },
-              { icon: <FileEdit size={14} className="text-blue-500 dark:text-blue-400" />, label: t('home.features.naturalEdit') },
-              { icon: <Search size={14} className="text-orange-500 dark:text-orange-400" />, label: t('home.features.regionEdit') },
-
-              { icon: <Paperclip size={14} className="text-green-600 dark:text-green-400" />, label: t('home.features.export') },
-            ].map((feature, idx) => (
-              <span
-                key={idx}
-                className="inline-flex items-center gap-1 px-3 py-1.5 bg-white/70 dark:bg-background-secondary backdrop-blur-sm rounded-full text-xs md:text-sm text-gray-700 dark:text-foreground-secondary border border-gray-200/50 dark:border-border-primary shadow-sm dark:shadow-none hover:shadow-md dark:hover:border-border-hover transition-all hover:scale-105 cursor-default"
-              >
-                {feature.icon}
-                {feature.label}
-              </span>
-            ))}
+          <div className="flex items-center gap-2">
+            {/* 移动端导航按钮 */}
+            <Button variant="ghost" size="sm" icon={<ImagePlus size={15} />} onClick={() => navigate('/materials/generate')} className="md:hidden text-gray-500" title={t('nav.materialGenerate')} />
+            <Button variant="ghost" size="sm" icon={<FolderOpen size={15} />} onClick={() => navigate('/history')} className="md:hidden text-gray-500" title={t('nav.history')} />
+            <Button variant="ghost" size="sm" icon={<Settings size={15} />} onClick={() => navigate('/settings')} className="md:hidden text-gray-500" title={t('nav.settings')} />
+            <button
+              onClick={() => i18n.changeLanguage(i18n.language?.startsWith('zh') ? 'en' : 'zh')}
+              className="md:hidden flex items-center gap-1 px-2 py-1 text-xs text-gray-500 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg transition-all"
+            >
+              <Globe size={13} />
+            </button>
+            <div className="hidden md:block">
+              <GithubRepoCard />
+            </div>
           </div>
         </div>
 
-        {/* 创建卡片 */}
-        <Card className="p-4 md:p-10 bg-white/90 dark:bg-background-secondary backdrop-blur-xl dark:backdrop-blur-none shadow-2xl dark:shadow-none border-0 dark:border dark:border-border-primary hover:shadow-3xl dark:hover:shadow-none transition-all duration-300 dark:rounded-2xl">
-          {/* 选项卡 */}
-          <div className="flex flex-col sm:flex-row gap-2 sm:gap-4 mb-6 md:mb-8">
-            {(Object.keys(tabConfig) as CreationType[]).map((type) => {
-              const config = tabConfig[type];
-              return (
-                <button
-                  key={type}
-                  onClick={() => setActiveTab(type)}
-                  className={`flex-1 flex items-center justify-center gap-1.5 md:gap-2 px-3 md:px-6 py-2.5 md:py-3 rounded-lg dark:rounded-xl font-medium transition-all text-sm md:text-base touch-manipulation ${
-                    activeTab === type
-                      ? 'bg-gradient-to-r from-banana-500 to-banana-600 dark:from-banana dark:to-banana text-black shadow-yellow dark:shadow-lg dark:shadow-banana/20'
-                      : 'bg-white dark:bg-background-elevated border border-gray-200 dark:border-border-primary text-gray-700 dark:text-foreground-secondary hover:bg-banana-50 dark:hover:bg-background-hover active:bg-banana-100'
-                  }`}
-                >
-                  <span className="scale-90 md:scale-100">{config.icon}</span>
-                  <span className="truncate">{config.label}</span>
-                </button>
-              );
-            })}
-          </div>
+        {/* 主内容滚动区 */}
+        <div className="flex-1 overflow-y-auto">
+          <div className="max-w-[1500px] mx-auto py-6 px-6 lg:px-12">
 
-          {/* 描述 */}
-          <div className="relative">
-            <p className="text-sm md:text-base mb-4 md:mb-6 leading-relaxed">
-              <span className="inline-flex items-center gap-2 text-gray-600 dark:text-foreground-tertiary">
-                <Lightbulb size={16} className="text-banana-600 dark:text-banana flex-shrink-0" />
-                <span className="font-semibold">
-                  {tabConfig[activeTab].description}
-                </span>
+            {/* 创建卡片 */}
+            <Card className="bg-gradient-to-br from-white to-slate-50 dark:bg-background-secondary dark:bg-none border border-slate-200 dark:border-border-primary shadow-sm rounded-3xl p-6 md:p-8">
+              <div className="grid lg:grid-cols-[380px_minmax(0,1fr)] gap-8 items-start">
+                <div className="space-y-3">
+                  <div>
+                    <h2 className="text-xl font-black tracking-tight text-gray-950 dark:text-foreground-primary">选择创建方式</h2>
+                    <p className="text-base text-gray-400 mt-1.5">Choose how you want to start</p>
+                  </div>
+
+              {/* 模式选择 2x2 */}
+              <div className="grid grid-cols-1 gap-3">
+                {(Object.keys(tabConfig) as CreationType[]).map((type) => {
+                  const cfg = tabConfig[type];
+                  const isActive = activeTab === type;
+                  return (
+                    <button
+                      key={type}
+                      onClick={() => setActiveTab(type)}
+                      className={`relative flex flex-col items-start gap-3 p-5 min-h-[116px] rounded-2xl border-2 text-left transition-all duration-200 ${
+                        isActive
+                          ? 'border-indigo-400 bg-indigo-100/70 dark:bg-indigo-900/20 shadow-sm'
+                          : 'border-slate-200 dark:border-border-primary bg-slate-50 dark:bg-background-elevated hover:border-indigo-200 hover:bg-indigo-50/70'
+                      }`}
+                    >
+                      {isActive && (
+                        <span className="absolute top-3 right-3 w-4 h-4 bg-indigo-500 rounded-full flex items-center justify-center">
+                          <svg viewBox="0 0 10 8" fill="none" className="w-2 h-2">
+                            <path d="M1 4l2.5 2.5L9 1" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+                          </svg>
+                        </span>
+                      )}
+                      <div className={`p-2.5 rounded-xl ${isActive ? 'bg-white text-indigo-600 dark:bg-indigo-800/40 dark:text-indigo-400 shadow-sm' : 'bg-white text-slate-400 dark:bg-background-hover dark:text-foreground-tertiary shadow-sm'}`}>
+                        {cfg.icon}
+                      </div>
+                      <div>
+                        <p className={`font-extrabold text-base leading-tight ${isActive ? 'text-indigo-700 dark:text-indigo-300' : 'text-gray-800 dark:text-foreground-secondary'}`}>
+                          {cfg.label}
+                        </p>
+                        <p className={`text-[15px] mt-1.5 leading-relaxed line-clamp-2 ${isActive ? 'text-indigo-500/85' : 'text-gray-400 dark:text-foreground-tertiary'}`}>
+                          {cfg.description}
+                        </p>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+                </div>
+
+                <div className="min-w-0 rounded-3xl bg-indigo-50/40 dark:bg-background-elevated border border-indigo-100 dark:border-border-primary p-6 md:p-8">
+                  <div className="flex items-start justify-between gap-4 mb-4">
+                    <div>
+                      <h2 className="text-2xl font-black tracking-tight text-gray-950 dark:text-foreground-primary">{tabConfig[activeTab].label}</h2>
+                      <p className="text-base text-gray-500 dark:text-foreground-tertiary mt-1.5">{tabConfig[activeTab].description}</p>
+                    </div>
+                    <div className="hidden sm:flex h-12 w-12 items-center justify-center rounded-2xl bg-white dark:bg-background-secondary text-indigo-500 border border-gray-100 dark:border-border-primary shadow-sm">
+                      {tabConfig[activeTab].icon}
+                    </div>
+                  </div>
+
+              {/* 输入区说明 */}
+              <div className="flex items-center justify-between mb-2">
+                <div className="flex items-center gap-1.5">
+                  <Lightbulb size={12} className="text-indigo-400" />
+                  <span className="text-sm text-gray-500 dark:text-foreground-tertiary font-medium">
+                    {tabConfig[activeTab].description}
+                  </span>
+                </div>
                 {tabConfig[activeTab].example && (
-                  <span className="relative group/tip inline-flex">
-                    <HelpCircle size={15} className="text-gray-400 dark:text-foreground-tertiary hover:text-banana-600 dark:hover:text-banana cursor-help transition-colors" />
-                    <span className="absolute left-1/2 -translate-x-1/2 bottom-full mb-2 hidden group-hover/tip:block z-50 w-72 md:w-80 p-3 bg-white dark:bg-background-elevated border border-gray-200 dark:border-border-primary rounded-lg shadow-xl dark:shadow-none text-xs text-gray-700 dark:text-foreground-secondary whitespace-pre-line leading-relaxed">
+                  <span className="relative group/tip">
+                    <HelpCircle size={13} className="text-gray-300 hover:text-indigo-400 cursor-help transition-colors" />
+                    <span className="absolute right-0 bottom-full mb-2 hidden group-hover/tip:block z-50 w-72 p-3 bg-white dark:bg-background-elevated border border-gray-100 dark:border-border-primary rounded-xl shadow-xl text-xs text-gray-600 dark:text-foreground-secondary whitespace-pre-line leading-relaxed">
                       {tabConfig[activeTab].example}
-                      <span className="absolute left-1/2 -translate-x-1/2 top-full -mt-px w-2 h-2 bg-white dark:bg-background-elevated border-r border-b border-gray-200 dark:border-border-primary rotate-45" />
                     </span>
                   </span>
                 )}
-              </span>
-            </p>
-          </div>
+              </div>
 
-          {/* 输入区 - 带工具栏 */}
-          <div className="mb-2">
-            {activeTab === 'ppt_renovation' ? (
-              /* PPT 翻新：文件上传区 */
-              <div className="space-y-4">
-                <div
-                  className="border-2 border-dashed border-gray-300 dark:border-border-primary rounded-xl p-8 text-center cursor-pointer hover:border-banana-400 dark:hover:border-banana transition-colors duration-200"
-                  onClick={() => renovationFileInputRef.current?.click()}
-                  onDragOver={(e) => { e.preventDefault(); e.stopPropagation(); }}
-                  onDrop={(e) => {
-                    e.preventDefault();
-                    e.stopPropagation();
-                    const file = e.dataTransfer.files[0];
-                    if (file && (file.name.toLowerCase().endsWith('.pdf') || file.name.toLowerCase().endsWith('.pptx') || file.name.toLowerCase().endsWith('.ppt'))) {
-                      setRenovationFile(file);
-                      const ext = file.name.split('.').pop()?.toLowerCase();
-                      if (ext === 'ppt' || ext === 'pptx') {
-                        show({ message: `💡 ${t('home.messages.pptTip')}`, type: 'info' });
-                      }
-                    } else {
-                      show({ message: t('home.renovation.onlyPdfPptx'), type: 'error' });
-                    }
-                  }}
-                >
-                  {renovationFile ? (
-                    <div className="flex items-center justify-center gap-3">
-                      <FileText size={24} className="text-banana-600 dark:text-banana" />
-                      <div className="text-left">
-                        <p className="text-sm font-medium text-gray-900 dark:text-white">{renovationFile.name}</p>
-                        <p className="text-xs text-gray-500 dark:text-foreground-tertiary">{(renovationFile.size / 1024 / 1024).toFixed(1)} MB</p>
+              {/* 输入区 */}
+              <div className="mb-3">
+                {activeTab === 'ppt_renovation' ? (
+                  <div className="space-y-4">
+                    <div
+                      className="border-2 border-dashed border-indigo-200 bg-white dark:bg-background-tertiary dark:border-border-primary rounded-xl p-8 text-center cursor-pointer hover:border-indigo-300 hover:bg-indigo-50/60 transition-all shadow-sm"
+                      onClick={() => renovationFileInputRef.current?.click()}
+                      onDragOver={(e) => { e.preventDefault(); e.stopPropagation(); }}
+                      onDrop={(e) => {
+                        e.preventDefault(); e.stopPropagation();
+                        const file = e.dataTransfer.files[0];
+                        if (file && (file.name.toLowerCase().endsWith('.pdf') || file.name.toLowerCase().endsWith('.pptx') || file.name.toLowerCase().endsWith('.ppt'))) {
+                          setRenovationFile(file);
+                          const ext = file.name.split('.').pop()?.toLowerCase();
+                          if (ext === 'ppt' || ext === 'pptx') show({ message: `💡 ${t('home.messages.pptTip')}`, type: 'info' });
+                        } else {
+                          show({ message: t('home.renovation.onlyPdfPptx'), type: 'error' });
+                        }
+                      }}
+                    >
+                      {renovationFile ? (
+                        <div className="flex items-center justify-center gap-3">
+                          <FileText size={22} className="text-indigo-500" />
+                          <div className="text-left">
+                            <p className="text-sm font-medium text-gray-800 dark:text-white">{renovationFile.name}</p>
+                            <p className="text-xs text-gray-400">{(renovationFile.size / 1024 / 1024).toFixed(1)} MB</p>
+                          </div>
+                          <button type="button" onClick={(e) => { e.stopPropagation(); setRenovationFile(null); }} className="ml-2 text-gray-300 hover:text-red-400 transition-colors">✕</button>
+                        </div>
+                      ) : (
+                        <div className="space-y-2">
+                          <Upload size={28} className="mx-auto text-indigo-300" />
+                          <p className="text-sm text-gray-500">{t('home.renovation.uploadHint')}</p>
+                          <p className="text-xs text-gray-400">{t('home.renovation.formatHint')}</p>
+                        </div>
+                      )}
+                    </div>
+                    <input ref={renovationFileInputRef} type="file" accept=".pdf,.pptx,.ppt" onChange={(e) => { const file = e.target.files?.[0]; if (file) { setRenovationFile(file); const ext = file.name.split('.').pop()?.toLowerCase(); if (ext === 'ppt' || ext === 'pptx') show({ message: `💡 ${t('home.messages.pptTip')}`, type: 'info' }); } e.target.value = ''; }} className="hidden" />
+                    <div className="flex items-center justify-between">
+                      <label className="flex items-center gap-2 cursor-pointer">
+                        <span className="text-sm text-gray-500">{t('home.renovation.keepLayout')}</span>
+                        <div className="relative">
+                          <input type="checkbox" checked={keepLayout} onChange={(e) => setKeepLayout(e.target.checked)} className="sr-only peer" />
+                          <div className="w-9 h-5 bg-gray-200 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-indigo-500"></div>
+                        </div>
+                      </label>
+                      <Button size="sm" onClick={handleSubmit} loading={isSubmitting || isGlobalLoading} disabled={!renovationFile} className="bg-gradient-to-r from-indigo-500 to-violet-500 hover:from-indigo-600 hover:to-violet-600 border-0 text-white shadow-sm text-xs px-4">
+                        {t('common.next')}
+                      </Button>
+                    </div>
+                  </div>
+                ) : (
+                  <MarkdownTextarea
+                    ref={textareaRef}
+                    placeholder={tabConfig[activeTab].placeholder}
+                    value={content}
+                    onChange={setContent}
+                    onPaste={handlePaste}
+                    onFiles={handleImageFiles}
+                    onDocumentFiles={handleDocumentFiles}
+                    onSelectFromLibrary={() => setIsMaterialSelectorOpen(true)}
+                    rows={activeTab === 'idea' ? 9 : 12}
+                    className="text-base bg-white border border-indigo-100 dark:border-border-primary dark:bg-background-tertiary focus-within:border-indigo-300 focus-within:ring-2 focus-within:ring-indigo-100 dark:focus-within:border-indigo-700 transition-all rounded-2xl shadow-sm"
+                    toolbarLeft={
+                      <div className="flex items-center gap-1">
+                        <button type="button" onClick={handlePaperclipClick} className="p-1.5 text-slate-400 bg-slate-50 hover:text-indigo-500 hover:bg-indigo-100 rounded-lg transition-colors" title={t('home.actions.selectFile')}>
+                          <Paperclip size={16} />
+                        </button>
+                        <div className="relative">
+                          <button type="button" onClick={() => setIsAspectRatioOpen(!isAspectRatioOpen)} className="flex items-center gap-1 px-2 py-1 text-xs text-slate-500 bg-slate-50 hover:text-indigo-500 hover:bg-indigo-100 rounded-lg transition-colors">
+                            <span>{aspectRatio}</span>
+                            <ChevronDown size={11} className={`transition-transform ${isAspectRatioOpen ? 'rotate-180' : ''}`} />
+                          </button>
+                          {isAspectRatioOpen && (
+                            <>
+                              <div className="fixed inset-0 z-40" onClick={() => setIsAspectRatioOpen(false)} />
+                              <div className="absolute left-0 bottom-full mb-1 z-50 bg-white dark:bg-background-elevated border border-indigo-100 dark:border-border-primary rounded-xl shadow-lg py-1 min-w-[80px]">
+                                {ASPECT_RATIO_OPTIONS.map((opt) => (
+                                  <button key={opt.value} onClick={() => { setAspectRatio(opt.value); setIsAspectRatioOpen(false); }} className={`w-full text-left px-3 py-1.5 text-xs hover:bg-indigo-50 transition-colors rounded-lg ${aspectRatio === opt.value ? 'text-indigo-600 font-semibold' : 'text-gray-600'}`}>
+                                    {opt.label}
+                                  </button>
+                                ))}
+                              </div>
+                            </>
+                          )}
+                        </div>
                       </div>
-                      <button
-                        type="button"
-                        onClick={(e) => { e.stopPropagation(); setRenovationFile(null); }}
-                        className="ml-2 text-gray-400 hover:text-red-500 transition-colors"
-                      >
-                        ✕
-                      </button>
-                    </div>
-                  ) : (
-                    <div className="space-y-2">
-                      <Upload size={32} className="mx-auto text-gray-400 dark:text-foreground-tertiary" />
-                      <p className="text-sm text-gray-600 dark:text-foreground-secondary">{t('home.renovation.uploadHint')}</p>
-                      <p className="text-xs text-gray-400 dark:text-foreground-tertiary">{t('home.renovation.formatHint')}</p>
-                    </div>
-                  )}
-                </div>
-                <input
-                  ref={renovationFileInputRef}
-                  type="file"
-                  accept=".pdf,.pptx,.ppt"
-                  onChange={(e) => {
-                    const file = e.target.files?.[0];
-                    if (file) {
-                      setRenovationFile(file);
-                      const ext = file.name.split('.').pop()?.toLowerCase();
-                      if (ext === 'ppt' || ext === 'pptx') {
-                        show({ message: `💡 ${t('home.messages.pptTip')}`, type: 'info' });
-                      }
                     }
-                    e.target.value = '';
-                  }}
-                  className="hidden"
-                />
+                    toolbarRight={
+                      <Button
+                        size="sm"
+                        onClick={handleSubmit}
+                        loading={isSubmitting || isGlobalLoading}
+                        disabled={!content.trim() || isUploadingImage || referenceFiles.some(f => f.parse_status === 'pending' || f.parse_status === 'parsing')}
+                        className="bg-gradient-to-r from-indigo-500 to-violet-500 hover:from-indigo-600 hover:to-violet-600 border-0 text-white shadow-sm text-xs px-4"
+                      >
+                        {referenceFiles.some(f => f.parse_status === 'pending' || f.parse_status === 'parsing') ? t('home.actions.parsing') : t('common.next')}
+                      </Button>
+                    }
+                  />
+                )}
+              </div>
 
-                {/* 保留布局 toggle */}
-                <div className="flex items-center justify-between">
-                  <label className="flex items-center gap-2 cursor-pointer group">
-                    <span className="text-sm text-gray-600 dark:text-foreground-tertiary group-hover:text-gray-900 dark:group-hover:text-white transition-colors">
-                      {t('home.renovation.keepLayout')}
-                    </span>
+              {/* 隐藏文件 input */}
+              <input ref={fileInputRef} type="file" multiple accept=".pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.csv,.txt,.md" onChange={handleFileSelect} className="hidden" />
+
+              <ReferenceFileList files={referenceFiles} onFileClick={setPreviewFileId} onFileDelete={handleFileRemove} onFileStatusChange={handleFileStatusChange} deleteMode="remove" className="mb-4" showToast={show} />
+
+              {/* 模板选择区 */}
+              <div className="pt-4 mt-4 border-t border-indigo-100 dark:border-border-primary">
+                <div className="flex items-center justify-between mb-3">
+                  <div className="flex items-center gap-2">
+                    <Palette size={14} className="text-indigo-400" />
+                    <h3 className="text-sm font-semibold text-gray-700 dark:text-white">{t('home.template.title')}</h3>
+                  </div>
+                  <label className="flex items-center gap-2 cursor-pointer">
+                    <span className="text-xs text-gray-400 hover:text-gray-600 transition-colors">{t('home.template.useTextStyle')}</span>
                     <div className="relative">
-                      <input
-                        type="checkbox"
-                        checked={keepLayout}
-                        onChange={(e) => setKeepLayout(e.target.checked)}
-                        className="sr-only peer"
-                      />
-                      <div className="w-11 h-6 bg-gray-200 dark:bg-background-hover peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-banana-300 dark:peer-focus:ring-banana/30 rounded-full peer peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white dark:after:bg-foreground-secondary after:border-gray-300 dark:after:border-border-hover after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-banana"></div>
+                      <input type="checkbox" checked={useTemplateStyle} onChange={(e) => { setUseTemplateStyle(e.target.checked); if (e.target.checked) { setSelectedTemplate(null); setSelectedTemplateId(null); setSelectedPresetTemplateId(null); } }} className="sr-only peer" />
+                      <div className="w-9 h-5 bg-gray-200 dark:bg-background-hover rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-indigo-500"></div>
                     </div>
                   </label>
-                  <Button
-                    size="sm"
-                    onClick={handleSubmit}
-                    loading={isSubmitting || isGlobalLoading}
-                    disabled={!renovationFile}
-                    className="shadow-sm dark:shadow-background-primary/30 text-xs md:text-sm px-3 md:px-4"
-                  >
-                    {t('common.next')}
-                  </Button>
+                </div>
+
+                <label className="flex items-center gap-2 cursor-pointer mb-3" title={t('home.template.multiModeHint')}>
+                  <input type="checkbox" checked={multiTemplateMode} onChange={(e) => setMultiTemplateMode(e.target.checked)} className="h-3.5 w-3.5 rounded border-gray-200 text-indigo-500 focus:ring-indigo-400" />
+                  <span className="text-xs text-gray-500 dark:text-foreground-tertiary">{t('home.template.multiMode')}</span>
+                  <span className="text-xs text-gray-300">{t('home.template.multiModeHint')}</span>
+                </label>
+
+                {useTemplateStyle ? (
+                  <TextStyleSelector value={templateStyle} onChange={setTemplateStyle} onToast={show} />
+                ) : (
+                  <TemplateSelector onSelect={handleTemplateSelect} selectedTemplateId={selectedTemplateId} selectedPresetTemplateId={selectedPresetTemplateId} showUpload={true} projectId={currentProjectId} />
+                )}
+              </div>
                 </div>
               </div>
-            ) : (
-            <MarkdownTextarea
-              ref={textareaRef}
-              placeholder={tabConfig[activeTab].placeholder}
-              value={content}
-              onChange={setContent}
-              onPaste={handlePaste}
-              onFiles={handleImageFiles}
-              onDocumentFiles={handleDocumentFiles}
-              onSelectFromLibrary={() => setIsMaterialSelectorOpen(true)}
-              rows={activeTab === 'idea' ? 4 : 8}
-              className="text-sm md:text-base border-2 border-gray-200 dark:border-border-primary dark:bg-background-tertiary dark:text-white focus-within:border-banana-400 dark:focus-within:border-banana transition-colors duration-200"
-              toolbarLeft={
-                <div className="flex items-center gap-1">
-                  <button
-                    type="button"
-                    onClick={handlePaperclipClick}
-                    className="p-1.5 text-gray-400 hover:text-gray-600 hover:bg-gray-100 dark:text-foreground-tertiary dark:hover:text-foreground-secondary dark:hover:bg-background-hover rounded transition-colors active:scale-95 touch-manipulation"
-                    title={t('home.actions.selectFile')}
-                  >
-                    <Paperclip size={18} />
-                  </button>
-                  {/* 画面比例选择 */}
-                  <div className="relative">
-                    <button
-                      type="button"
-                      onClick={() => setIsAspectRatioOpen(!isAspectRatioOpen)}
-                      className="flex items-center gap-1 px-2 py-1 text-xs font-medium text-gray-400 hover:text-gray-600 hover:bg-gray-100 dark:text-foreground-tertiary dark:hover:text-foreground-secondary dark:hover:bg-background-hover rounded transition-colors"
-                      title={i18n.language?.startsWith('zh') ? '画面比例' : 'Aspect Ratio'}
-                    >
-                      <span>{aspectRatio}</span>
-                      <ChevronDown size={12} className={`transition-transform ${isAspectRatioOpen ? 'rotate-180' : ''}`} />
-                    </button>
-                    {isAspectRatioOpen && (
-                      <>
-                        <div className="fixed inset-0 z-40" onClick={() => setIsAspectRatioOpen(false)} />
-                        <div className="absolute left-0 bottom-full mb-1 z-50 bg-white dark:bg-background-elevated border border-gray-200 dark:border-border-primary rounded-lg shadow-lg dark:shadow-none py-1 min-w-[80px]">
-                          {ASPECT_RATIO_OPTIONS.map((opt) => (
-                            <button
-                              key={opt.value}
-                              onClick={() => { setAspectRatio(opt.value); setIsAspectRatioOpen(false); }}
-                              className={`w-full text-left px-3 py-1.5 text-xs hover:bg-gray-100 dark:hover:bg-background-hover transition-colors ${aspectRatio === opt.value ? 'text-banana font-semibold' : 'text-gray-700 dark:text-foreground-secondary'}`}
-                            >
-                              {opt.label}
-                            </button>
-                          ))}
-                        </div>
-                      </>
-                    )}
-                  </div>
-                </div>
-              }
-              toolbarRight={
-                <Button
-                  size="sm"
-                  onClick={handleSubmit}
-                  loading={isSubmitting || isGlobalLoading}
-                  disabled={
-                    !content.trim() ||
-                    isUploadingImage ||
-                    referenceFiles.some(f => f.parse_status === 'pending' || f.parse_status === 'parsing')
-                  }
-                  className="shadow-sm dark:shadow-background-primary/30 text-xs md:text-sm px-3 md:px-4"
-                >
-                  {referenceFiles.some(f => f.parse_status === 'pending' || f.parse_status === 'parsing')
-                    ? t('home.actions.parsing')
-                    : t('common.next')}
-                </Button>
-              }
-            />
-            )}
+
+            </Card>
           </div>
+        </div>
+      </div>
 
-          {/* 隐藏的文件输入 */}
-          <input
-            ref={fileInputRef}
-            type="file"
-            multiple
-            accept=".pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.csv,.txt,.md"
-            onChange={handleFileSelect}
-            className="hidden"
-          />
-
-          <ReferenceFileList
-            files={referenceFiles}
-            onFileClick={setPreviewFileId}
-            onFileDelete={handleFileRemove}
-            onFileStatusChange={handleFileStatusChange}
-            deleteMode="remove"
-            className="mb-4"
-            showToast={show}
-          />
-
-          {/* 模板选择 */}
-          <div className="mb-6 md:mb-8 pt-4 border-t border-gray-100 dark:border-border-primary">
-            <div className="flex items-center justify-between mb-3 md:mb-4">
-              <div className="flex items-center gap-2">
-                <Palette size={18} className="text-orange-600 dark:text-banana flex-shrink-0" />
-                <h3 className="text-base md:text-lg font-semibold text-gray-900 dark:text-white">
-                  {t('home.template.title')}
-                </h3>
-              </div>
-              {/* 无模板图模式开关 */}
-              <label className="flex items-center gap-2 cursor-pointer group">
-                <span className="text-sm text-gray-600 dark:text-foreground-tertiary group-hover:text-gray-900 dark:group-hover:text-white transition-colors">
-                  {t('home.template.useTextStyle')}
-                </span>
-                <div className="relative">
-                  <input
-                    type="checkbox"
-                    checked={useTemplateStyle}
-                    onChange={(e) => {
-                      setUseTemplateStyle(e.target.checked);
-                      // 切换到无模板图模式时，清空模板选择
-                      if (e.target.checked) {
-                        setSelectedTemplate(null);
-                        setSelectedTemplateId(null);
-                        setSelectedPresetTemplateId(null);
-                      }
-                      // 不再清空风格描述，允许用户保留已输入的内容
-                    }}
-                    className="sr-only peer"
-                  />
-                  <div className="w-11 h-6 bg-gray-200 dark:bg-background-hover peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-banana-300 dark:peer-focus:ring-banana/30 rounded-full peer peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white dark:after:bg-foreground-secondary after:border-gray-300 dark:after:border-border-hover after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-banana"></div>
-                </div>
-              </label>
-            </div>
-            
-            {/* 多模板模式开关 */}
-            <label className="flex items-center gap-2 cursor-pointer group mb-3" title={t('home.template.multiModeHint')}>
-              <input
-                type="checkbox"
-                checked={multiTemplateMode}
-                onChange={(e) => setMultiTemplateMode(e.target.checked)}
-                className="h-4 w-4 rounded border-gray-300 text-banana-500 focus:ring-banana-400"
-              />
-              <span className="text-sm text-gray-600 dark:text-foreground-tertiary group-hover:text-gray-900 dark:group-hover:text-white transition-colors">
-                {t('home.template.multiMode')}
-              </span>
-              <span className="text-xs text-gray-400">{t('home.template.multiModeHint')}</span>
-            </label>
-
-            {/* 根据模式显示不同的内容 */}
-            {useTemplateStyle ? (
-              <TextStyleSelector
-                value={templateStyle}
-                onChange={setTemplateStyle}
-                onToast={show}
-              />
-            ) : (
-              <TemplateSelector
-                onSelect={handleTemplateSelect}
-                selectedTemplateId={selectedTemplateId}
-                selectedPresetTemplateId={selectedPresetTemplateId}
-                showUpload={true} // 在主页上传的模板保存到用户模板库
-                projectId={currentProjectId}
-              />
-            )}
-          </div>
-
-        </Card>
-      </main>
       <ToastContainer />
-      {/* 素材生成模态 - 在主页始终生成全局素材 */}
-      <MaterialGeneratorModal
-        projectId={null}
-        isOpen={isMaterialModalOpen}
-        onClose={() => setIsMaterialModalOpen(false)}
-      />
-      {/* 素材中心模态 */}
-      <MaterialCenterModal
-        isOpen={isMaterialCenterOpen}
-        onClose={() => setIsMaterialCenterOpen(false)}
-      />
-      {/* 从素材库选择插入到文本框 */}
-      <MaterialSelector
-        isOpen={isMaterialSelectorOpen}
-        onClose={() => setIsMaterialSelectorOpen(false)}
-        onSelect={handleMaterialSelect}
-        multiple
-      />
-      {/* 参考文件选择器 */}
-      {/* 在 Home 页面，始终查询全局文件，因为此时还没有项目 */}
-      <ReferenceFileSelector
-        projectId={null}
-        isOpen={isFileSelectorOpen}
-        onClose={() => setIsFileSelectorOpen(false)}
-        onSelect={handleFilesSelected}
-        multiple={true}
-        initialSelectedIds={selectedFileIds}
-      />
-      
+      <MaterialGeneratorModal projectId={null} isOpen={isMaterialModalOpen} onClose={() => setIsMaterialModalOpen(false)} />
+      <MaterialCenterModal isOpen={isMaterialCenterOpen} onClose={() => setIsMaterialCenterOpen(false)} />
+      <MaterialSelector isOpen={isMaterialSelectorOpen} onClose={() => setIsMaterialSelectorOpen(false)} onSelect={handleMaterialSelect} multiple />
+      <ReferenceFileSelector projectId={null} isOpen={isFileSelectorOpen} onClose={() => setIsFileSelectorOpen(false)} onSelect={handleFilesSelected} multiple={true} initialSelectedIds={selectedFileIds} />
       <FilePreviewModal fileId={previewFileId} onClose={() => setPreviewFileId(null)} />
-      {/* 帮助模态框 */}
-      <HelpModal
-        isOpen={isHelpModalOpen}
-        onClose={() => setIsHelpModalOpen(false)}
-      />
-      {/* Footer */}
-      <Footer />
+      <HelpModal isOpen={isHelpModalOpen} onClose={() => setIsHelpModalOpen(false)} />
     </div>
   );
+
 };

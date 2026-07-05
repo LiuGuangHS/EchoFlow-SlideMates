@@ -165,8 +165,8 @@ class PPTXBuilder:
         try:
             core = prs.core_properties
             now = datetime.now(timezone.utc)
-            core.author = "banana-slides"
-            core.last_modified_by = "banana-slides"
+            core.author = "echoflowai-ppt"
+            core.last_modified_by = "echoflowai-ppt"
             core.created = now
             core.modified = now
             core.last_printed = None

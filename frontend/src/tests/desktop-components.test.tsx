@@ -53,7 +53,7 @@ describe('DesktopTitleBar', () => {
     const { DesktopTitleBar } = await import('../components/shared/DesktopTitleBar');
     render(<DesktopTitleBar />, { wrapper: Wrapper });
     await act(() => vi.runAllTimers());
-    expect(screen.getByText('Banana Slides')).toBeInTheDocument();
+    expect(screen.getByText('EchoFlow AI PPT')).toBeInTheDocument();
     expect(screen.getByTitle('Minimize')).toBeInTheDocument();
     expect(screen.getByTitle('Close')).toBeInTheDocument();
   });
@@ -132,7 +132,7 @@ describe('UpdateChecker', () => {
     mockElectronAPI.checkForUpdates.mockResolvedValue({
       version: '1.0.0',
       notes: 'New features',
-      url: 'https://github.com/Anionex/banana-slides/releases/tag/v1.0.0',
+      url: 'https://github.com/LiuGuangHS/EchoFlowAI-PPT/releases/tag/v1.0.0',
     });
     const { UpdateChecker } = await import('../components/shared/UpdateChecker');
     render(<UpdateChecker />);
@@ -146,7 +146,7 @@ describe('UpdateChecker', () => {
     mockElectronAPI.checkForUpdates.mockResolvedValue({
       version: '1.0.0',
       notes: 'New features',
-      url: 'https://github.com/Anionex/banana-slides/releases/tag/v1.0.0',
+      url: 'https://github.com/LiuGuangHS/EchoFlowAI-PPT/releases/tag/v1.0.0',
     });
     const { UpdateChecker } = await import('../components/shared/UpdateChecker');
     render(<UpdateChecker onVisibilityChange={onVisibilityChange} />);
@@ -155,7 +155,7 @@ describe('UpdateChecker', () => {
   });
 
   it('opens external URL when download button clicked', async () => {
-    const releaseUrl = 'https://github.com/Anionex/banana-slides/releases/tag/v1.0.0';
+    const releaseUrl = 'https://github.com/LiuGuangHS/EchoFlowAI-PPT/releases/tag/v1.0.0';
     mockElectronAPI.checkForUpdates.mockResolvedValue({
       version: '1.0.0',
       notes: 'New features',

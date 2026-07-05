@@ -4,7 +4,7 @@
 
 - 分支：`feat/electron-desktop`
 - Worktree：`/home/aa/banana-slides-electron`
-- PR：https://github.com/Anionex/banana-slides/pull/377
+- PR：https://github.com/LiuGuangHS/EchoFlowAI-PPT/pull/377
 
 ---
 
@@ -49,8 +49,8 @@ Error: Path doesn't exist: migrations. Please use the 'init' command to create a
 **最终修复：**
 - 桌面模式由 Electron 传入 `DATABASE_PATH` / `UPLOAD_FOLDER` / `EXPORT_FOLDER`，这些运行时路径不会被仓库 `.env` 覆盖。
 - `backend/app.py` 只在桌面模式（`DATABASE_PATH` 存在）跳过 Alembic，使用 `db.create_all()` 初始化本地 SQLite。
-- `backend/desktop_bootstrap.py` 只在桌面模式运行，用于修复旧安装包创建的本地 SQLite schema；当前会补齐 `settings`、`projects`、`pages`、`user_templates` 等已知缺失列，Docker/源码部署不执行这段兼容补列逻辑。
-- 非桌面模式保留原有 Alembic/fallback 启动路径，避免桌面兼容逻辑影响 Docker、源码部署等用法。
+- `backend/desktop_bootstrap.py` 只在桌面模式运行，用于修复旧安装包创建的本地 SQLite schema；当前会补齐 `settings`、`projects`、`pages`、`user_templates` 等已知缺失列，源码运行不执行这段兼容补列逻辑。
+- 非桌面模式保留原有 Alembic/fallback 启动路径，避免桌面兼容逻辑影响源码运行等用法。
 
 **验证结果：**
 - 源码模式：从非 `backend/` 工作目录启动，并设置 `DATABASE_PATH`，`/health` 正常返回 200。

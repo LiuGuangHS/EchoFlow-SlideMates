@@ -121,7 +121,7 @@ export function DesktopTitleBar() {
       >
         <img src={logoUrl} alt="" style={{ width: 18, height: 18, display: 'block', flexShrink: 0 }} />
         <span style={{ fontSize: 13, fontWeight: 600, lineHeight: '18px', color: isDark ? '#e4e4e7' : '#374151', letterSpacing: '0.2px' }}>
-          Banana Slides
+          EchoFlow AI PPT
         </span>
       </div>
 
@@ -139,11 +139,11 @@ export function DesktopTitleBar() {
           WebkitAppRegion: 'no-drag' as any,
         }}
       >
-        <button className={navBtnClass} onClick={() => navigate('/?action=material-generate')}>
+        <button className={navBtnClass} onClick={() => navigate('/materials/generate')}>
           <ImagePlus size={14} />
           <span>{t('materialGenerate')}</span>
         </button>
-        <button className={navBtnClass} onClick={() => navigate('/?action=material-center')}>
+        <button className={navBtnClass} onClick={() => navigate('/materials/center')}>
           <FolderOpen size={14} />
           <span>{t('materialCenter')}</span>
         </button>

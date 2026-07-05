@@ -85,18 +85,18 @@ MINIMAX_API_KEY=your-key      # MiniMax
 
 Banana Slides explicitly packages the LazyLLM online provider SDKs for domestic vendors:
 `volcengine-python-sdk[ark]` for Doubao/Volcengine, `dashscope` for Qwen/Wanxiang, and `zhipuai` for GLM/Zhipu.
-LazyLLM source provides `lazyllm install online-advanced`, but the current PyPI wheel may not publish that group as a standard extra; Docker and prebuilt images therefore rely on these explicit dependencies.
+LazyLLM source provides `lazyllm install online-advanced`, but the current PyPI wheel may not publish that group as a standard extra; this project keeps those SDKs as explicit dependencies.
 
-## AIHubMix (Recommended Proxy)
+## EchoFlowAPI (Recommended)
 
-[AIHubMix](https://aihubmix.com/?aff=17EC) is a recommended API proxy that supports both Gemini and OpenAI API formats, with stable high-concurrency performance for text-to-image generation. [Apply for an AIHubMix API key here](https://aihubmix.com/?aff=17EC).
+[EchoFlowAPI](https://api.echoflow.cn/) is recommended for quick setup and stable high-concurrency image generation. Contact support for discounts and fast invoicing.
 
-To get an API key, open AIHubMix and sign in or create an account. Go to **Console** and first choose **Account → Top Up** in the left sidebar to add credits. After topping up, choose **Develop → API Keys**, click **Add key**, then copy the generated key into the Settings page or `.env`.
+To get an API key, open [EchoFlowAPI](https://api.echoflow.cn/) and sign in or create an account. Go to **Console → Wallet** to top up, or open [Wallet](https://api.echoflow.cn/console/topup) directly. After topping up, click **API Tokens** in the left sidebar, create an API token, choose **Smart Auto**, then copy the generated API key into the Settings page or `.env`.
 
 ```env
 AI_PROVIDER_FORMAT=openai
-OPENAI_API_KEY=your-aihubmix-key
-OPENAI_API_BASE=https://aihubmix.com/v1
+OPENAI_API_KEY=your-echoflowapi-key
+OPENAI_API_BASE=https://api.echoflow.cn/v1
 ```
 
 ## MinerU (PDF Parsing)

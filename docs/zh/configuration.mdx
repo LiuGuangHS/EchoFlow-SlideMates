@@ -85,18 +85,18 @@ MINIMAX_API_KEY=your-key      # MiniMax
 
 Banana Slides 会在运行时依赖中显式打包 LazyLLM 国内在线厂商 SDK：
 `volcengine-python-sdk[ark]`（豆包/火山）、`dashscope`（通义千问/万相）、`zhipuai`（智谱 GLM）。
-LazyLLM 源码提供了 `lazyllm install online-advanced`，但当前 PyPI wheel 不一定把该组发布为标准 extra；Docker 和预构建镜像因此以显式依赖为准。
+LazyLLM 源码提供了 `lazyllm install online-advanced`，但当前 PyPI wheel 不一定把该组发布为标准 extra；本项目因此保留这些 SDK 的显式依赖。
 
-## AIHubMix（推荐中转）
+## EchoFlowAPI（推荐）
 
-[AIHubMix](https://aihubmix.com/?aff=17EC) 是推荐的 API 中转服务，同时支持 Gemini 和 OpenAI 两种接口格式，且能稳定进行高并发文生图操作。[点击此处申请 AIHubMix API Key](https://aihubmix.com/?aff=17EC)。
+[EchoFlowAPI](https://api.echoflow.cn/) 适合快速配置或稳定高并发生图。联系客服可享折扣并快速开票。
 
-获取 API Key 时，打开 AIHubMix 官网并登录或注册账号，进入 **Console** 控制台，先在左侧 **Account → Top Up** 完成充值；充值后进入 **Develop → API Keys** 页面点击 **Add key** 创建密钥，然后复制到本项目设置页或 `.env`。
+获取 API Key 时，打开 [EchoFlowAPI](https://api.echoflow.cn/) 并登录或注册账号，进入 **Console** 控制台，先在左侧 [钱包](https://api.echoflow.cn/console/topup) 区域完成充值；充值后点击左侧 **API令牌** 创建 API 令牌，选择 **智能自动**，然后复制 API Key 到本项目设置页或 `.env`。
 
 ```env
 AI_PROVIDER_FORMAT=openai
-OPENAI_API_KEY=your-aihubmix-key
-OPENAI_API_BASE=https://aihubmix.com/v1
+OPENAI_API_KEY=your-echoflowapi-key
+OPENAI_API_BASE=https://api.echoflow.cn/v1
 ```
 
 ## MinerU（PDF 解析）

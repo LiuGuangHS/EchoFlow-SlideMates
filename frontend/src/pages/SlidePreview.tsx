@@ -8,7 +8,7 @@ import { devLog } from '@/utils/logger';
 // 组件内翻译
 const previewI18n = {
   zh: {
-    home: { title: '蕉幻' },
+    home: { title: 'EchoFlow AI PPT' },
     nav: { home: '主页', materialGenerate: '素材生成' },
     slidePreview: {
       pageGenerating: "该页面正在生成中，请稍候...", generationStarted: "已开始生成图片，请稍候...",
@@ -76,7 +76,7 @@ const previewI18n = {
       editablePptxDialogSubtitle: "选择本次导出的处理选项。",
       editablePptxIconTransparent: "图标透明背景",
       editablePptxIconTransparentDesc: "对识别为图标的图片调用本地 RMBG-2.0 模型抠出透明背景，避免原 PPT 底色与新底色冲突。",
-      editablePptxModelHint: "首次启用会下载约 512MB 模型到 ~/.cache/banana-slides/models/，CPU 推理对内存要求较高，建议机器有 ≥ 16GB 可用内存。",
+      editablePptxModelHint: "首次启用会下载约 512MB 模型到 ~/.cache/echoflowai-ppt/models/，CPU 推理对内存要求较高，建议机器有 ≥ 16GB 可用内存。",
       editablePptxRangeLabel: "导出范围",
       editablePptxRangeAll: "全部 {{count}} 页",
       editablePptxRangePages: "第 {{pages}} 页（共 {{count}} 页）",
@@ -139,7 +139,7 @@ const previewI18n = {
     }
   },
   en: {
-    home: { title: 'Banana Slides' },
+    home: { title: 'EchoFlow AI PPT' },
     nav: { home: 'Home', materialGenerate: 'Generate Material' },
     slidePreview: {
       pageGenerating: "This page is generating, please wait...", generationStarted: "Image generation started, please wait...",
@@ -207,7 +207,7 @@ const previewI18n = {
       editablePptxDialogSubtitle: "Choose processing options for this export.",
       editablePptxIconTransparent: "Icon Transparent Background",
       editablePptxIconTransparentDesc: "Run images classified as icons through the local RMBG-2.0 model to produce transparent-background PNGs, avoiding background color clashes.",
-      editablePptxModelHint: "First use downloads a ~512MB model to ~/.cache/banana-slides/models/. CPU inference is memory-intensive; recommended: ≥16GB free memory.",
+      editablePptxModelHint: "First use downloads a ~512MB model to ~/.cache/echoflowai-ppt/models/. CPU inference is memory-intensive; recommended: ≥16GB free memory.",
       editablePptxRangeLabel: "Export range",
       editablePptxRangeAll: "All {{count}} pages",
       editablePptxRangePages: "Pages {{pages}} ({{count}} total)",
@@ -250,7 +250,7 @@ const previewI18n = {
       generationFailed: "Generation failed",
       qualityControl: "Quality Control",
       qualityControlDesc: "Review after generation; save only passing versions",
-      qualityControlTooltip: "When this is on, Banana Slides generates the image first but does not save it right away. It checks for unreadable text, strange text, rough-looking visuals, or a result that is far from your request. If something looks wrong, it tries again up to 3 times. Only a checked image is saved as a new version. If it still fails, you will be asked to adjust your description.",
+      qualityControlTooltip: "When this is on, EchoFlow AI PPT generates the image first but does not save it right away. It checks for unreadable text, strange text, rough-looking visuals, or a result that is far from your request. If something looks wrong, it tries again up to 3 times. Only a checked image is saved as a new version. If it still fails, you will be asked to adjust your description.",
       qualityControlOn: "On",
       qualityControlOff: "Off",
       qualityControlSaved: "Quality control setting saved",

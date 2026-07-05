@@ -339,8 +339,8 @@ class ExportService:
         try:
             core = prs.core_properties
             now = datetime.now(timezone.utc)
-            core.author = "banana-slides"
-            core.last_modified_by = "banana-slides"
+            core.author = "echoflowai-ppt"
+            core.last_modified_by = "echoflowai-ppt"
             core.created = now
             core.modified = now
             core.last_printed = None
@@ -452,9 +452,9 @@ class ExportService:
             doc = fitz.open(stream=pdf_bytes, filetype="pdf")
 
             doc.set_metadata({
-                "author": "banana-slides",
-                "producer": "banana-slides",
-                "creator": "banana-slides"
+                "author": "echoflowai-ppt",
+                "producer": "echoflowai-ppt",
+                "creator": "echoflowai-ppt"
             })
 
             now = datetime.now(timezone.utc)
@@ -467,13 +467,13 @@ class ExportService:
                 <x:xmpmeta xmlns:x="adobe:ns:meta/">
                   <rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
                     <rdf:Description rdf:about="" xmlns:dc="http://purl.org/dc/elements/1.1/">
-                      <dc:creator><rdf:Seq><rdf:li>banana-slides</rdf:li></rdf:Seq></dc:creator>
+                      <dc:creator><rdf:Seq><rdf:li>echoflowai-ppt</rdf:li></rdf:Seq></dc:creator>
                     </rdf:Description>
                     <rdf:Description rdf:about="" xmlns:pdf="http://ns.adobe.com/pdf/1.3/">
-                      <pdf:Producer>banana-slides</pdf:Producer>
+                      <pdf:Producer>echoflowai-ppt</pdf:Producer>
                     </rdf:Description>
                     <rdf:Description rdf:about="" xmlns:xmp="http://ns.adobe.com/xap/1.0/">
-                      <xmp:CreatorTool>banana-slides</xmp:CreatorTool>
+                      <xmp:CreatorTool>echoflowai-ppt</xmp:CreatorTool>
                       <xmp:CreateDate>{iso_time}</xmp:CreateDate>
                       <xmp:MetadataDate>{iso_time}</xmp:MetadataDate>
                     </rdf:Description>

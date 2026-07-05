@@ -5,7 +5,7 @@ Full documentation: https://docs.bananaslides.online/
 ## Install and Start Backend
 
 ```bash
-git clone https://github.com/Anionex/banana-slides
+git clone https://github.com/LiuGuangHS/EchoFlowAI-PPT
 cd banana-slides
 cp .env.example .env
 # Edit .env — at minimum set an AI provider key (see below)

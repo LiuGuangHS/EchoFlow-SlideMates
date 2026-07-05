@@ -310,8 +310,9 @@ const MaterialGrid: React.FC<{
   onToggle: (id: string) => void;
   onPreview: (e: React.MouseEvent, m: Material) => void;
   onDelete: (e: React.MouseEvent<HTMLButtonElement>, m: Material) => void;
-}> = ({ items, selected, deleting, t, onToggle, onPreview, onDelete }) => (
-  <div className="grid grid-cols-4 gap-4 max-h-96 overflow-y-auto p-4">
+  embedded?: boolean;
+}> = ({ items, selected, deleting, t, onToggle, onPreview, onDelete, embedded = false }) => (
+  <div className={`grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5 overflow-y-auto ${embedded ? 'max-h-[680px] py-6 px-4' : 'max-h-96 p-4'}`}>
     {items.map((m) => {
       const sel = selected.has(m.id);
       const busy = deleting.has(m.id);
@@ -385,11 +386,12 @@ const PreviewOverlay: React.FC<{ url: string; label: string; t: ReturnType<typeo
 // Main component
 // ---------------------------------------------------------------------------
 interface MaterialCenterModalProps {
-  isOpen: boolean;
-  onClose: () => void;
+  isOpen?: boolean;
+  onClose?: () => void;
+  embedded?: boolean;
 }
 
-export const MaterialCenterModal: React.FC<MaterialCenterModalProps> = ({ isOpen, onClose }) => {
+export const MaterialCenterModal: React.FC<MaterialCenterModalProps> = ({ isOpen = true, onClose, embedded = false }) => {
   const t = useT(i18nDict);
   const { show } = useToast();
   const [s, dispatch] = useReducer(reducer, initial);
@@ -519,11 +521,9 @@ export const MaterialCenterModal: React.FC<MaterialCenterModalProps> = ({ isOpen
     }
   });
 
-  return (
-    <>
-      <Modal isOpen={isOpen} onClose={onClose} title={t('mc.title')} size="lg">
-        <div className="space-y-4">
-          <ToolbarSection t={t} state={s} dispatch={dispatch} onRefresh={fetchItems} onUpload={handleUpload} onDownload={handleDownload} />
+  const content = (
+    <div className={embedded ? 'space-y-6' : 'space-y-4'}>
+      <ToolbarSection t={t} state={s} dispatch={dispatch} onRefresh={fetchItems} onUpload={handleUpload} onDownload={handleDownload} />
 
           {s.loading && s.items.length === 0 ? (
             <div className="flex items-center justify-center py-12">
@@ -544,16 +544,29 @@ export const MaterialCenterModal: React.FC<MaterialCenterModalProps> = ({ isOpen
               onToggle={(id) => dispatch({ type: 'TOGGLE_SELECT', key: id })}
               onPreview={handlePreview}
               onDelete={handleDelete}
+              embedded={embedded}
             />
           )}
 
-          <div className="pt-4 border-t flex justify-end">
-            <Button variant="ghost" onClick={onClose}>
-              {t('common.close')}
-            </Button>
-          </div>
+      {!embedded && (
+        <div className="pt-4 border-t flex justify-end">
+          <Button variant="ghost" onClick={() => onClose?.()}>
+            {t('common.close')}
+          </Button>
         </div>
-      </Modal>
+      )}
+    </div>
+  );
+
+  return (
+    <>
+      {embedded ? (
+        <div className="rounded-3xl bg-indigo-50/40 dark:bg-background-elevated border border-indigo-100 dark:border-border-primary p-6 md:p-8">{content}</div>
+      ) : (
+        <Modal isOpen={isOpen} onClose={() => onClose?.()} title={t('mc.title')} size="lg">
+          {content}
+        </Modal>
+      )}
 
       {s.preview && (
         <PreviewOverlay

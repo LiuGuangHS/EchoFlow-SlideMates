@@ -2,9 +2,9 @@ import React from 'react';
 import { BookOpen, Github } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
-const GITHUB_REPO = 'Anionex/banana-slides';
+const GITHUB_REPO = 'EchoFlowAI-PPT';
 const GITHUB_URL = `https://github.com/${GITHUB_REPO}`;
-const DOCS_URL = 'https://docs.bananaslides.online';
+const DOCS_URL = '';
 
 export const Footer: React.FC = () => {
   const currentYear = new Date().getFullYear();
@@ -18,8 +18,8 @@ export const Footer: React.FC = () => {
           {/* Copyright */}
           <div className="flex items-center gap-1.5">
             <span>© {currentYear}</span>
-            <span className="font-medium bg-gradient-to-r from-banana-600 to-orange-500 bg-clip-text text-transparent">
-              蕉幻 Banana Slides
+            <span className="font-medium bg-gradient-to-r from-blue-600 to-violet-500 bg-clip-text text-transparent">
+              EchoFlow AI PPT
             </span>
           </div>
 

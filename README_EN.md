@@ -1,4 +1,4 @@
-[//]: # "Banana Slides is an AI-native PPT generation app for creating editable presentations from ideas, outlines, documents, images, and custom templates. Features: prompt-to-slide generation, template control, material parsing, conversational editing, PPTX export, project history, and reproducible workflows. Quick Start / Install / Usage / Demo / API / Deploy / Architecture / Test / Screenshot guides are provided for local Docker deployment and online use."
+[//]: # "EchoFlow AI PPT is an AI-native PPT generation app for creating editable presentations from ideas, outlines, documents, images, and custom templates. Features: prompt-to-slide generation, template control, material parsing, conversational editing, PPTX export, project history, and reproducible workflows. Quick Start / Install / Usage / Demo / API / source run and desktop installer guides are provided."
 <div align="center">
 
 <p>
@@ -9,7 +9,7 @@
     <img src="https://trendshift.io/api/badge/repositories/22056" alt="Anionex%2Fbanana-slides | Trendshift" width="265" height="58">
   </a>
   <br>
-  <a href="https://hellogithub.com/repository/Anionex/banana-slides" target="_blank">
+  <a href="https://hellogithub.com/repository/LiuGuangHS/EchoFlowAI-PPT" target="_blank">
     <img src="https://abroad.hellogithub.com/v1/widgets/recommend.svg?rid=c8a0ee51918e4353af08012b8472b85e&claim_uid=CtDTm2jbUHhVGBr&theme=neutral" alt="Featured｜HelloGitHub" width="265" height="58">
   </a>
 </p>
@@ -19,14 +19,14 @@
   <a href="README_EN.md"><b>English</b></a>
 </p>
 <p>
-  <a href="https://github.com/Anionex/banana-slides/stargazers"><img src="https://img.shields.io/github/stars/Anionex/banana-slides?style=flat-square&color=FFD700" alt="GitHub Stars"></a>
-  <a href="https://github.com/Anionex/banana-slides/network"><img src="https://img.shields.io/github/forks/Anionex/banana-slides?style=flat-square&color=FFD700" alt="GitHub Forks"></a>
-  <a href="https://github.com/Anionex/banana-slides/watchers"><img src="https://img.shields.io/github/watchers/Anionex/banana-slides?style=flat-square&color=FFD700" alt="GitHub Watchers"></a>
-  <a href="https://github.com/Anionex/banana-slides"><img src="https://img.shields.io/badge/version-v0.9.0-44cc11?style=flat-square" alt="Version"></a>
-  <a href="https://github.com/Anionex/banana-slides/blob/main/LICENSE"><img src="https://img.shields.io/github/license/Anionex/banana-slides?color=0055aa&style=flat-square" alt="License"></a>
+  <a href="https://github.com/LiuGuangHS/EchoFlowAI-PPT/stargazers"><img src="https://img.shields.io/github/stars/LiuGuangHS/EchoFlowAI-PPT?style=flat-square&color=FFD700" alt="GitHub Stars"></a>
+  <a href="https://github.com/LiuGuangHS/EchoFlowAI-PPT/network"><img src="https://img.shields.io/github/forks/LiuGuangHS/EchoFlowAI-PPT?style=flat-square&color=FFD700" alt="GitHub Forks"></a>
+  <a href="https://github.com/LiuGuangHS/EchoFlowAI-PPT/watchers"><img src="https://img.shields.io/github/watchers/LiuGuangHS/EchoFlowAI-PPT?style=flat-square&color=FFD700" alt="GitHub Watchers"></a>
+  <a href="https://github.com/LiuGuangHS/EchoFlowAI-PPT"><img src="https://img.shields.io/badge/version-v0.9.0-44cc11?style=flat-square" alt="Version"></a>
+  <a href="https://github.com/LiuGuangHS/EchoFlowAI-PPT/blob/main/LICENSE"><img src="https://img.shields.io/github/license/LiuGuangHS/EchoFlowAI-PPT?color=0055aa&style=flat-square" alt="License"></a>
   <br>
-  <img src="https://img.shields.io/badge/Docker-Build-4A90D9?logo=docker&logoColor=white&style=flat-square" alt="Docker Build">
-  <a href="https://deepwiki.com/Anionex/banana-slides"><img src="./assets/badge-deepwiki-flat.svg" alt="Ask DeepWiki"></a>
+  <img src="https://img.shields.io/badge/source-run-blueviolet?style=flat-square" alt="Source Run">
+  <a href="https://deepwiki.com/LiuGuangHS/EchoFlowAI-PPT"><img src="./assets/badge-deepwiki-flat.svg" alt="Ask DeepWiki"></a>
 </p>
 
 <p>
@@ -38,7 +38,7 @@
   &nbsp;|&nbsp;
   <a href="https://docs.bananaslides.online/"><b>📖 Documentation</b></a>
   &nbsp;|&nbsp;
- <a href="https://github.com/Anionex/banana-slides#-%E4%BD%BF%E7%94%A8%E6%96%B9%E6%B3%95"><b>Deployment</b></a>
+ <a href="https://github.com/LiuGuangHS/EchoFlowAI-PPT#-%E4%BD%BF%E7%94%A8%E6%96%B9%E6%B3%95"><b>Deployment</b></a>
 </p>
 <p>
   If this project is helpful to you, please <b>Star 🌟</b> & <b>Fork 🍴</b>
@@ -59,7 +59,7 @@
   * New Features
     * Supports pasting images in the homepage, outline, and description cards with immediate recognition and an improved interaction experience.
     * Manual outline chapter editing: Supports manually adjusting the chapter (part) a page belongs to.
-    * Docker multi-architecture: Images support amd64 / arm64 builds.
+    * Desktop packaging and source-run workflow improvements for local installers and development startup.
     * Internationalization + Dark Mode: Added Chinese/English switching; supports Light/Dark/System themes; full component adaptation for Dark Mode.
   * Fixes and Experience Optimizations
     * Fixed export-related 500 errors, reference file association timing, outline/page data misalignment, incorrect task polling, infinite polling in description generation, image preview memory leaks, and partial failure handling in bulk deletions.
@@ -107,7 +107,7 @@ However, the emergence of the nano banana 🍌 model has changed everything. I t
 
 </div>
 
-See more at <a href="https://github.com/Anionex/banana-slides/issues/2" > Use Cases </a>
+See more at <a href="https://github.com/LiuGuangHS/EchoFlowAI-PPT/issues/2" > Use Cases </a>
 
 ## 🎯 Features
 
@@ -153,7 +153,7 @@ No longer restricted by complex menu buttons, issue modification commands direct
 ### 5. Freely Editable PPTX Export (In Beta)
 
 - **Export images as high-fidelity, clean-background PPT pages with freely editable images and text**
-- For related updates, see https://github.com/Anionex/banana-slides/issues/121
+- For related updates, see https://github.com/LiuGuangHS/EchoFlowAI-PPT/issues/121
 <img width="1000"  alt="image" src="https://github.com/user-attachments/assets/a85d2d48-1966-4800-a4bf-73d17f914062" />
 
 ### 6. One-Click Explainer Video Export
@@ -199,232 +199,34 @@ No longer restricted by complex menu buttons, issue modification commands direct
 
 ## 📦 Usage
 
-### (New) One-click deployment using application templates
+### Download Desktop Installer (Recommended)
 
-This is the simplest method; no Docker installation or project downloading is required. You can access the application directly after creation.
+No service deployment is required. Download the installer for your platform from [GitHub Releases](https://github.com/LiuGuangHS/EchoFlowAI-PPT/releases) and run it directly.
 
+- Windows: download the `.exe` installer
+- macOS: download the `.dmg` installer
+- Linux: download the `.AppImage` or `.deb` package
 
-1. One-click deploy and launch this application via Rainyun (High bandwidth, ideal for HD image generation and downloading. Free trials available for new users).
-- [Tutorial](https://ziy68cvfvu3.feishu.cn/wiki/B5RIwg3OUiCfo9kyadzcR9CInnc?from=from_copylink)
+### Run from Source
 
-[![Deploy on Rainyun](https://rainyun-apps.cn-nb1.rains3.com/materials/deploy-on-rainyun-cn.svg)](https://app.rainyun.com/apps/rca/store/7549/anionex_)
-
-2. Coming soon
-
-### Using Docker Compose 🐳
-
-Quickly start front-end and back-end services via Docker Compose.
-
-<details>
-  <summary>📒 Instructions for Windows/Mac Users</summary>
-
-If you are using **Windows or macOS**, please [install **Docker Desktop**](https://docs.docker.com/desktop/setup/install/windows-install/) first and ensure Docker is running (check the system tray icon on Windows or the menu bar icon on macOS), then follow the same steps in the documentation.
-
-> **Tip**: If you encounter issues, Windows users should enable the **WSL 2 backend** in Docker Desktop settings (recommended). Also, ensure ports **3011** and **5011** are not occupied.
-
-</details>
+For developers or users who want to debug the frontend/backend locally.
 
 0. **Clone the repository**
 ```bash
-git clone https://github.com/Anionex/banana-slides
-cd banana-slides
+git clone https://github.com/LiuGuangHS/EchoFlowAI-PPT
+cd EchoFlowAI-PPT
 ```
 
 1. **Configure environment variables**
 
-Create a `.env` file (refer to `.env.example`):
+Create a `.env` file from `.env.example`:
 ```bash
 cp .env.example .env
 ```
 
-**(Optional, can also be configured in the user interface after startup, [click here for the tutorial](https://ziy68cvfvu3.feishu.cn/wiki/GiNawdmpiinSRqkGspocqEWAnkh?from=from_copylink ))** Edit the `.env` file to configure the necessary environment variables:
+You can also configure most API settings later in the application UI.
 
-<details>
-<summary>Click to expand details</summary>
-  
-> **The large model interface in the project follows the AIHubMix platform format. It is recommended to use [AIHubMix (click here for direct access)](https://aihubmix.com/?aff=17EC) to obtain API keys and reduce migration costs.**<br>
-> **Friendly Reminder: Google Nano Banana Pro model interface costs are high; please be mindful of usage costs.**
-```env
 
-# AI Provider Format Configuration (gemini / openai / volcengine / vertex)
-
-AI_PROVIDER_FORMAT=gemini
-
-# Gemini Format Configuration (Used when AI_PROVIDER_FORMAT=gemini)
-
-GOOGLE_API_KEY=your-api-key-here
-GOOGLE_API_BASE=https://generativelanguage.googleapis.com
-
-# Proxy Example: https://aihubmix.com/gemini
-
-# OpenAI Format Configuration (Used when AI_PROVIDER_FORMAT=openai)
-
-OPENAI_API_KEY=your-api-key-here
-OPENAI_API_BASE=https://api.openai.com/v1
-
-# Proxy Example: https://aihubmix.com/v1
-
-# Volcengine Ark AgentPlans Configuration (Used when AI_PROVIDER_FORMAT=volcengine)
-
-VOLCENGINE_API_KEY=your-volcengine-api-key-here
-VOLCENGINE_API_BASE=https://ark.cn-beijing.volces.com/api/v3
-
-# Vertex AI Configuration (AI_PROVIDER_FORMAT=vertex)
-
-# GCP Project and Service Account Key Required
-
-# VERTEX_PROJECT_ID=your-gcp-project-id
-
-# VERTEX_LOCATION=global
-
-# GOOGLE_APPLICATION_CREDENTIALS=./gcp-service-account.json
-
-# Lazyllm Format Configuration (Used when AI_PROVIDER_FORMAT=lazyllm)
-
-# Select Providers for Text and Image Generation
-
-```text
-TEXT_MODEL_SOURCE=deepseek        # Text generation model provider
-IMAGE_MODEL_SOURCE=doubao         # Image editing model provider
-IMAGE_CAPTION_MODEL_SOURCE=qwen   # Image captioning model provider
-```
-
-# API Keys for Each Provider (Only configure the ones you intend to use)
-
-```env
-DOUBAO_API_KEY=your-doubao-api-key            # Volcengine/Doubao
-DEEPSEEK_API_KEY=your-deepseek-api-key        # DeepSeek
-QWEN_API_KEY=your-qwen-api-key                # Alibaba Cloud/Qwen
-GLM_API_KEY=your-glm-api-key                  # Zhipu GLM
-SILICONFLOW_API_KEY=your-siliconflow-api-key  # SiliconFlow
-SENSENOVA_API_KEY=your-sensenova-api-key      # SenseTime SenseNova
-MINIMAX_API_KEY=your-minimax-api-key          # MiniMax
-...
-```
-
-> Banana Slides explicitly packages the LazyLLM online provider SDKs used by domestic vendors:
-> `volcengine-python-sdk[ark]` for Doubao, `dashscope` for Qwen/Wanxiang, and `zhipuai` for GLM/Zhipu.
-> LazyLLM also exposes `lazyllm install online-advanced`, but the PyPI wheel may not publish that group as a standard install extra, so Docker/prebuilt images rely on these explicit dependencies instead.
-  
-</details>
-
-
-**Use the new editable export configuration method to achieve better editable export results**: You need to obtain an API KEY from the [Baidu AI Cloud Platform](https://console.bce.baidu.com/iam/#/iam/apikey/list) (click here to enter) and fill it in the `BAIDU_API_KEY` field in the `.env` file (sufficient free quota is available). See the instructions in https://github.com/Anionex/banana-slides/issues/121 for details.
-
-
-<details>
-  <summary>📒 Vertex AI Configuration Guide (For GCP Users)</summary>
-
-Google Cloud Vertex AI allows calling Gemini models via a GCP service account; new users can use free credits. Configuration steps:
-
-1. Go to the [GCP Console](https://console.cloud.google.com/), create a service account, and download the JSON format key file.
-2. Save the key file as `gcp-service-account.json` in the project root directory.
-3. Set in `.env`:
-   ```env
-   AI_PROVIDER_FORMAT=vertex
-   VERTEX_PROJECT_ID=your-gcp-project-id
-   VERTEX_LOCATION=global
-   ```
-4. If deploying with Docker, you also need to uncomment relevant lines in `docker-compose.yml`, mount the key file into the container, and set the `GOOGLE_APPLICATION_CREDENTIALS` environment variable.
-
-> The `gemini-3-*` series models require `VERTEX_LOCATION=global`.
-
-</details>
-
-2. **Start the Service**
-
-**⚡ Use Pre-built Images (Recommended)**
-
-The project provides pre-built frontend and backend images on Docker Hub (synced with the latest version of the main branch), allowing you to skip local build steps for rapid deployment:
-
-```bash
-
-# Start with Pre-built Images (No need to build from scratch)
-
-```bash
-docker compose -f docker-compose.prod.yml up -d
-```
-
-Image names:
-- `anoinex/banana-slides-frontend:latest`
-- `anoinex/banana-slides-backend:latest`
-
-After startup, you can go to **Settings → About → Check for Updates** within the application. The app will determine if an update is available based on the current version SHA; when running from source, the current Git SHA will also be used for determination.
-
-**Build images from scratch**
-
-```bash
-docker compose up -d
-```
-
-
-> [!TIP]
-> If you encounter network issues, you can uncomment the mirror source configurations in the `.env` file and then rerun the startup command:
-> ```env
-> # Uncomment the following in the .env file to use domestic mirror sources
-> DOCKER_REGISTRY=docker.1ms.run/
-> GHCR_REGISTRY=ghcr.nju.edu.cn/
-> APT_MIRROR=mirrors.aliyun.com
-> PYPI_INDEX_URL=https://mirrors.cloud.tencent.com/pypi/simple
-> NPM_REGISTRY=https://registry.npmmirror.com/
-> ```
-
-
-3. **Accessing the Application**
-
-- Frontend: http://localhost:3011
-- Backend API: http://localhost:5011
-
-4. **Viewing Logs**
-
-```bash
-```
-
-# View Backend Logs (Last 200 Lines)
-
-docker logs --tail 200 banana-slides-backend
-
-# View Backend Logs in Real-time (Last 100 Lines)
-
-docker logs -f --tail 100 banana-slides-backend
-
-# View Frontend Logs (Last 100 Lines)
-
-```bash
-docker logs --tail 100 banana-slides-frontend
-```
-
-5. **Stop Services**
-
-```bash
-docker compose down
-```
-
-6. **Update Project**
-
-**Using Pre-built Images (docker-compose.prod.yml)**
-
-You can also go to **Settings → About → Check for Updates** within the application to see if a new version is available.
-
-```bash
-docker compose -f docker-compose.prod.yml pull
-docker compose -f docker-compose.prod.yml up -d
-```
-
-**Using Local Build (docker-compose.yml)**
-
-Note: If you have manually modified the code, this method is not applicable; you must first revert the code to the version it was at when pulled.
-
-```bash
-git pull 
-docker compose down
-docker compose build --no-cache
-docker compose up -d
-```
-
-**Note: Thanks to the excellent developer friend [@ShellMonster](https://github.com/ShellMonster/) for providing the [Deployment Tutorial for Beginners](https://github.com/ShellMonster/banana-slides/blob/docs-deploy-tutorial/docs/NEWBIE_DEPLOYMENT.md), which is specifically designed for novices without any server deployment experience. You can [click the link](https://github.com/ShellMonster/banana-slides/blob/docs-deploy-tutorial/docs/NEWBIE_DEPLOYMENT.md) to view it.**
-
-### Deploy from Source
 
 #### Environment Requirements
 
@@ -433,18 +235,14 @@ docker compose up -d
 - Node.js 16+ and npm
 - [FFmpeg](https://ffmpeg.org/) - Required for exporting presentation videos; must include `libass` / `ass` subtitle filter support
 - A valid Google Gemini API key
-- (Optional) [LibreOffice](https://www.libreoffice.org/) - Required for converting PPTX files to PDF when using the "PPT Revamp" feature with PPTX uploads. **It is recommended to convert PPTX to PDF locally before uploading.** Reason: Server-side rendering with LibreOffice may result in layout misalignment due to missing fonts (such as Microsoft YaHei, Calibri, etc.) and cannot fully reproduce some special effects. LibreOffice is not required if uploading PDF files. Docker users who still need PPTX upload support within the container can run:
-  ```bash
-  docker exec -it banana-slides-backend bash -c "apt-get update && apt-get install -y libreoffice-impress && rm -rf /var/lib/apt/lists/*"
-  ```
-  > Note: LibreOffice installed via this method will be lost after the container is rebuilt and will need to be reinstalled.
+- (Optional) [LibreOffice](https://www.libreoffice.org/) - Required for converting PPTX files to PDF when using the "PPT Revamp" feature with PPTX uploads. **It is recommended to convert PPTX to PDF locally before uploading.** Reason: Server-side rendering with LibreOffice may result in layout misalignment due to missing fonts (such as Microsoft YaHei, Calibri, etc.) and cannot fully reproduce some special effects. LibreOffice is not required if uploading PDF files.
 
 #### Backend Installation
 
 0. **Clone the repository**
 ```bash
-git clone https://github.com/Anionex/banana-slides
-cd banana-slides
+git clone https://github.com/LiuGuangHS/EchoFlowAI-PPT
+cd EchoFlowAI-PPT
 ```
 
 1. **Install uv (if not already installed)**
@@ -608,14 +406,14 @@ Feel free to follow the author's social media, where I share updates about this 
 See the [official documentation](https://docs.bananaslides.online/zh/faq)
 
 You can also ask questions directly on DeepWiki 
-<a href="https://deepwiki.com/Anionex/banana-slides"><img src="https://deepwiki.com/badge.svg" alt="Ask DeepWiki"></a>
+<a href="https://deepwiki.com/LiuGuangHS/EchoFlowAI-PPT"><img src="https://deepwiki.com/badge.svg" alt="Ask DeepWiki"></a>
 
 ## 🤝 Contributing Guide
 
 Welcome to contribute to this project via 
-[Issue](https://github.com/Anionex/banana-slides/issues) 
+[Issue](https://github.com/LiuGuangHS/EchoFlowAI-PPT/issues) 
 and 
-[Pull Request](https://github.com/Anionex/banana-slides/pulls)!
+[Pull Request](https://github.com/LiuGuangHS/EchoFlowAI-PPT/pulls)!
 
 > **Important:** Please read [CONTRIBUTING.md](CONTRIBUTING.md) before contributing.
 
@@ -628,10 +426,8 @@ For inquiries or cooperation intentions, please contact: davidyang042@gmail.com
 <h2>🚀 Sponsor </h2>
 <br>
 <div align="center">
-<a href="https://aihubmix.com/?aff=17EC">
-  <img src="./assets/logo_aihubmix.png" alt="AIHubMix" style="height:48px;">
-</a>
-<p>Thanks to AIHubMix for sponsoring this project</p>
+<a href="https://api.echoflow.cn/">EchoFlowAPI</a>
+<p>Choose EchoFlowAPI for quick setup and stable high-concurrency image generation.</p>
 </div>
 
 
@@ -669,7 +465,7 @@ Thanks to AI Huobao for sponsoring this project
 
 - Project contributors:
 
-[![Contributors](https://contrib.rocks/image?repo=Anionex/banana-slides)](https://github.com/Anionex/banana-slides/graphs/contributors)
+[![Contributors](https://contrib.rocks/image?repo=LiuGuangHS/EchoFlowAI-PPT)](https://github.com/LiuGuangHS/EchoFlowAI-PPT/graphs/contributors)
 
 - [Linux.do](https://linux.do/): A new ideal community
 
@@ -685,15 +481,15 @@ Special thanks to the following friends for their generous sponsorship and suppo
 
 ## 📈 Project Statistics
 
-<a href="https://www.star-history.com/#Anionex/banana-slides&type=Timeline&legend=top-left">
+<a href="https://www.star-history.com/#LiuGuangHS/EchoFlowAI-PPT&type=Timeline&legend=top-left">
 
  <picture>
 
-   <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=Anionex/banana-slides&type=Timeline&theme=dark&legend=top-left" />
+   <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=LiuGuangHS/EchoFlowAI-PPT&type=Timeline&theme=dark&legend=top-left" />
 
-   <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/svg?repos=Anionex/banana-slides&type=Timeline&legend=top-left" />
+   <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/svg?repos=LiuGuangHS/EchoFlowAI-PPT&type=Timeline&legend=top-left" />
 
-   <img alt="Star History Chart" src="https://api.star-history.com/svg?repos=Anionex/banana-slides&type=Timeline&legend=top-left" />
+   <img alt="Star History Chart" src="https://api.star-history.com/svg?repos=LiuGuangHS/EchoFlowAI-PPT&type=Timeline&legend=top-left" />
 
  </picture>
 

@@ -5,8 +5,8 @@ const { app } = require('electron');
 const log = require('electron-log');
 const { isVersionLess, resolveCurrentBuildTimestamp, shouldNotifyUpdate } = require('./update-policy');
 
-const REPO_OWNER = 'Anionex';
-const REPO_NAME = 'banana-slides';
+const REPO_OWNER = 'LiuGuangHS';
+const REPO_NAME = 'EchoFlowAI-PPT';
 const BUILD_META_PATH = path.join(__dirname, 'build-meta.json');
 
 function fetchGitHubJson(requestPath) {

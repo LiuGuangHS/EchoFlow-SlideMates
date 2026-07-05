@@ -1,14 +1,18 @@
-import React, { useState, useEffect } from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
+import React, { useState, useEffect, useRef } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { Home, Key, Image, Zap, Save, RotateCcw, Globe, FileText, Brain, ArrowUp, HelpCircle, Link2, ChevronDown, Volume2, Info, RefreshCw, CheckCircle } from 'lucide-react';
+import { Key, Image, Zap, Save, RotateCcw, Globe, FileText, Brain, ArrowUp, HelpCircle, Link2, ChevronDown, Volume2, Info, RefreshCw, CheckCircle, Sparkles, FolderOpen, ImagePlus, Search, Settings as SettingsIcon, Sun, Moon, Monitor } from 'lucide-react';
 import { useT } from '@/hooks/useT';
 import { appVersion } from '@/utils/appVersion';
 
 // 组件内翻译
 const settingsI18n = {
   zh: {
-    nav: { backToHome: '返回首页' },
+    nav: {
+      materialGenerate: '素材生成', materialCenter: '素材中心',
+      history: '历史项目', settings: '设置', help: '帮助'
+    },
+    home: { tabs: { idea: '一句话生成' } },
     settings: {
       title: "系统设置",
       subtitle: "配置应用的各项参数",
@@ -124,13 +128,16 @@ const settingsI18n = {
       apiKeyHelp: {
         title: "如何获取 API 密钥",
         step1: "打开 {{link}}，登录或注册账号",
-        step2: "进入 Console 控制台，先在左侧 Account 区域点击「Top Up」完成充值",
-        step3: "充值后在左侧 Develop 区域点击「API Keys」",
-        step4: "在 API Keys 页面点击「Add key」生成新的 API Key，并复制到本页",
-        linkLabel: "访问 AIHubMix 官网 →",
+        step2Before: "进入 Console 控制台，先在左侧 ",
+        step2Wallet: "钱包",
+        step2After: " 区域完成充值",
+        step3: "充值后点击左侧 API令牌 创建API令牌，选择智能自动",
+        step4: "复制API Keys 并粘贴到本页",
+        linkLabel: "访问 EchoFlowAPI 官网 →",
         copyLink: "复制链接",
       },
-      apiKeyTip: { before: "若需快速配置或稳定高并发生图，可选择 ", linkLabel: "AIHubMix 申请 API Key", after: "" },
+      apiKeyTip: { before: "快速配置或稳定高并发生图，可选择 ", linkLabel: "EchoFlowAPI申请 API Key", after: "" },
+      apiKeyContactTip: "联系客服，享折扣，快速开票",
       volcenginePromo: {
         title: "火山 AgentPlans API Key 配置",
         body: "官方活动页正在提供 Agent Plan / Coding Plan 限时折扣、豆包模型资源包和免费 Tokens 领取等活动。",
@@ -196,7 +203,11 @@ const settingsI18n = {
     }
   },
   en: {
-    nav: { backToHome: 'Back to Home' },
+    nav: {
+      materialGenerate: 'Generate Material', materialCenter: 'Material Center',
+      history: 'History', settings: 'Settings', help: 'Help'
+    },
+    home: { tabs: { idea: 'One-click PPT' } },
     settings: {
       title: "Settings",
       subtitle: "Configure application parameters",
@@ -312,13 +323,16 @@ const settingsI18n = {
       apiKeyHelp: {
         title: "How to get an API key",
         step1: "Open {{link}}, then sign in or create an account",
-        step2: "Go to Console and first choose Account → Top Up in the left sidebar to add credits",
-        step3: "After topping up, choose Develop → API Keys in the left sidebar",
-        step4: "Click \"Add key\" on the API Keys page to create a new API key, then copy it into this page",
-        linkLabel: "Open AIHubMix →",
+        step2Before: "Go to Console and complete top-up in the left sidebar ",
+        step2Wallet: "Wallet",
+        step2After: " area",
+        step3: "After topping up, click API Tokens in the left sidebar, create an API token, and choose Smart Auto",
+        step4: "Copy API Keys and paste them into this page",
+        linkLabel: "Open EchoFlowAPI →",
         copyLink: "Copy link",
       },
-      apiKeyTip: { before: "For quick setup or stable high-concurrency image generation, get an API key from ", linkLabel: "AIHubMix", after: "" },
+      apiKeyTip: { before: "For quick setup or stable high-concurrency image generation, choose ", linkLabel: "EchoFlowAPI API Key", after: "" },
+      apiKeyContactTip: "Contact support for discounts and fast invoicing",
       volcenginePromo: {
         title: "Volcengine AgentPlans API Key Setup",
         body: "The official campaign page includes limited-time discounts for Agent Plan and Coding Plan, Doubao model bundles, and free Tokens claims.",
@@ -384,11 +398,13 @@ const settingsI18n = {
     }
   }
 };
-import { Button, Input, Card, Loading, Modal, useToast, useConfirm } from '@/components/shared';
+import { Button, Input, Card, Loading, Modal, useToast, useConfirm, GithubRepoCard } from '@/components/shared';
 import * as api from '@/api/endpoints';
 import type { OutputLanguage, UpdateCheckInfo } from '@/api/endpoints';
 import { OUTPUT_LANGUAGE_OPTIONS } from '@/api/endpoints';
 import type { Settings as SettingsType } from '@/types';
+import { useTheme } from '@/hooks/useTheme';
+import logoUrl from '@/assets/logo.png';
 
 // 配置项类型定义
 type FieldType = 'text' | 'password' | 'number' | 'select' | 'buttons' | 'switch';
@@ -421,9 +437,10 @@ interface ServiceTestState {
   detail?: string;
 }
 
-const AIHUBMIX_AFFILIATE_URL = ['https://', 'aihubmix', '.com/?', 'aff=17EC'].join('');
-const VOLCENGINE_AGENTPLANS_CN_URL = 'https://www.volcengine.com/activity/ai618?utm_campaign=hw&utm_content=hw&utm_medium=devrel_tool_web&utm_source=OWO&utm_term=banana-slides';
-const VOLCENGINE_AGENTPLANS_EN_URL = 'https://www.byteplus.com/en/product/modelark?utm_campaign=hw&utm_content=banana-slides&utm_medium=devrel_tool_web&utm_source=OWO&utm_term=banana-slides';
+const ECHOFLOW_API_URL = 'https://api.echoflow.cn/';
+const ECHOFLOW_API_TOPUP_URL = 'https://api.echoflow.cn/console/topup';
+const VOLCENGINE_AGENTPLANS_CN_URL = 'https://www.volcengine.com/activity/ai618?utm_campaign=hw&utm_content=hw&utm_medium=devrel_tool_web&utm_source=OWO&utm_term=echoflowai-ppt';
+const VOLCENGINE_AGENTPLANS_EN_URL = 'https://www.byteplus.com/en/product/modelark?utm_campaign=hw&utm_content=echoflowai-ppt&utm_medium=devrel_tool_web&utm_source=OWO&utm_term=echoflowai-ppt';
 
 // LazyLLM 支持的厂商列表
 const LAZYLLM_SOURCES = [
@@ -582,7 +599,7 @@ export const SettingsAbout: React.FC<{ t: SettingsTranslator }> = ({ t }) => {
 
   return (
     <>
-      <div className="pt-4 border-t border-gray-200 dark:border-border-primary">
+      <Card className="p-5 bg-white/85 dark:bg-background-secondary border-indigo-100 dark:border-border-primary shadow-sm">
         <h2 className="text-xl font-semibold text-gray-900 dark:text-foreground-primary mb-3 flex items-center">
           <Info size={20} />
           <span className="ml-2">{t('settings.sections.about')}</span>
@@ -593,10 +610,10 @@ export const SettingsAbout: React.FC<{ t: SettingsTranslator }> = ({ t }) => {
               {t('settings.about.version')}: {appVersion.display}
             </div>
             <a
-              href="https://github.com/Anionex/banana-slides"
+              href="https://github.com/LiuGuangHS/EchoFlowAI-PPT"
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1 text-banana-700 dark:text-banana hover:underline"
+              className="inline-flex items-center gap-1 text-indigo-600 dark:text-indigo-300 hover:underline"
             >
               {t('settings.about.source')}
             </a>
@@ -621,7 +638,7 @@ export const SettingsAbout: React.FC<{ t: SettingsTranslator }> = ({ t }) => {
             {checkingUpdate ? t('settings.about.checking') : t('settings.about.checkUpdate')}
           </Button>
         </div>
-      </div>
+      </Card>
 
       <Modal isOpen={updateDialogOpen} onClose={() => setUpdateDialogOpen(false)} title={t('settings.about.resultTitle')}>
         <div className="space-y-4">
@@ -1461,7 +1478,7 @@ export const Settings: React.FC = () => {
     // lazyllm openai vendor is handled separately
 
     return (
-      <div key={item.modelKey} className="pb-6 border-b border-gray-200 dark:border-border-primary last:border-b-0 last:pb-0 space-y-3">
+      <div key={item.modelKey} className="p-4 rounded-xl border border-indigo-100 dark:border-border-primary bg-indigo-50/45 dark:bg-background-secondary/60 space-y-3">
         {/* 模型名称 */}
         <Input
           label={item.label}
@@ -1599,9 +1616,10 @@ export const Settings: React.FC = () => {
     <>
       <ToastContainer />
       {ConfirmDialog}
-      <div className="space-y-8">
-        {/* 默认 API 配置区块 */}
-        <div data-testid="global-api-config-section">
+      <div className="grid grid-cols-1 2xl:grid-cols-[minmax(0,1.35fr)_minmax(460px,0.85fr)] gap-6 items-start">
+        <div className="space-y-6 min-w-0">
+          {/* 默认 API 配置区块 */}
+          <Card className="p-5 bg-white/85 dark:bg-background-secondary border-indigo-100 dark:border-border-primary shadow-sm" data-testid="global-api-config-section">
           <h2 className="text-xl font-semibold text-gray-900 dark:text-foreground-primary mb-1 flex items-center">
             <Key size={20} />
             <span className="ml-2">{t('settings.sections.apiConfig')}</span>
@@ -1732,20 +1750,23 @@ export const Settings: React.FC = () => {
               </div>
             </div>
           ) : (
-            <div className="mt-3 pl-4 border-l-4 border-blue-300 dark:border-blue-600">
+            <div className="mt-3 pl-4 border-l-4 border-indigo-300 dark:border-indigo-600">
               <p className="text-sm text-gray-700 dark:text-foreground-secondary">
                 {t('settings.apiKeyTip.before')}
-                <a href={AIHUBMIX_AFFILIATE_URL} target="_blank" rel="noopener noreferrer" className="text-blue-600 hover:text-blue-800 underline font-medium">{t('settings.apiKeyTip.linkLabel')}</a>
+                <a href={ECHOFLOW_API_URL} target="_blank" rel="noopener noreferrer" className="text-indigo-600 hover:text-indigo-800 underline font-medium">{t('settings.apiKeyTip.linkLabel')}</a>
                 {t('settings.apiKeyTip.after')}
+              </p>
+              <p className="mt-1 text-sm text-indigo-600 dark:text-indigo-300 font-medium">
+                {t('settings.apiKeyContactTip')}
               </p>
             </div>
           )}
 
           {/* API Key 获取指南 */}
           {!usesVolcengineCampaignPromo && (
-            <div className="mt-2 pl-4 border-l-4 border-blue-300 dark:border-blue-600">
+            <div className="mt-2 pl-4 border-l-4 border-indigo-300 dark:border-indigo-600">
               <p className="text-sm font-medium text-gray-800 dark:text-foreground-primary flex items-center gap-1.5 mb-2">
-                <HelpCircle size={15} className="text-blue-500" />
+                <HelpCircle size={15} className="text-indigo-500" />
                 {t(`${activeApiKeyHelpKey}.title`)}
               </p>
               <ol className="text-sm text-gray-700 dark:text-foreground-secondary space-y-1 list-decimal list-inside ml-1">
@@ -1753,62 +1774,68 @@ export const Settings: React.FC = () => {
                   {t('settings.apiKeyHelp.step1', { link: '{{link}}' }).split('{{link}}')[0]}
                   <span className="inline-flex items-center gap-2">
                     <a
-                      href={AIHUBMIX_AFFILIATE_URL}
+                      href={ECHOFLOW_API_URL}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="text-blue-600 hover:text-blue-800 underline font-medium"
+                      className="text-indigo-600 hover:text-indigo-800 underline font-medium"
                     >
                       {t('settings.apiKeyHelp.linkLabel')}
                     </a>
                     <button
-                      onClick={() => copyToClipboard(AIHUBMIX_AFFILIATE_URL)}
-                      className="text-xs px-2 py-0.5 bg-blue-100 hover:bg-blue-200 dark:bg-blue-900/30 dark:hover:bg-blue-900/50 text-blue-700 dark:text-blue-300 rounded transition-colors"
+                      onClick={() => copyToClipboard(ECHOFLOW_API_URL)}
+                      className="text-xs px-2 py-0.5 bg-indigo-100 hover:bg-indigo-200 dark:bg-indigo-900/30 dark:hover:bg-indigo-900/50 text-indigo-700 dark:text-indigo-300 rounded transition-colors"
                     >
                       {t('settings.apiKeyHelp.copyLink')}
                     </button>
                   </span>
                   {t('settings.apiKeyHelp.step1', { link: '{{link}}' }).split('{{link}}')[1]}
                 </li>
-                <li>{t('settings.apiKeyHelp.step2')}</li>
+                <li>
+                  {t('settings.apiKeyHelp.step2Before')}
+                  <a href={ECHOFLOW_API_TOPUP_URL} target="_blank" rel="noopener noreferrer" className="text-indigo-600 hover:text-indigo-800 underline font-medium">
+                    {t('settings.apiKeyHelp.step2Wallet')}
+                  </a>
+                  {t('settings.apiKeyHelp.step2After')}
+                </li>
                 <li>{t('settings.apiKeyHelp.step3')}</li>
                 <li>{t('settings.apiKeyHelp.step4')}</li>
               </ol>
             </div>
           )}
-        </div>
+          </Card>
 
-        {/* 模型配置区块 */}
-        <div>
+          {/* 模型配置区块 */}
+          <Card className="p-5 bg-white/85 dark:bg-background-secondary border-indigo-100 dark:border-border-primary shadow-sm">
           <h2 className="text-xl font-semibold text-gray-900 dark:text-foreground-primary mb-4 flex items-center">
             <FileText size={20} />
             <span className="ml-2">{t('settings.sections.modelConfig')}</span>
           </h2>
-          <div className="space-y-4">
+          <div className="grid grid-cols-1 xl:grid-cols-3 gap-4">
             {modelConfigItems.map(renderModelConfigGroup)}
           </div>
-        </div>
+          </Card>
 
-        {/* 其余配置区块（配置驱动，排除性能配置和推理模式） */}
-        <div className="space-y-8">
+          {/* 其余配置区块（配置驱动，排除性能配置和推理模式） */}
+          <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
           {settingsSections.filter((section) =>
             section.title !== t('settings.sections.performanceConfig') &&
             section.title !== t('settings.sections.textReasoning') &&
             section.title !== t('settings.sections.imageReasoning')
           ).map((section) => (
-            <div key={section.title}>
-              <h2 className="text-xl font-semibold text-gray-900 dark:text-foreground-primary mb-4 flex items-center">
+            <div key={section.title} className="p-4 rounded-xl border border-indigo-100 dark:border-border-primary bg-indigo-50/45 dark:bg-background-secondary/60">
+              <h2 className="text-lg font-semibold text-gray-900 dark:text-foreground-primary mb-3 flex items-center">
                 {section.icon}
                 <span className="ml-2">{section.title}</span>
               </h2>
-              <div className="space-y-4">
+              <div className="space-y-3">
                 {section.fields.map((field) => renderField(field))}
               </div>
             </div>
           ))}
         </div>
 
-        {/* 高级设置（折叠区域） */}
-        <div className="border-t border-gray-200 dark:border-border-primary pt-2">
+          {/* 高级设置（折叠区域） */}
+          <Card className="p-5 bg-white/85 dark:bg-background-secondary border-indigo-100 dark:border-border-primary shadow-sm">
           <button
             type="button"
             onClick={() => setAdvancedOpen(!advancedOpen)}
@@ -1823,7 +1850,7 @@ export const Settings: React.FC = () => {
             />
           </button>
           {advancedOpen && (
-            <div className="pb-4 space-y-8">
+            <div className="pb-4 space-y-4">
               {/* OpenAI OAuth 连接区块 */}
               <div>
                 <h2 className="text-xl font-semibold text-gray-900 dark:text-foreground-primary mb-1 flex items-center">
@@ -1901,27 +1928,31 @@ export const Settings: React.FC = () => {
               </div>
 
               {/* 并发性能配置 + 推理模式 */}
-              {settingsSections.filter((section) =>
-                section.title === t('settings.sections.performanceConfig') ||
-                section.title === t('settings.sections.textReasoning') ||
-                section.title === t('settings.sections.imageReasoning')
-              ).map((section) => (
-                <div key={section.title}>
-                  <h2 className="text-xl font-semibold text-gray-900 dark:text-foreground-primary mb-4 flex items-center">
-                    {section.icon}
-                    <span className="ml-2">{section.title}</span>
-                  </h2>
-                  <div className="space-y-4">
-                    {section.fields.map((field) => renderField(field))}
+              <div className="grid grid-cols-1 xl:grid-cols-3 gap-4">
+                {settingsSections.filter((section) =>
+                  section.title === t('settings.sections.performanceConfig') ||
+                  section.title === t('settings.sections.textReasoning') ||
+                  section.title === t('settings.sections.imageReasoning')
+                ).map((section) => (
+                  <div key={section.title} className="p-4 rounded-xl border border-indigo-100 dark:border-border-primary bg-indigo-50/45 dark:bg-background-secondary/60">
+                    <h2 className="text-lg font-semibold text-gray-900 dark:text-foreground-primary mb-3 flex items-center">
+                      {section.icon}
+                      <span className="ml-2">{section.title}</span>
+                    </h2>
+                    <div className="space-y-3">
+                      {section.fields.map((field) => renderField(field))}
+                    </div>
                   </div>
-                </div>
-              ))}
+                ))}
+              </div>
             </div>
           )}
+          </Card>
         </div>
 
-        {/* 服务测试区 */}
-        <div className="space-y-4">
+        <aside className="space-y-6 2xl:sticky 2xl:top-6 min-w-0">
+          {/* 服务测试区 */}
+          <Card className="p-5 space-y-4">
           <h2 className="text-xl font-semibold text-gray-900 dark:text-foreground-primary mb-2 flex items-center">
             <FileText size={20} />
             <span className="ml-2">{t('settings.serviceTest.title')}</span>
@@ -1929,12 +1960,12 @@ export const Settings: React.FC = () => {
           <p className="text-sm text-gray-500 dark:text-foreground-tertiary">
             {t('settings.serviceTest.description')}
           </p>
-          <div className="pl-4 border-l-4 border-yellow-300 dark:border-yellow-600">
+          <div className="pl-4 border-l-4 border-violet-300 dark:border-violet-600">
             <p className="text-sm text-gray-700 dark:text-foreground-secondary">
               💡 {t('settings.serviceTest.tip')}
             </p>
           </div>
-          <div className="space-y-4">
+          <div className="space-y-3">
             {[
               {
                 key: 'baidu-ocr',
@@ -1990,7 +2021,7 @@ export const Settings: React.FC = () => {
               return (
                 <div
                   key={item.key}
-                  className="py-4 border-b border-gray-200 dark:border-border-primary last:border-b-0 space-y-2"
+                  className="p-4 rounded-xl border border-indigo-100 dark:border-border-primary bg-indigo-50/45 dark:bg-background-secondary/60 space-y-2"
                 >
                   <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
                     <div>
@@ -2002,6 +2033,7 @@ export const Settings: React.FC = () => {
                       size="sm"
                       loading={isLoadingTest}
                       onClick={() => handleServiceTest(item.key, item.action, item.formatDetail)}
+                      className="shrink-0 whitespace-nowrap"
                     >
                       {isLoadingTest ? t('settings.serviceTest.testing') : t('settings.serviceTest.startTest')}
                     </Button>
@@ -2020,29 +2052,34 @@ export const Settings: React.FC = () => {
               );
             })}
           </div>
-        </div>
+          </Card>
 
-        {/* 操作按钮 */}
-        <div className="flex items-center justify-between pt-4 border-t border-gray-200 dark:border-border-primary">
-          <Button
-            variant="secondary"
-            icon={<RotateCcw size={18} />}
-            onClick={handleReset}
-            disabled={isSaving}
-          >
-            {t('settings.actions.resetToDefault')}
-          </Button>
-          <Button
-            variant="primary"
-            icon={<Save size={18} />}
-            onClick={handleSave}
-            loading={isSaving}
-          >
-            {isSaving ? t('settings.actions.saving') : t('settings.actions.save')}
-          </Button>
-        </div>
+          {/* 操作按钮 */}
+          <Card className="p-5 bg-white/85 dark:bg-background-secondary border-indigo-100 dark:border-border-primary shadow-sm">
+            <div className="flex flex-col gap-3">
+              <Button
+                variant="primary"
+                icon={<Save size={18} />}
+                onClick={handleSave}
+                loading={isSaving}
+                className="w-full justify-center bg-gradient-to-r from-indigo-500 to-violet-500 hover:from-indigo-600 hover:to-violet-600 border-0 text-white shadow-sm"
+              >
+                {isSaving ? t('settings.actions.saving') : t('settings.actions.save')}
+              </Button>
+              <Button
+                variant="secondary"
+                icon={<RotateCcw size={18} />}
+                onClick={handleReset}
+                disabled={isSaving}
+                className="w-full justify-center"
+              >
+                {t('settings.actions.resetToDefault')}
+              </Button>
+            </div>
+          </Card>
 
-        <SettingsAbout t={t} />
+          <SettingsAbout t={t} />
+        </aside>
       </div>
     </>
   );
@@ -2053,21 +2090,21 @@ const SCROLL_SHOW_THRESHOLD = 300;
 
 export const SettingsPage: React.FC = () => {
   const navigate = useNavigate();
-  const location = useLocation();
   const t = useT(settingsI18n);
+  const { i18n } = useTranslation();
+  const { theme, isDark, setTheme } = useTheme();
+  const themeMenuRef = useRef<HTMLDivElement>(null);
   const [showTop, setShowTop] = useState(false);
-  const hasInAppBackHistory = typeof window !== 'undefined' && typeof window.history.state?.idx === 'number'
-    ? window.history.state.idx > 0
-    : false;
-  const canNavigateBack = hasInAppBackHistory || Boolean((location.state as { from?: string } | null)?.from);
+  const [isThemeMenuOpen, setIsThemeMenuOpen] = useState(false);
 
-  const handleBack = () => {
-    if (canNavigateBack) {
-      navigate(-1);
-      return;
-    }
-    navigate('/');
-  };
+  const navItems = [
+    { key: 'new', icon: <Sparkles size={16} />, label: t('home.tabs.idea'), active: false, onClick: () => navigate('/') },
+    { key: 'history', icon: <FolderOpen size={16} />, label: t('nav.history'), active: false, onClick: () => navigate('/history') },
+    { key: 'material', icon: <ImagePlus size={16} />, label: t('nav.materialGenerate'), active: false, onClick: () => navigate('/materials/generate') },
+    { key: 'center', icon: <Search size={16} />, label: t('nav.materialCenter'), active: false, onClick: () => navigate('/materials/center') },
+    { key: 'settings', icon: <SettingsIcon size={16} />, label: t('nav.settings'), active: true, onClick: () => {} },
+    { key: 'help', icon: <HelpCircle size={16} />, label: t('nav.help'), active: false, onClick: () => navigate('/?action=help') },
+  ];
 
   useEffect(() => {
     const onScroll = () => setShowTop(window.scrollY > SCROLL_SHOW_THRESHOLD);
@@ -2076,33 +2113,98 @@ export const SettingsPage: React.FC = () => {
   }, []);
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-banana-50 dark:from-background-primary to-yellow-50 dark:to-background-primary">
-      <div className="container mx-auto px-4 py-8 max-w-4xl">
-        <Card className="p-6 md:p-8">
-          <div className="space-y-8">
-            {/* 顶部标题 */}
-            <div className="flex items-center justify-between pb-6 border-b border-gray-200 dark:border-border-primary">
-              <div className="flex items-center">
-                <Button
-                  variant="secondary"
-                  icon={<Home size={18} />}
-                  onClick={handleBack}
-                  className="mr-4"
-                >
-                  {t('nav.backToHome')}
-                </Button>
-                <div>
+    <div className="flex h-screen overflow-hidden bg-gray-50 dark:bg-background-primary">
+      <aside className="hidden md:flex flex-col w-56 shrink-0 bg-white dark:bg-background-secondary border-r border-gray-100 dark:border-border-primary">
+        <div className="flex items-center gap-2.5 px-5 h-14 border-b border-gray-100 dark:border-border-primary shrink-0">
+          <img src={logoUrl} alt="logo" className="h-7 w-7 rounded-xl object-contain" />
+          <span className="text-sm font-bold bg-gradient-to-r from-indigo-600 to-violet-600 bg-clip-text text-transparent tracking-tight">
+            EchoFlow AI PPT
+          </span>
+        </div>
+
+        <nav className="flex-1 px-3 py-4 space-y-0.5 overflow-y-auto">
+          {navItems.map(item => (
+            <button
+              key={item.key}
+              onClick={item.onClick}
+              className={`w-full flex items-center gap-3 px-3 py-2 rounded-xl text-sm font-medium transition-colors ${
+                item.active
+                  ? 'bg-indigo-50 text-indigo-600 dark:bg-indigo-900/20 dark:text-indigo-400'
+                  : 'text-gray-600 dark:text-foreground-secondary hover:bg-gray-50 dark:hover:bg-background-hover hover:text-gray-900'
+              }`}
+            >
+              {item.icon}
+              {item.label}
+            </button>
+          ))}
+        </nav>
+
+        <div className="px-3 pb-4 border-t border-gray-100 dark:border-border-primary pt-3 space-y-1">
+          <button
+            onClick={() => i18n.changeLanguage(i18n.language?.startsWith('zh') ? 'en' : 'zh')}
+            className="w-full flex items-center gap-3 px-3 py-2 rounded-xl text-sm text-gray-500 hover:bg-gray-50 hover:text-gray-800 dark:text-foreground-tertiary dark:hover:bg-background-hover transition-colors"
+          >
+            <Globe size={16} />
+            <span>{i18n.language?.startsWith('zh') ? 'English' : '中文'}</span>
+          </button>
+          <div className="relative" ref={themeMenuRef}>
+            <button
+              onClick={() => setIsThemeMenuOpen(!isThemeMenuOpen)}
+              className="w-full flex items-center gap-3 px-3 py-2 rounded-xl text-sm text-gray-500 hover:bg-gray-50 hover:text-gray-800 dark:text-foreground-tertiary dark:hover:bg-background-hover transition-colors"
+            >
+              {theme === 'system' ? <Monitor size={16} /> : isDark ? <Moon size={16} /> : <Sun size={16} />}
+              <span>{t('settings.theme.label')}</span>
+            </button>
+            {isThemeMenuOpen && (
+              <>
+                <div className="fixed inset-0 z-40" onClick={() => setIsThemeMenuOpen(false)} />
+                <div className="absolute left-0 bottom-full mb-1 z-50 bg-white dark:bg-background-elevated border border-gray-100 dark:border-border-primary rounded-xl shadow-lg py-1 min-w-[130px]">
+                  {[
+                    { mode: 'light' as const, icon: <Sun size={13} />, label: t('settings.theme.light') },
+                    { mode: 'dark' as const, icon: <Moon size={13} />, label: t('settings.theme.dark') },
+                    { mode: 'system' as const, icon: <Monitor size={13} />, label: t('settings.theme.system') },
+                  ].map(({ mode, icon, label }) => (
+                    <button
+                      key={mode}
+                      onClick={() => { setTheme(mode); setIsThemeMenuOpen(false); }}
+                      className={`w-full flex items-center gap-2 px-3 py-2 text-xs hover:bg-indigo-50 dark:hover:bg-background-hover transition-colors ${theme === mode ? 'text-indigo-600 font-semibold' : 'text-gray-600 dark:text-foreground-secondary'}`}
+                    >
+                      {icon}<span>{label}</span>
+                    </button>
+                  ))}
+                </div>
+              </>
+            )}
+          </div>
+          <div className="px-1 pt-1"><GithubRepoCard /></div>
+        </div>
+      </aside>
+
+      <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
+        <div className="h-14 border-b border-gray-100 dark:border-border-primary bg-white dark:bg-background-secondary flex items-center justify-between px-4 md:px-6 shrink-0">
+          <div className="flex items-center gap-2.5">
+            <img src={logoUrl} alt="logo" className="h-7 w-7 rounded-xl object-contain md:hidden" />
+            <span className="text-sm font-semibold text-gray-800 dark:text-foreground-primary">{t('settings.title')}</span>
+          </div>
+          <div className="hidden md:block"><GithubRepoCard /></div>
+        </div>
+
+        <main className="flex-1 overflow-y-auto">
+          <div className="max-w-[1500px] mx-auto px-6 lg:px-12 py-8">
+            <Card className="p-5 md:p-6 bg-indigo-50/40 dark:bg-background-elevated border-indigo-100 dark:border-border-primary">
+              <div className="space-y-6">
+                <div className="pb-6 border-b border-indigo-100 dark:border-border-primary">
                   <h1 className="text-2xl font-bold text-gray-900 dark:text-foreground-primary">{t('settings.title')}</h1>
                   <p className="text-sm text-gray-500 dark:text-foreground-tertiary mt-1">
                     {t('settings.subtitle')}
                   </p>
                 </div>
-              </div>
-            </div>
 
-            <Settings />
+                <Settings />
+              </div>
+            </Card>
           </div>
-        </Card>
+        </main>
       </div>
 
       {showTop && (

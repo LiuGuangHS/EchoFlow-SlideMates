@@ -157,8 +157,9 @@ const materialGeneratorI18n = {
 
 interface MaterialGeneratorModalProps {
   projectId?: string | null;
-  isOpen: boolean;
-  onClose: () => void;
+  isOpen?: boolean;
+  onClose?: () => void;
+  embedded?: boolean;
 }
 
 type SelectorTarget = 'source' | 'references';
@@ -203,8 +204,9 @@ function getMaterialRunStorageKey(projectId?: string | null) {
 
 export const MaterialGeneratorModal: React.FC<MaterialGeneratorModalProps> = ({
   projectId,
-  isOpen,
+  isOpen = true,
   onClose,
+  embedded = false,
 }) => {
   const t = useT(materialGeneratorI18n);
   const { show } = useToast();
@@ -556,7 +558,7 @@ export const MaterialGeneratorModal: React.FC<MaterialGeneratorModalProps> = ({
   };
 
   const handleClose = () => {
-    onClose();
+    onClose?.();
   };
 
   const updateSelectionFromPointer = (clientX: number, clientY: number) => {
@@ -657,26 +659,9 @@ export const MaterialGeneratorModal: React.FC<MaterialGeneratorModalProps> = ({
 
   const selectionEnabled = toolMode === 'region_edit' || toolMode === 'erase_region';
 
-  return (
-    <Modal
-      isOpen={isOpen}
-      onClose={handleClose}
-      title={t('material.title')}
-      size={isFullscreen ? 'full' : 'wide'}
-      headerActions={(
-        <button
-          type="button"
-          data-testid="material-fullscreen-toggle"
-          onClick={() => setIsFullscreen((prev) => !prev)}
-          className="w-9 h-9 rounded-xl flex items-center justify-center text-gray-400 dark:text-gray-500 hover:text-gray-600 dark:hover:text-gray-300 hover:bg-gray-100/80 dark:hover:bg-white/10 transition-all duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-banana-400/50"
-          aria-label={isFullscreen ? t('material.exitFullscreen') : t('material.enterFullscreen')}
-          title={isFullscreen ? t('material.exitFullscreen') : t('material.enterFullscreen')}
-        >
-          {isFullscreen ? <Minimize2 size={17} strokeWidth={2} /> : <Maximize2 size={17} strokeWidth={2} />}
-        </button>
-      )}
-    >
-      <div className={`grid gap-6 ${isFullscreen ? 'xl:grid-cols-[360px_minmax(0,1fr)]' : 'lg:grid-cols-[320px_minmax(0,1fr)]'}`}>
+  const content = (
+    <>
+      <div className={`grid gap-6 ${embedded ? 'xl:grid-cols-[360px_minmax(0,1fr)]' : isFullscreen ? 'xl:grid-cols-[360px_minmax(0,1fr)]' : 'lg:grid-cols-[320px_minmax(0,1fr)]'}`}>
         <aside className="space-y-5 lg:pr-6 lg:border-r lg:border-gray-200 dark:lg:border-border-primary">
           <section className="space-y-2">
             <div className="text-sm font-medium text-gray-700 dark:text-gray-300">
@@ -1041,6 +1026,33 @@ export const MaterialGeneratorModal: React.FC<MaterialGeneratorModalProps> = ({
         onSelect={handleSelectMaterials}
         multiple={selectorTarget === 'references'}
       />
+    </>
+  );
+
+  if (embedded) {
+    return <div className="rounded-3xl bg-indigo-50/40 dark:bg-background-elevated border border-indigo-100 dark:border-border-primary p-6 md:p-8">{content}</div>;
+  }
+
+  return (
+    <Modal
+      isOpen={isOpen}
+      onClose={handleClose}
+      title={t('material.title')}
+      size={isFullscreen ? 'full' : 'wide'}
+      headerActions={(
+        <button
+          type="button"
+          data-testid="material-fullscreen-toggle"
+          onClick={() => setIsFullscreen((prev) => !prev)}
+          className="w-9 h-9 rounded-xl flex items-center justify-center text-gray-400 dark:text-gray-500 hover:text-gray-600 dark:hover:text-gray-300 hover:bg-gray-100/80 dark:hover:bg-white/10 transition-all duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-banana-400/50"
+          aria-label={isFullscreen ? t('material.exitFullscreen') : t('material.enterFullscreen')}
+          title={isFullscreen ? t('material.exitFullscreen') : t('material.enterFullscreen')}
+        >
+          {isFullscreen ? <Minimize2 size={17} strokeWidth={2} /> : <Maximize2 size={17} strokeWidth={2} />}
+        </button>
+      )}
+    >
+      {content}
     </Modal>
   );
 };

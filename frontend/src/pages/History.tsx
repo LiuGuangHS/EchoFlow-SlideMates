@@ -1,8 +1,8 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { Home, Trash2, Sun, Moon } from 'lucide-react';
-import { Button, Loading, Card, Pagination, useToast, useConfirm } from '@/components/shared';
+import { FolderOpen, Trash2, Sun, Moon, Monitor, Sparkles, ImagePlus, Search, Settings, HelpCircle, Globe } from 'lucide-react';
+import { Button, Loading, Card, Pagination, useToast, useConfirm, GithubRepoCard } from '@/components/shared';
 import { ProjectCard } from '@/components/history/ProjectCard';
 import { useProjectStore } from '@/store/useProjectStore';
 import { useTheme } from '@/hooks/useTheme';
@@ -11,13 +11,17 @@ import * as api from '@/api/endpoints';
 import { normalizeProject } from '@/utils';
 import { getProjectTitle, getProjectRoute } from '@/utils/projectUtils';
 import type { Project } from '@/types';
+import logoUrl from '@/assets/logo.png';
 
 // 页面特有翻译 - AI 可以直接看到所有文案
 const historyI18n = {
   zh: {
-    home: { title: '蕉幻', actions: { createProject: '创建新项目' } },
-    nav: { home: '主页' },
-    settings: { language: { label: '界面语言' }, theme: { light: '浅色', dark: '深色' } },
+    home: { title: 'EchoFlow AI PPT', actions: { createProject: '创建新项目' }, tabs: { idea: '一句话生成' } },
+    nav: {
+      materialGenerate: '素材生成', materialCenter: '素材中心',
+      history: '历史项目', settings: '设置', help: '帮助'
+    },
+    settings: { language: { label: '界面语言' }, theme: { label: '主题模式', light: '浅色', dark: '深色', system: '跟随系统' } },
     history: {
       title: '历史项目',
       subtitle: '查看和管理你的所有项目',
@@ -43,9 +47,12 @@ const historyI18n = {
     },
   },
   en: {
-    home: { title: 'Banana Slides', actions: { createProject: 'Create New Project' } },
-    nav: { home: 'Home' },
-    settings: { language: { label: 'Interface Language' }, theme: { light: 'Light', dark: 'Dark' } },
+    home: { title: 'EchoFlow AI PPT', actions: { createProject: 'Create New Project' }, tabs: { idea: 'One-click PPT' } },
+    nav: {
+      materialGenerate: 'Generate Material', materialCenter: 'Material Center',
+      history: 'History', settings: 'Settings', help: 'Help'
+    },
+    settings: { language: { label: 'Interface Language' }, theme: { label: 'Theme', light: 'Light', dark: 'Dark', system: 'System' } },
     history: {
       title: 'Project History',
       subtitle: 'View and manage all your projects',
@@ -72,27 +79,31 @@ const historyI18n = {
   },
 };
 
-const DEFAULT_PAGE_SIZE = 5;
+const DEFAULT_PAGE_SIZE = 6;
+const PAGE_SIZE_OPTIONS = [6, 12, 24];
 const PAGE_SIZE_KEY = 'history_page_size';
 
 export const History: React.FC = () => {
   const navigate = useNavigate();
   const { i18n } = useTranslation();
   const t = useT(historyI18n); // 组件内翻译 + 自动 fallback 到全局
-  const { isDark, setTheme } = useTheme();
+  const { theme, isDark, setTheme } = useTheme();
   const { syncProject, setCurrentProject } = useProjectStore();
+
+  const themeMenuRef = useRef<HTMLDivElement>(null);
 
   const [projects, setProjects] = useState<Project[]>([]);
   const [totalProjects, setTotalProjects] = useState(0);
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(() => {
-    const saved = localStorage.getItem(PAGE_SIZE_KEY);
-    return saved ? Number(saved) : DEFAULT_PAGE_SIZE;
+    const saved = Number(localStorage.getItem(PAGE_SIZE_KEY));
+    return PAGE_SIZE_OPTIONS.includes(saved) ? saved : DEFAULT_PAGE_SIZE;
   });
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [selectedProjects, setSelectedProjects] = useState<Set<string>>(new Set());
   const [isDeleting, setIsDeleting] = useState(false);
+  const [isThemeMenuOpen, setIsThemeMenuOpen] = useState(false);
   const [editingProjectId, setEditingProjectId] = useState<string | null>(null);
   const [editingTitle, setEditingTitle] = useState<string>('');
   const { show, ToastContainer } = useToast();
@@ -370,51 +381,94 @@ export const History: React.FC = () => {
     }
   }, [handleSaveEdit, handleCancelEdit]);
 
-  return (
-    <div className="min-h-screen bg-gradient-to-br from-banana-50 dark:from-background-primary via-white dark:via-background-primary to-gray-50 dark:to-background-primary">
-      {/* 导航栏 */}
-      <nav className="h-14 md:h-16 bg-white dark:bg-background-secondary shadow-sm dark:shadow-background-primary/30 border-b border-gray-100 dark:border-border-primary">
-        <div className="max-w-7xl mx-auto px-3 md:px-4 h-full flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <div className="w-8 h-8 md:w-10 md:h-10 bg-gradient-to-br from-banana-500 to-banana-600 rounded-lg flex items-center justify-center text-xl md:text-2xl">
-              🍌
-            </div>
-            <span className="text-lg md:text-xl font-bold text-gray-900 dark:text-foreground-primary">{t('home.title')}</span>
-          </div>
-          <div className="flex items-center gap-2 md:gap-4">
-            <Button
-              variant="ghost"
-              size="sm"
-              icon={<Home size={16} className="md:w-[18px] md:h-[18px]" />}
-              onClick={() => navigate('/')}
-              className="text-xs md:text-sm"
-            >
-              {t('nav.home')}
-            </Button>
-            {/* 分隔线 */}
-            <div className="h-5 w-px bg-gray-300 dark:bg-border-primary" />
-            {/* 语言切换按钮 */}
-            <button
-              onClick={() => i18n.changeLanguage(i18n.language?.startsWith('zh') ? 'en' : 'zh')}
-              className="px-2 py-1 text-xs font-medium text-gray-600 dark:text-foreground-tertiary hover:text-gray-900 dark:hover:text-gray-100 hover:bg-banana-100/60 dark:hover:bg-background-hover rounded-md transition-all"
-              title={t('settings.language.label')}
-            >
-              {i18n.language?.startsWith('zh') ? 'EN' : '中'}
-            </button>
-            {/* 主题切换按钮 */}
-            <button
-              onClick={() => setTheme(isDark ? 'light' : 'dark')}
-              className="p-1.5 text-gray-600 dark:text-foreground-tertiary hover:text-gray-900 dark:hover:text-gray-100 hover:bg-banana-100/60 dark:hover:bg-background-hover rounded-md transition-all"
-              title={isDark ? t('settings.theme.light') : t('settings.theme.dark')}
-            >
-              {isDark ? <Sun size={16} /> : <Moon size={16} />}
-            </button>
-          </div>
-        </div>
-      </nav>
+  const navItems = [
+    { key: 'new', icon: <Sparkles size={16} />, label: t('home.tabs.idea'), active: false, onClick: () => navigate('/') },
+    { key: 'history', icon: <FolderOpen size={16} />, label: t('nav.history'), active: true, onClick: () => {} },
+    { key: 'material', icon: <ImagePlus size={16} />, label: t('nav.materialGenerate'), active: false, onClick: () => navigate('/materials/generate') },
+    { key: 'center', icon: <Search size={16} />, label: t('nav.materialCenter'), active: false, onClick: () => navigate('/materials/center') },
+    { key: 'settings', icon: <Settings size={16} />, label: t('nav.settings'), active: false, onClick: () => navigate('/settings') },
+    { key: 'help', icon: <HelpCircle size={16} />, label: t('nav.help'), active: false, onClick: () => navigate('/?action=help') },
+  ];
 
-      {/* 主内容 */}
-      <main className="max-w-6xl mx-auto px-3 md:px-4 py-6 md:py-8">
+  return (
+    <div className="flex h-screen overflow-hidden bg-gray-50 dark:bg-background-primary">
+      <aside className="hidden md:flex flex-col w-56 shrink-0 bg-white dark:bg-background-secondary border-r border-gray-100 dark:border-border-primary">
+        <div className="flex items-center gap-2.5 px-5 h-14 border-b border-gray-100 dark:border-border-primary shrink-0">
+          <img src={logoUrl} alt="logo" className="h-7 w-7 rounded-xl object-contain" />
+          <span className="text-sm font-bold bg-gradient-to-r from-indigo-600 to-violet-600 bg-clip-text text-transparent tracking-tight">
+            EchoFlow AI PPT
+          </span>
+        </div>
+
+        <nav className="flex-1 px-3 py-4 space-y-0.5 overflow-y-auto">
+          {navItems.map(item => (
+            <button
+              key={item.key}
+              onClick={item.onClick}
+              className={`w-full flex items-center gap-3 px-3 py-2 rounded-xl text-sm font-medium transition-colors ${
+                item.active
+                  ? 'bg-indigo-50 text-indigo-600 dark:bg-indigo-900/20 dark:text-indigo-400'
+                  : 'text-gray-600 dark:text-foreground-secondary hover:bg-gray-50 dark:hover:bg-background-hover hover:text-gray-900'
+              }`}
+            >
+              {item.icon}
+              {item.label}
+            </button>
+          ))}
+        </nav>
+
+        <div className="px-3 pb-4 border-t border-gray-100 dark:border-border-primary pt-3 space-y-1">
+          <button
+            onClick={() => i18n.changeLanguage(i18n.language?.startsWith('zh') ? 'en' : 'zh')}
+            className="w-full flex items-center gap-3 px-3 py-2 rounded-xl text-sm text-gray-500 hover:bg-gray-50 hover:text-gray-800 dark:text-foreground-tertiary dark:hover:bg-background-hover transition-colors"
+          >
+            <Globe size={16} />
+            <span>{i18n.language?.startsWith('zh') ? 'English' : '中文'}</span>
+          </button>
+          <div className="relative" ref={themeMenuRef}>
+            <button
+              onClick={() => setIsThemeMenuOpen(!isThemeMenuOpen)}
+              className="w-full flex items-center gap-3 px-3 py-2 rounded-xl text-sm text-gray-500 hover:bg-gray-50 hover:text-gray-800 dark:text-foreground-tertiary dark:hover:bg-background-hover transition-colors"
+            >
+              {theme === 'system' ? <Monitor size={16} /> : isDark ? <Moon size={16} /> : <Sun size={16} />}
+              <span>{t('settings.theme.label')}</span>
+            </button>
+            {isThemeMenuOpen && (
+              <>
+                <div className="fixed inset-0 z-40" onClick={() => setIsThemeMenuOpen(false)} />
+                <div className="absolute left-0 bottom-full mb-1 z-50 bg-white dark:bg-background-elevated border border-gray-100 dark:border-border-primary rounded-xl shadow-lg py-1 min-w-[130px]">
+                  {[
+                    { mode: 'light' as const, icon: <Sun size={13} />, label: t('settings.theme.light') },
+                    { mode: 'dark' as const, icon: <Moon size={13} />, label: t('settings.theme.dark') },
+                    { mode: 'system' as const, icon: <Monitor size={13} />, label: t('settings.theme.system') },
+                  ].map(({ mode, icon, label }) => (
+                    <button
+                      key={mode}
+                      onClick={() => { setTheme(mode); setIsThemeMenuOpen(false); }}
+                      className={`w-full flex items-center gap-2 px-3 py-2 text-xs hover:bg-indigo-50 dark:hover:bg-background-hover transition-colors ${theme === mode ? 'text-indigo-600 font-semibold' : 'text-gray-600 dark:text-foreground-secondary'}`}
+                    >
+                      {icon}<span>{label}</span>
+                    </button>
+                  ))}
+                </div>
+              </>
+            )}
+          </div>
+          <div className="px-1 pt-1"><GithubRepoCard /></div>
+        </div>
+      </aside>
+
+      <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
+        <div className="h-14 border-b border-gray-100 dark:border-border-primary bg-white dark:bg-background-secondary flex items-center justify-between px-4 md:px-6 shrink-0">
+          <div className="flex items-center gap-2.5">
+            <img src={logoUrl} alt="logo" className="h-7 w-7 rounded-xl object-contain md:hidden" />
+            <span className="text-sm font-semibold text-gray-800 dark:text-foreground-primary">{t('history.title')}</span>
+          </div>
+          <div className="hidden md:block"><GithubRepoCard /></div>
+        </div>
+
+        <main className="flex-1 overflow-y-auto">
+          <div className="max-w-[1500px] mx-auto px-6 lg:px-12 py-8">
         <div className="mb-6 md:mb-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
           <div>
             <h1 className="text-2xl md:text-3xl font-bold text-gray-900 dark:text-foreground-primary mb-1 md:mb-2">{t('history.title')}</h1>
@@ -491,28 +545,30 @@ export const History: React.FC = () => {
               </div>
             )}
             
-            {projects.map((project) => {
-              const projectId = project.id || project.project_id;
-              if (!projectId) return null;
+            <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
+              {projects.map((project) => {
+                const projectId = project.id || project.project_id;
+                if (!projectId) return null;
 
-              return (
-                <ProjectCard
-                  key={projectId}
-                  project={project}
-                  isSelected={selectedProjects.has(projectId)}
-                  isEditing={editingProjectId === projectId}
-                  editingTitle={editingTitle}
-                  onSelect={handleSelectProject}
-                  onToggleSelect={handleToggleSelect}
-                  onDelete={handleDeleteProject}
-                  onStartEdit={handleStartEdit}
-                  onTitleChange={setEditingTitle}
-                  onTitleKeyDown={handleTitleKeyDown}
-                  onSaveEdit={handleSaveEdit}
-                  isBatchMode={selectedProjects.size > 0}
-                />
-              );
-            })}
+                return (
+                  <ProjectCard
+                    key={projectId}
+                    project={project}
+                    isSelected={selectedProjects.has(projectId)}
+                    isEditing={editingProjectId === projectId}
+                    editingTitle={editingTitle}
+                    onSelect={handleSelectProject}
+                    onToggleSelect={handleToggleSelect}
+                    onDelete={handleDeleteProject}
+                    onStartEdit={handleStartEdit}
+                    onTitleChange={setEditingTitle}
+                    onTitleKeyDown={handleTitleKeyDown}
+                    onSaveEdit={handleSaveEdit}
+                    isBatchMode={selectedProjects.size > 0}
+                  />
+                );
+              })}
+            </div>
 
             {/* 分页 */}
             <div className="pt-4">
@@ -522,12 +578,15 @@ export const History: React.FC = () => {
                 onPageChange={handlePageChange}
                 pageSize={pageSize}
                 onPageSizeChange={handlePageSizeChange}
+                pageSizeOptions={PAGE_SIZE_OPTIONS}
                 pageSizeLabel={t('history.perPage')}
               />
             </div>
           </div>
         )}
-      </main>
+          </div>
+        </main>
+      </div>
       <ToastContainer />
       {ConfirmDialog}
     </div>

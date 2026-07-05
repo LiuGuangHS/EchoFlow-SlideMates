@@ -26,23 +26,17 @@ Text generation (outlines, descriptions) works on the free tier, but image gener
 
 Usually caused by incorrect model configuration. Run the **Service Test** at the bottom of the Settings page first to pinpoint the issue.
 
-Check backend logs for details:
-```bash
-docker logs --tail 200 banana-slides-backend
-```
+Check the terminal where the backend service is running; it usually includes the detailed error message.
 
 ## Environment variable changes not taking effect
 
-- Docker deployments require a container restart after editing `.env`.
+- Restart the backend service after editing `.env`.
 - If you've configured settings via the web UI, those database values override `.env`. Click **Reset to Default** in Settings to clear them.
 
 ## PPT Renovation didn't parse correctly
 
 - Upload PDF instead of PPTX for more stable results. Direct PPTX upload requires server-side LibreOffice conversion, which may fail due to missing fonts (Arial, Calibri, etc.).
-- Docker users who need PPTX support inside the container:
-  ```bash
-  docker exec -it banana-slides-backend bash -c "apt-get update && apt-get install -y libreoffice-impress"
-  ```
+- Direct PPTX upload requires LibreOffice installed on the local machine. If you do not want to install it, export the PPTX to PDF locally before uploading.
 
 ## How do I change the aspect ratio?
 
@@ -53,7 +47,7 @@ Note: some image generation models don't support certain aspect ratios. If gener
 ## Generation is slow
 
 - Increase **Max description workers** and **Max image workers** in Settings to speed up parallel generation.
-- If you're on a free API tier, rate limits may apply. Consider upgrading or using a relay service like [AIHubMix](https://aihubmix.com/?aff=17EC).
+- If you're on a free API tier, rate limits may apply. Consider upgrading or using a relay service like [EchoFlowAPI](https://api.echoflow.cn/).
 
 ## How do I regenerate just one page?
 
