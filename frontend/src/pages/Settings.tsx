@@ -599,7 +599,7 @@ export const SettingsAbout: React.FC<{ t: SettingsTranslator }> = ({ t }) => {
 
   return (
     <>
-      <Card className="p-5 bg-white/85 dark:bg-background-secondary border-indigo-100 dark:border-border-primary shadow-sm">
+      <Card className="p-5 bg-white/90 dark:bg-background-secondary/90 border-indigo-100/80 dark:border-border-primary shadow-[0_16px_36px_rgba(40,45,80,0.07)] rounded-3xl">
         <h2 className="text-xl font-semibold text-gray-900 dark:text-foreground-primary mb-3 flex items-center">
           <Info size={20} />
           <span className="ml-2">{t('settings.sections.about')}</span>
@@ -1478,7 +1478,7 @@ export const Settings: React.FC = () => {
     // lazyllm openai vendor is handled separately
 
     return (
-      <div key={item.modelKey} className="p-4 rounded-xl border border-indigo-100 dark:border-border-primary bg-indigo-50/45 dark:bg-background-secondary/60 space-y-3">
+      <div key={item.modelKey} className="p-4 rounded-2xl border border-indigo-100/80 dark:border-border-primary bg-white/70 dark:bg-background-secondary/70 shadow-sm space-y-3">
         {/* 模型名称 */}
         <Input
           label={item.label}
@@ -1619,7 +1619,7 @@ export const Settings: React.FC = () => {
       <div className="grid grid-cols-1 2xl:grid-cols-[minmax(0,1.35fr)_minmax(460px,0.85fr)] gap-6 items-start">
         <div className="space-y-6 min-w-0">
           {/* 默认 API 配置区块 */}
-          <Card className="p-5 bg-white/85 dark:bg-background-secondary border-indigo-100 dark:border-border-primary shadow-sm" data-testid="global-api-config-section">
+          <Card className="p-5 bg-white/90 dark:bg-background-secondary/90 border-indigo-100/80 dark:border-border-primary shadow-[0_16px_36px_rgba(40,45,80,0.07)] rounded-3xl" data-testid="global-api-config-section">
           <h2 className="text-xl font-semibold text-gray-900 dark:text-foreground-primary mb-1 flex items-center">
             <Key size={20} />
             <span className="ml-2">{t('settings.sections.apiConfig')}</span>
@@ -1805,7 +1805,7 @@ export const Settings: React.FC = () => {
           </Card>
 
           {/* 模型配置区块 */}
-          <Card className="p-5 bg-white/85 dark:bg-background-secondary border-indigo-100 dark:border-border-primary shadow-sm">
+          <Card className="p-5 bg-white/90 dark:bg-background-secondary/90 border-indigo-100/80 dark:border-border-primary shadow-[0_16px_36px_rgba(40,45,80,0.07)] rounded-3xl">
           <h2 className="text-xl font-semibold text-gray-900 dark:text-foreground-primary mb-4 flex items-center">
             <FileText size={20} />
             <span className="ml-2">{t('settings.sections.modelConfig')}</span>
@@ -1822,7 +1822,7 @@ export const Settings: React.FC = () => {
             section.title !== t('settings.sections.textReasoning') &&
             section.title !== t('settings.sections.imageReasoning')
           ).map((section) => (
-            <div key={section.title} className="p-4 rounded-xl border border-indigo-100 dark:border-border-primary bg-indigo-50/45 dark:bg-background-secondary/60">
+            <div key={section.title} className="p-4 rounded-2xl border border-indigo-100/80 dark:border-border-primary bg-white/70 dark:bg-background-secondary/70 shadow-sm">
               <h2 className="text-lg font-semibold text-gray-900 dark:text-foreground-primary mb-3 flex items-center">
                 {section.icon}
                 <span className="ml-2">{section.title}</span>
@@ -1835,7 +1835,7 @@ export const Settings: React.FC = () => {
         </div>
 
           {/* 高级设置（折叠区域） */}
-          <Card className="p-5 bg-white/85 dark:bg-background-secondary border-indigo-100 dark:border-border-primary shadow-sm">
+          <Card className="p-5 bg-white/90 dark:bg-background-secondary/90 border-indigo-100/80 dark:border-border-primary shadow-[0_16px_36px_rgba(40,45,80,0.07)] rounded-3xl">
           <button
             type="button"
             onClick={() => setAdvancedOpen(!advancedOpen)}
@@ -1934,7 +1934,7 @@ export const Settings: React.FC = () => {
                   section.title === t('settings.sections.textReasoning') ||
                   section.title === t('settings.sections.imageReasoning')
                 ).map((section) => (
-                  <div key={section.title} className="p-4 rounded-xl border border-indigo-100 dark:border-border-primary bg-indigo-50/45 dark:bg-background-secondary/60">
+                  <div key={section.title} className="p-4 rounded-2xl border border-indigo-100/80 dark:border-border-primary bg-white/70 dark:bg-background-secondary/70 shadow-sm">
                     <h2 className="text-lg font-semibold text-gray-900 dark:text-foreground-primary mb-3 flex items-center">
                       {section.icon}
                       <span className="ml-2">{section.title}</span>
@@ -2021,7 +2021,7 @@ export const Settings: React.FC = () => {
               return (
                 <div
                   key={item.key}
-                  className="p-4 rounded-xl border border-indigo-100 dark:border-border-primary bg-indigo-50/45 dark:bg-background-secondary/60 space-y-2"
+                  className="p-4 rounded-2xl border border-indigo-100/80 dark:border-border-primary bg-white/70 dark:bg-background-secondary/70 shadow-sm space-y-2"
                 >
                   <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
                     <div>
@@ -2055,7 +2055,7 @@ export const Settings: React.FC = () => {
           </Card>
 
           {/* 操作按钮 */}
-          <Card className="p-5 bg-white/85 dark:bg-background-secondary border-indigo-100 dark:border-border-primary shadow-sm">
+          <Card className="p-5 bg-white/90 dark:bg-background-secondary/90 border-indigo-100/80 dark:border-border-primary shadow-[0_16px_36px_rgba(40,45,80,0.07)] rounded-3xl">
             <div className="flex flex-col gap-3">
               <Button
                 variant="primary"
@@ -2113,11 +2113,12 @@ export const SettingsPage: React.FC = () => {
   }, []);
 
   return (
-    <div className="flex h-screen overflow-hidden bg-gray-50 dark:bg-background-primary">
-      <aside className="hidden md:flex flex-col w-56 shrink-0 bg-white dark:bg-background-secondary border-r border-gray-100 dark:border-border-primary">
-        <div className="flex items-center gap-2.5 px-5 h-14 border-b border-gray-100 dark:border-border-primary shrink-0">
-          <img src={logoUrl} alt="logo" className="h-7 w-7 rounded-xl object-contain" />
-          <span className="text-sm font-bold bg-gradient-to-r from-indigo-600 to-violet-600 bg-clip-text text-transparent tracking-tight">
+    <div className="h-screen overflow-hidden bg-[#dfe3ee] dark:bg-background-primary p-3 md:p-5">
+      <div className="flex h-full overflow-hidden rounded-[28px] bg-gradient-to-br from-slate-50 via-indigo-50/50 to-violet-50/40 dark:from-background-primary dark:via-background-primary dark:to-background-secondary shadow-[0_24px_80px_rgba(40,45,80,0.16)] ring-1 ring-white/70 dark:ring-border-primary">
+      <aside className="hidden md:flex flex-col w-56 shrink-0 bg-white/72 dark:bg-background-secondary/90 border-r border-white/70 dark:border-border-primary backdrop-blur-2xl">
+        <div className="flex items-center gap-3 px-5 h-16 border-b border-gray-100 dark:border-border-primary shrink-0">
+          <img src={logoUrl} alt="logo" className="h-9 w-9 rounded-2xl object-contain" />
+          <span className="text-base font-black bg-gradient-to-r from-indigo-600 to-violet-600 bg-clip-text text-transparent tracking-tight">
             EchoFlow AI PPT
           </span>
         </div>
@@ -2127,10 +2128,10 @@ export const SettingsPage: React.FC = () => {
             <button
               key={item.key}
               onClick={item.onClick}
-              className={`w-full flex items-center gap-3 px-3 py-2 rounded-xl text-sm font-medium transition-colors ${
+              className={`w-full flex items-center gap-3 px-4 py-3 rounded-2xl text-[15px] font-semibold transition-all ${
                 item.active
-                  ? 'bg-indigo-50 text-indigo-600 dark:bg-indigo-900/20 dark:text-indigo-400'
-                  : 'text-gray-600 dark:text-foreground-secondary hover:bg-gray-50 dark:hover:bg-background-hover hover:text-gray-900'
+                  ? 'bg-gradient-to-r from-indigo-500 to-violet-500 text-white shadow-[0_10px_24px_rgba(79,70,229,0.28)]'
+                  : 'text-gray-500 dark:text-foreground-secondary hover:bg-white/80 dark:hover:bg-background-hover hover:text-gray-900 hover:shadow-sm'
               }`}
             >
               {item.icon}
@@ -2181,7 +2182,7 @@ export const SettingsPage: React.FC = () => {
       </aside>
 
       <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
-        <div className="h-14 border-b border-gray-100 dark:border-border-primary bg-white dark:bg-background-secondary flex items-center justify-between px-4 md:px-6 shrink-0">
+        <div className="h-14 border-b border-indigo-100/70 dark:border-border-primary bg-white/80 dark:bg-background-secondary/90 backdrop-blur-xl flex items-center justify-between px-4 md:px-6 shrink-0">
           <div className="flex items-center gap-2.5">
             <img src={logoUrl} alt="logo" className="h-7 w-7 rounded-xl object-contain md:hidden" />
             <span className="text-sm font-semibold text-gray-800 dark:text-foreground-primary">{t('settings.title')}</span>
@@ -2191,9 +2192,9 @@ export const SettingsPage: React.FC = () => {
 
         <main className="flex-1 overflow-y-auto">
           <div className="max-w-[1500px] mx-auto px-6 lg:px-12 py-8">
-            <Card className="p-5 md:p-6 bg-indigo-50/40 dark:bg-background-elevated border-indigo-100 dark:border-border-primary">
-              <div className="space-y-6">
-                <div className="pb-6 border-b border-indigo-100 dark:border-border-primary">
+            <Card className="relative overflow-hidden p-5 md:p-6 bg-white/85 dark:bg-background-elevated/90 border-indigo-100/80 dark:border-border-primary shadow-[0_24px_60px_rgba(40,45,80,0.10)] rounded-[2rem] backdrop-blur-sm before:content-[''] before:absolute before:inset-x-0 before:top-0 before:h-32 before:bg-gradient-to-r before:from-indigo-100/60 before:via-violet-100/50 before:to-transparent before:pointer-events-none">
+              <div className="relative space-y-6">
+                <div className="pb-6 border-b border-indigo-100 dark:border-border-primary rounded-[1.75rem] bg-white/70 dark:bg-background-secondary/70 p-5 shadow-sm">
                   <h1 className="text-2xl font-bold text-gray-900 dark:text-foreground-primary">{t('settings.title')}</h1>
                   <p className="text-sm text-gray-500 dark:text-foreground-tertiary mt-1">
                     {t('settings.subtitle')}
@@ -2218,6 +2219,7 @@ export const SettingsPage: React.FC = () => {
           <ArrowUp size={20} />
         </button>
       )}
+      </div>
     </div>
   );
 };

@@ -18,12 +18,12 @@ export const Button: React.FC<ButtonProps> = ({
   disabled,
   ...props
 }) => {
-  const baseStyles = 'inline-flex items-center justify-center font-semibold rounded-lg transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-banana-500 focus:ring-offset-2 dark:focus:ring-offset-gray-900 disabled:opacity-50 disabled:cursor-not-allowed touch-manipulation';
+  const baseStyles = 'inline-flex items-center justify-center font-semibold rounded-xl transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-indigo-200 focus:ring-offset-2 dark:focus:ring-offset-gray-900 disabled:opacity-50 disabled:cursor-not-allowed touch-manipulation';
 
   const variants = {
-    primary: 'bg-gradient-to-r from-banana-500 to-banana-600 text-black hover:shadow-yellow hover:-translate-y-0.5 active:translate-y-0 shadow-md',
-    secondary: 'bg-white dark:bg-background-secondary border border-banana-500 text-black dark:text-foreground-primary hover:bg-banana-50 dark:hover:bg-background-hover',
-    ghost: 'bg-transparent text-gray-700 dark:text-foreground-secondary hover:bg-gray-100 dark:hover:bg-background-secondary',
+    primary: 'bg-gradient-to-r from-indigo-500 to-violet-500 text-white hover:from-indigo-600 hover:to-violet-600 hover:shadow-[0_14px_28px_rgba(79,70,229,0.24)] hover:-translate-y-0.5 active:translate-y-0 shadow-md border-0',
+    secondary: 'bg-white/90 dark:bg-background-secondary border border-indigo-100 dark:border-border-primary text-gray-800 dark:text-foreground-primary hover:bg-indigo-50/80 dark:hover:bg-background-hover hover:border-indigo-200',
+    ghost: 'bg-transparent text-gray-700 dark:text-foreground-secondary hover:bg-indigo-50/70 dark:hover:bg-background-secondary hover:text-indigo-600 dark:hover:text-indigo-300',
   };
   
   const sizes = {

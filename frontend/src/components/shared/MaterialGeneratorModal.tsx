@@ -662,7 +662,7 @@ export const MaterialGeneratorModal: React.FC<MaterialGeneratorModalProps> = ({
   const content = (
     <>
       <div className={`grid gap-6 ${embedded ? 'xl:grid-cols-[360px_minmax(0,1fr)]' : isFullscreen ? 'xl:grid-cols-[360px_minmax(0,1fr)]' : 'lg:grid-cols-[320px_minmax(0,1fr)]'}`}>
-        <aside className="space-y-5 lg:pr-6 lg:border-r lg:border-gray-200 dark:lg:border-border-primary">
+        <aside className="space-y-5 rounded-[1.75rem] bg-white/82 dark:bg-background-secondary/75 border border-white/80 dark:border-border-primary p-5 shadow-[0_16px_38px_rgba(40,45,80,0.09)] backdrop-blur-sm">
           <section className="space-y-2">
             <div className="text-sm font-medium text-gray-700 dark:text-gray-300">
               {t('material.toolModeLabel')}
@@ -677,14 +677,14 @@ export const MaterialGeneratorModal: React.FC<MaterialGeneratorModalProps> = ({
                     if (isCompleted) setIsCompleted(false);
                   }}
                   title={t(tool.descKey)}
-                  className={`rounded-lg border px-2.5 py-2 text-left transition-all ${
+                  className={`rounded-2xl border px-3 py-3 text-left transition-all duration-200 ${
                     toolMode === tool.value
-                      ? 'border-banana-500 bg-banana-50 dark:bg-background-secondary shadow-sm'
-                      : 'border-gray-200 dark:border-border-primary bg-white dark:bg-background-secondary hover:border-gray-300 dark:hover:border-gray-500'
+                      ? 'border-indigo-300 bg-white dark:bg-indigo-900/20 shadow-[0_14px_30px_rgba(79,70,229,0.12)] ring-4 ring-indigo-100/70 dark:ring-indigo-900/20'
+                      : 'border-indigo-100/80 dark:border-border-primary bg-white/80 dark:bg-background-secondary hover:border-indigo-200 hover:bg-indigo-50/70 hover:shadow-sm'
                   }`}
                 >
                   <div className="flex items-center gap-1.5 text-xs font-semibold text-gray-800 dark:text-foreground-primary">
-                    <span className={toolMode === tool.value ? 'text-banana-600 dark:text-banana' : 'text-gray-400 dark:text-foreground-tertiary'}>
+                    <span className={toolMode === tool.value ? 'text-indigo-600 dark:text-indigo-300' : 'text-gray-400 dark:text-foreground-tertiary'}>
                       {tool.icon}
                     </span>
                     {t(tool.labelKey)}
@@ -719,7 +719,7 @@ export const MaterialGeneratorModal: React.FC<MaterialGeneratorModalProps> = ({
                     }}
                     className={`px-3 py-1.5 text-xs font-medium rounded-lg border transition-all ${
                       aspectRatio === opt.value
-                        ? 'border-banana-500 bg-banana-50 dark:bg-background-secondary text-banana-700 dark:text-banana'
+                        ? 'border-indigo-300 bg-indigo-50 dark:bg-indigo-900/20 text-indigo-700 dark:text-indigo-300 ring-2 ring-indigo-100 dark:ring-indigo-900/20'
                         : 'border-gray-200 dark:border-border-primary text-gray-600 dark:text-foreground-secondary hover:border-gray-300 dark:hover:border-gray-500 bg-white dark:bg-background-secondary'
                     }`}
                   >
@@ -763,7 +763,7 @@ export const MaterialGeneratorModal: React.FC<MaterialGeneratorModalProps> = ({
           <section className="pt-4 border-t border-gray-200 dark:border-border-primary space-y-3">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2 text-sm text-gray-800 dark:text-gray-200 font-medium">
-                <ImagePlus size={17} className="text-banana-600 dark:text-banana-400" />
+                <ImagePlus size={17} className="text-indigo-500 dark:text-indigo-300" />
                 <span>{t('material.referenceImages')}</span>
               </div>
               <Button
@@ -777,7 +777,7 @@ export const MaterialGeneratorModal: React.FC<MaterialGeneratorModalProps> = ({
             <div className="flex flex-wrap gap-2 items-start">
               <div className="space-y-1.5">
                 <div className="text-xs text-gray-500 dark:text-gray-400">{t('material.mainReference')}</div>
-                <div className="w-20 h-20 border border-dashed border-gray-300 dark:border-gray-600 rounded-lg flex flex-col items-center justify-center cursor-pointer hover:border-banana-400 dark:hover:border-banana-500 hover:bg-banana-50/60 dark:hover:bg-background-hover transition-all bg-white dark:bg-background-secondary relative group">
+                <div className="w-20 h-20 border border-dashed border-gray-300 dark:border-gray-600 rounded-lg flex flex-col items-center justify-center cursor-pointer hover:border-indigo-300 dark:hover:border-indigo-500 hover:bg-indigo-50/70 dark:hover:bg-background-hover transition-all bg-white dark:bg-background-secondary relative group">
                   {refImage ? (
                     <>
                       <img
@@ -841,7 +841,7 @@ export const MaterialGeneratorModal: React.FC<MaterialGeneratorModalProps> = ({
                     data-testid="material-extra-trigger"
                     type="button"
                     onClick={() => extraInputRef.current?.click()}
-                    className="w-14 h-14 border border-dashed border-gray-300 dark:border-gray-600 rounded-lg flex flex-col items-center justify-center cursor-pointer hover:border-banana-400 dark:hover:border-banana-500 hover:bg-banana-50/60 dark:hover:bg-background-hover transition-all bg-white dark:bg-background-secondary"
+                    className="w-14 h-14 border border-dashed border-gray-300 dark:border-gray-600 rounded-lg flex flex-col items-center justify-center cursor-pointer hover:border-indigo-300 dark:hover:border-indigo-500 hover:bg-indigo-50/70 dark:hover:bg-background-hover transition-all bg-white dark:bg-background-secondary"
                   >
                     <Upload size={14} className="text-gray-400 dark:text-gray-500" />
                   </button>
@@ -867,19 +867,19 @@ export const MaterialGeneratorModal: React.FC<MaterialGeneratorModalProps> = ({
               variant="primary"
               onClick={handleGenerate}
               disabled={isGenerating || isCompleted || (toolMode !== 'erase_region' && !prompt.trim())}
-              className="shadow-lg shadow-banana-500/20"
+              className="bg-gradient-to-r from-indigo-500 to-violet-500 hover:from-indigo-600 hover:to-violet-600 border-0 text-white shadow-lg shadow-indigo-500/20"
             >
               {isGenerating ? t('common.generating') : isCompleted ? t('common.completed') : t('material.runTool')}
             </Button>
           </div>
         </aside>
 
-        <section className="min-w-0 flex flex-col">
+        <section className="min-w-0 flex flex-col rounded-[1.75rem] bg-white/82 dark:bg-background-secondary/75 border border-white/80 dark:border-border-primary p-5 shadow-[0_16px_38px_rgba(40,45,80,0.09)] backdrop-blur-sm">
           <div className="grid grid-cols-2 gap-4 flex-1">
-            <div className="rounded-lg border border-gray-200 dark:border-border-primary bg-white dark:bg-background-secondary p-4 flex flex-col">
+            <div className="rounded-3xl border border-indigo-100/80 dark:border-border-primary bg-white/85 dark:bg-background-elevated p-4 flex flex-col shadow-inner">
               <div className="flex items-center justify-between gap-3 mb-3">
                 <h4 className="text-sm font-semibold text-gray-800 dark:text-gray-200 flex items-center gap-2">
-                  <Layers size={16} className="text-banana-600 dark:text-banana-400" />
+                  <Layers size={16} className="text-indigo-500 dark:text-indigo-300" />
                   {t('material.sourceImage')}
                 </h4>
                 <div className="flex flex-shrink-0 gap-1.5">
@@ -904,7 +904,7 @@ export const MaterialGeneratorModal: React.FC<MaterialGeneratorModalProps> = ({
 
               <div
                 data-testid="material-source-canvas"
-                className="relative rounded-lg overflow-hidden border border-dashed border-gray-300 dark:border-gray-600 bg-gray-50 dark:bg-gray-800/40 flex-1 min-h-[200px]"
+                className="relative rounded-2xl overflow-hidden border border-dashed border-indigo-200 dark:border-gray-600 bg-indigo-50/40 dark:bg-gray-800/40 flex-1 min-h-[200px]"
                 onMouseDown={handleSelectionMouseDown}
                 onMouseMove={handleSelectionMouseMove}
                 onMouseUp={handleSelectionMouseUp}
@@ -969,10 +969,10 @@ export const MaterialGeneratorModal: React.FC<MaterialGeneratorModalProps> = ({
               )}
             </div>
 
-            <div className="rounded-lg border border-gray-200 dark:border-border-primary bg-white dark:bg-background-secondary p-4 flex flex-col">
+            <div className="rounded-3xl border border-indigo-100/80 dark:border-border-primary bg-white/85 dark:bg-background-elevated p-4 flex flex-col shadow-inner">
               <div className="flex items-center justify-between gap-3 mb-3">
                 <h4 className="text-sm font-semibold text-gray-800 dark:text-gray-200 flex items-center gap-2">
-                  <Sparkles size={16} className="text-banana-600 dark:text-banana-400" />
+                  <Sparkles size={16} className="text-indigo-500 dark:text-indigo-300" />
                   {t('material.generatedResult')}
                 </h4>
                 {previewUrl && (
@@ -1005,7 +1005,7 @@ export const MaterialGeneratorModal: React.FC<MaterialGeneratorModalProps> = ({
                   />
                 </div>
               ) : (
-                <div className="bg-gray-50 dark:bg-gray-800/30 rounded-lg flex flex-col items-center justify-center text-gray-400 dark:text-gray-500 text-sm border border-dashed border-gray-300 dark:border-gray-600 flex-1 min-h-[200px]">
+                <div className="bg-indigo-50/40 dark:bg-gray-800/30 rounded-2xl flex flex-col items-center justify-center text-indigo-300 dark:text-gray-500 text-sm border border-dashed border-indigo-200 dark:border-gray-600 flex-1 min-h-[200px]">
                   <ImageIcon size={48} className="mb-3 opacity-50" />
                   <div className="font-medium">{t('material.generatedPreview')}</div>
                 </div>
@@ -1030,7 +1030,7 @@ export const MaterialGeneratorModal: React.FC<MaterialGeneratorModalProps> = ({
   );
 
   if (embedded) {
-    return <div className="rounded-3xl bg-indigo-50/40 dark:bg-background-elevated border border-indigo-100 dark:border-border-primary p-6 md:p-8">{content}</div>;
+    return <div className="relative overflow-hidden rounded-[2rem] bg-white/85 dark:bg-background-elevated/90 border border-indigo-100/80 dark:border-border-primary p-6 md:p-8 shadow-[0_24px_60px_rgba(40,45,80,0.10)] backdrop-blur-sm before:content-[''] before:absolute before:inset-x-0 before:top-0 before:h-24 before:bg-gradient-to-r before:from-indigo-100/60 before:via-violet-100/50 before:to-transparent before:pointer-events-none"><div className="relative">{content}</div></div>;
   }
 
   return (

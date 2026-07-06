@@ -72,10 +72,10 @@ export const ProjectCard: React.FC<ProjectCardProps> = ({
 
   return (
     <Card
-      className={`p-3 md:p-6 transition-all ${
-        isSelected 
-          ? 'border-2 border-banana-500 bg-banana-50 dark:bg-background-secondary' 
-          : 'hover:shadow-lg border border-gray-200 dark:border-border-primary'
+      className={`group overflow-hidden rounded-3xl p-3 md:p-5 transition-all duration-200 bg-white/85 dark:bg-background-secondary/90 backdrop-blur-sm ${
+        isSelected
+          ? 'border-2 border-indigo-400 bg-indigo-50/90 dark:bg-indigo-900/20 ring-4 ring-indigo-100/80 dark:ring-indigo-900/20 shadow-[0_22px_52px_rgba(79,70,229,0.18)]'
+          : 'border border-white/80 dark:border-border-primary hover:-translate-y-1 hover:border-indigo-200 hover:shadow-[0_24px_58px_rgba(40,45,80,0.14)]'
       } ${isBatchMode ? 'cursor-default' : 'cursor-pointer'}`}
       onClick={() => onSelect(project)}
     >
@@ -86,7 +86,7 @@ export const ProjectCard: React.FC<ProjectCardProps> = ({
             type="checkbox"
             checked={isSelected}
             onChange={() => onToggleSelect(projectId)}
-            className="w-4 h-4 text-banana-600 border-gray-300 dark:border-border-primary rounded focus:ring-banana-500 cursor-pointer"
+            className="w-4 h-4 text-indigo-600 border-indigo-200 dark:border-border-primary rounded focus:ring-indigo-500 cursor-pointer"
           />
         </div>
         
@@ -101,7 +101,7 @@ export const ProjectCard: React.FC<ProjectCardProps> = ({
                 onKeyDown={(e) => onTitleKeyDown(e, projectId)}
                 onBlur={() => onSaveEdit(projectId)}
                 autoFocus
-                className="text-base md:text-lg font-semibold text-gray-900 dark:text-foreground-primary px-2 py-1 border border-banana-500 rounded bg-white dark:bg-background-primary focus:outline-none focus:ring-2 focus:ring-banana-500 flex-1 min-w-0"
+                className="text-base md:text-lg font-semibold text-gray-900 dark:text-foreground-primary px-3 py-1.5 border border-indigo-300 rounded-xl bg-white dark:bg-background-primary focus:outline-none focus:ring-2 focus:ring-indigo-100 dark:focus:ring-indigo-900/30 flex-1 min-w-0"
                 onClick={(e) => e.stopPropagation()}
               />
             ) : (
@@ -109,7 +109,7 @@ export const ProjectCard: React.FC<ProjectCardProps> = ({
                 className={`text-base md:text-lg font-semibold text-gray-900 dark:text-foreground-primary truncate flex-1 min-w-0 ${
                   isBatchMode 
                     ? 'cursor-default' 
-                    : 'cursor-pointer hover:text-banana-600 transition-colors'
+                    : 'cursor-pointer hover:text-indigo-600 transition-colors'
                 }`}
                 onClick={(e) => onStartEdit(e, project)}
                 title={isBatchMode ? undefined : t('common.edit')}
@@ -117,7 +117,7 @@ export const ProjectCard: React.FC<ProjectCardProps> = ({
                 {title}
               </h3>
             )}
-            <span className={`px-2 py-1 rounded text-xs font-medium whitespace-nowrap flex-shrink-0 ${statusColor}`}>
+            <span className={`px-2.5 py-1 rounded-full text-xs font-semibold whitespace-nowrap flex-shrink-0 ${statusColor}`}>
               {statusText}
             </span>
           </div>
@@ -134,7 +134,7 @@ export const ProjectCard: React.FC<ProjectCardProps> = ({
         </div>
         
         {/* 右侧：图片预览 */}
-        <div className="hidden sm:block w-40 h-24 md:w-64 md:h-36 rounded-lg overflow-hidden bg-gray-100 dark:bg-background-secondary border border-gray-200 dark:border-border-primary flex-shrink-0">
+        <div className="hidden sm:block w-40 h-24 md:w-64 md:h-36 rounded-2xl overflow-hidden bg-gradient-to-br from-indigo-50 to-violet-50 dark:bg-background-secondary border border-indigo-100 dark:border-border-primary flex-shrink-0 shadow-inner">
           {firstPageImage ? (
             <img
               src={firstPageImage}
@@ -157,7 +157,7 @@ export const ProjectCard: React.FC<ProjectCardProps> = ({
           >
             <Trash2 size={16} className="md:w-[18px] md:h-[18px]" />
           </button>
-          <ChevronRight size={18} className="text-gray-400 md:w-5 md:h-5" />
+          <ChevronRight size={18} className="text-gray-300 group-hover:text-indigo-400 transition-colors md:w-5 md:h-5" />
         </div>
       </div>
     </Card>

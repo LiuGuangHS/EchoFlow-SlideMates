@@ -391,11 +391,12 @@ export const History: React.FC = () => {
   ];
 
   return (
-    <div className="flex h-screen overflow-hidden bg-gray-50 dark:bg-background-primary">
-      <aside className="hidden md:flex flex-col w-56 shrink-0 bg-white dark:bg-background-secondary border-r border-gray-100 dark:border-border-primary">
-        <div className="flex items-center gap-2.5 px-5 h-14 border-b border-gray-100 dark:border-border-primary shrink-0">
-          <img src={logoUrl} alt="logo" className="h-7 w-7 rounded-xl object-contain" />
-          <span className="text-sm font-bold bg-gradient-to-r from-indigo-600 to-violet-600 bg-clip-text text-transparent tracking-tight">
+    <div className="h-screen overflow-hidden bg-[#dfe3ee] dark:bg-background-primary p-3 md:p-5">
+      <div className="flex h-full overflow-hidden rounded-[28px] bg-gradient-to-br from-slate-50 via-indigo-50/50 to-violet-50/40 dark:from-background-primary dark:via-background-primary dark:to-background-secondary shadow-[0_24px_80px_rgba(40,45,80,0.16)] ring-1 ring-white/70 dark:ring-border-primary">
+      <aside className="hidden md:flex flex-col w-56 shrink-0 bg-white/72 dark:bg-background-secondary/90 border-r border-white/70 dark:border-border-primary backdrop-blur-2xl">
+        <div className="flex items-center gap-3 px-5 h-16 border-b border-gray-100 dark:border-border-primary shrink-0">
+          <img src={logoUrl} alt="logo" className="h-9 w-9 rounded-2xl object-contain" />
+          <span className="text-base font-black bg-gradient-to-r from-indigo-600 to-violet-600 bg-clip-text text-transparent tracking-tight">
             EchoFlow AI PPT
           </span>
         </div>
@@ -405,10 +406,10 @@ export const History: React.FC = () => {
             <button
               key={item.key}
               onClick={item.onClick}
-              className={`w-full flex items-center gap-3 px-3 py-2 rounded-xl text-sm font-medium transition-colors ${
+              className={`w-full flex items-center gap-3 px-4 py-3 rounded-2xl text-[15px] font-semibold transition-all ${
                 item.active
-                  ? 'bg-indigo-50 text-indigo-600 dark:bg-indigo-900/20 dark:text-indigo-400'
-                  : 'text-gray-600 dark:text-foreground-secondary hover:bg-gray-50 dark:hover:bg-background-hover hover:text-gray-900'
+                  ? 'bg-gradient-to-r from-indigo-500 to-violet-500 text-white shadow-[0_10px_24px_rgba(79,70,229,0.28)]'
+                  : 'text-gray-500 dark:text-foreground-secondary hover:bg-white/80 dark:hover:bg-background-hover hover:text-gray-900 hover:shadow-sm'
               }`}
             >
               {item.icon}
@@ -459,7 +460,7 @@ export const History: React.FC = () => {
       </aside>
 
       <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
-        <div className="h-14 border-b border-gray-100 dark:border-border-primary bg-white dark:bg-background-secondary flex items-center justify-between px-4 md:px-6 shrink-0">
+        <div className="h-14 border-b border-indigo-100/70 dark:border-border-primary bg-white/80 dark:bg-background-secondary/90 backdrop-blur-xl flex items-center justify-between px-4 md:px-6 shrink-0">
           <div className="flex items-center gap-2.5">
             <img src={logoUrl} alt="logo" className="h-7 w-7 rounded-xl object-contain md:hidden" />
             <span className="text-sm font-semibold text-gray-800 dark:text-foreground-primary">{t('history.title')}</span>
@@ -469,7 +470,7 @@ export const History: React.FC = () => {
 
         <main className="flex-1 overflow-y-auto">
           <div className="max-w-[1500px] mx-auto px-6 lg:px-12 py-8">
-        <div className="mb-6 md:mb-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+        <div className="mb-6 md:mb-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 rounded-[2rem] bg-white/80 dark:bg-background-secondary/80 border border-white/80 dark:border-border-primary p-6 shadow-[0_18px_48px_rgba(40,45,80,0.10)] backdrop-blur-sm">
           <div>
             <h1 className="text-2xl md:text-3xl font-bold text-gray-900 dark:text-foreground-primary mb-1 md:mb-2">{t('history.title')}</h1>
             <p className="text-sm md:text-base text-gray-600 dark:text-foreground-tertiary">{t('history.subtitle')}</p>
@@ -530,13 +531,13 @@ export const History: React.FC = () => {
           <div className="space-y-4">
             {/* 全选工具栏 */}
             {projects.length > 0 && (
-              <div className="flex items-center gap-3 pb-2 border-b border-gray-200 dark:border-border-primary">
+              <div className="flex items-center gap-3 p-3 rounded-2xl border border-indigo-100/80 dark:border-border-primary bg-white/75 dark:bg-background-secondary/70 shadow-sm backdrop-blur-sm">
                 <label className="flex items-center gap-2 cursor-pointer">
                   <input
                     type="checkbox"
                     checked={selectedProjects.size === projects.length && projects.length > 0}
                     onChange={handleSelectAll}
-                    className="w-4 h-4 text-banana-600 border-gray-300 dark:border-border-primary rounded focus:ring-banana-500"
+                    className="w-4 h-4 text-indigo-600 border-indigo-200 dark:border-border-primary rounded focus:ring-indigo-500"
                   />
                   <span className="text-sm text-gray-700 dark:text-foreground-secondary">
                     {selectedProjects.size === projects.length ? t('common.deselectAll') : t('common.selectAll')}
@@ -589,6 +590,7 @@ export const History: React.FC = () => {
       </div>
       <ToastContainer />
       {ConfirmDialog}
+      </div>
     </div>
   );
 };

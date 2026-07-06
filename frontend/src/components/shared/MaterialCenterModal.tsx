@@ -199,17 +199,17 @@ const ToolbarSection: React.FC<{
   onUpload: (e: React.ChangeEvent<HTMLInputElement>) => void;
   onDownload: () => void;
 }> = ({ t, state, dispatch, onRefresh, onUpload, onDownload }) => (
-  <div className="space-y-2">
+  <div className="space-y-3 rounded-3xl bg-white/82 dark:bg-background-secondary/75 border border-white/80 dark:border-border-primary p-4 shadow-[0_14px_34px_rgba(40,45,80,0.08)] backdrop-blur-sm">
     <div className="flex items-center justify-between flex-wrap gap-2">
       <div className="flex items-center gap-2 text-sm text-gray-600 dark:text-foreground-tertiary">
-        <FolderOpen size={16} className="text-banana-500" />
+        <FolderOpen size={16} className="text-indigo-500" />
         <span>
           {state.items.length > 0
             ? t('mc.count', { count: state.items.length })
             : t('mc.empty')}
         </span>
         {state.selected.size > 0 && (
-          <span className="ml-2 text-banana-600 font-medium">
+          <span className="ml-2 text-indigo-600 font-medium">
             {t('mc.selected', { count: state.selected.size })}
           </span>
         )}
@@ -223,7 +223,7 @@ const ToolbarSection: React.FC<{
         <select
           value={state.filter}
           onChange={(e) => dispatch({ type: 'SET_FILTER', value: e.target.value })}
-          className="px-3 py-1.5 text-sm text-gray-700 dark:text-foreground-secondary bg-transparent hover:bg-gray-100 dark:hover:bg-background-hover rounded-md focus:outline-none transition-colors cursor-pointer"
+          className="px-3 py-1.5 text-sm text-gray-700 dark:text-foreground-secondary bg-white/80 dark:bg-background-elevated border border-indigo-100 dark:border-border-primary hover:bg-indigo-50 dark:hover:bg-background-hover rounded-full focus:outline-none focus:ring-2 focus:ring-indigo-100 transition-colors cursor-pointer"
         >
           <option value="all">{t('mc.filterAll')}</option>
           <option value="none">{t('mc.filterNone')}</option>
@@ -242,7 +242,7 @@ const ToolbarSection: React.FC<{
             const nextIndex = (currentIndex + 1) % order.length;
             dispatch({ type: 'SET_SORT', value: order[nextIndex] });
           }}
-          className="flex items-center gap-1.5 px-3 py-1.5 text-sm text-gray-700 dark:text-foreground-secondary hover:bg-gray-100 dark:hover:bg-background-hover rounded-md transition-colors"
+          className="flex items-center gap-1.5 px-3 py-1.5 text-sm text-gray-700 dark:text-foreground-secondary bg-white/80 dark:bg-background-elevated border border-indigo-100 dark:border-border-primary hover:bg-indigo-50 dark:hover:bg-background-hover rounded-full transition-colors"
         >
           <ArrowUpDown size={14} />
           <span>
@@ -258,7 +258,7 @@ const ToolbarSection: React.FC<{
         </Button>
 
         <label className="inline-block cursor-pointer">
-          <div className="inline-flex items-center gap-2 px-3 py-1.5 text-sm font-medium text-gray-700 dark:text-foreground-secondary bg-white dark:bg-background-secondary border border-gray-300 dark:border-border-primary rounded-md hover:bg-gray-50 dark:hover:bg-background-hover disabled:opacity-50 disabled:cursor-not-allowed">
+          <div className="inline-flex items-center gap-2 px-3 py-1.5 text-sm font-medium text-gray-700 dark:text-foreground-secondary bg-white/90 dark:bg-background-elevated border border-indigo-100 dark:border-border-primary rounded-full hover:bg-indigo-50 dark:hover:bg-background-hover disabled:opacity-50 disabled:cursor-not-allowed transition-colors">
             <Upload size={16} />
             <span>{state.uploading ? t('common.uploading') : t('common.upload')}</span>
           </div>
@@ -268,7 +268,7 @@ const ToolbarSection: React.FC<{
     </div>
 
     {state.items.length > 0 && (
-      <div className="flex items-center gap-2 p-2 bg-gray-50 dark:bg-background-primary rounded-lg">
+      <div className="flex items-center gap-2 p-2 bg-indigo-50/70 dark:bg-background-primary rounded-2xl border border-indigo-100/80 dark:border-border-primary">
         <Button
           variant="ghost"
           size="sm"
@@ -312,7 +312,7 @@ const MaterialGrid: React.FC<{
   onDelete: (e: React.MouseEvent<HTMLButtonElement>, m: Material) => void;
   embedded?: boolean;
 }> = ({ items, selected, deleting, t, onToggle, onPreview, onDelete, embedded = false }) => (
-  <div className={`grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5 overflow-y-auto ${embedded ? 'max-h-[680px] py-6 px-4' : 'max-h-96 p-4'}`}>
+  <div className={`grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5 overflow-y-auto ${embedded ? 'max-h-[680px] py-6 px-2 md:px-4' : 'max-h-96 p-4'}`}>
     {items.map((m) => {
       const sel = selected.has(m.id);
       const busy = deleting.has(m.id);
@@ -320,11 +320,11 @@ const MaterialGrid: React.FC<{
         <div
           key={m.id}
           onClick={() => onToggle(m.id)}
-          className={`aspect-video rounded-lg border-2 cursor-pointer transition-all relative group ${
-            sel ? 'border-banana-500 ring-2 ring-banana-200' : 'border-gray-200 dark:border-border-primary hover:border-banana-300'
+          className={`aspect-video rounded-[1.35rem] border-2 cursor-pointer transition-all duration-200 relative group overflow-hidden bg-white dark:bg-background-secondary shadow-[0_10px_26px_rgba(40,45,80,0.08)] hover:-translate-y-1 hover:shadow-[0_22px_46px_rgba(40,45,80,0.16)] ${
+            sel ? 'border-indigo-400 ring-4 ring-indigo-100/80 dark:ring-indigo-900/20' : 'border-white dark:border-border-primary hover:border-indigo-200'
           }`}
         >
-          <img src={getImageUrl(m.url)} alt={displayName(m)} className="absolute inset-0 w-full h-full object-cover rounded-md" />
+          <img src={getImageUrl(m.url)} alt={displayName(m)} className="absolute inset-0 w-full h-full object-cover rounded-[0.9rem] transition-transform duration-300 group-hover:scale-[1.03]" />
 
           <button
             type="button"
@@ -346,12 +346,12 @@ const MaterialGrid: React.FC<{
           </button>
 
           {sel && (
-            <div className="absolute inset-0 bg-banana-500 bg-opacity-20 flex items-center justify-center rounded-md">
-              <div className="bg-banana-500 text-white rounded-full w-6 h-6 flex items-center justify-center text-xs font-bold">✓</div>
+            <div className="absolute inset-0 bg-indigo-500/20 flex items-center justify-center rounded-[0.9rem]">
+              <div className="bg-indigo-500 text-white rounded-full w-7 h-7 flex items-center justify-center text-xs font-bold shadow-lg">✓</div>
             </div>
           )}
 
-          <div className="absolute bottom-0 left-0 right-0 bg-black/60 text-white text-xs p-1 truncate opacity-0 group-hover:opacity-100 transition-opacity rounded-b-md">
+          <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/75 to-transparent text-white text-xs px-3 py-2 truncate opacity-0 group-hover:opacity-100 transition-opacity">
             {displayName(m)}
           </div>
         </div>
@@ -561,7 +561,7 @@ export const MaterialCenterModal: React.FC<MaterialCenterModalProps> = ({ isOpen
   return (
     <>
       {embedded ? (
-        <div className="rounded-3xl bg-indigo-50/40 dark:bg-background-elevated border border-indigo-100 dark:border-border-primary p-6 md:p-8">{content}</div>
+        <div className="relative overflow-hidden rounded-[2rem] bg-white/85 dark:bg-background-elevated/90 border border-indigo-100/80 dark:border-border-primary p-6 md:p-8 shadow-[0_24px_60px_rgba(40,45,80,0.10)] backdrop-blur-sm before:content-[''] before:absolute before:inset-x-0 before:top-0 before:h-24 before:bg-gradient-to-r before:from-indigo-100/60 before:via-violet-100/50 before:to-transparent before:pointer-events-none"><div className="relative">{content}</div></div>
       ) : (
         <Modal isOpen={isOpen} onClose={() => onClose?.()} title={t('mc.title')} size="lg">
           {content}
