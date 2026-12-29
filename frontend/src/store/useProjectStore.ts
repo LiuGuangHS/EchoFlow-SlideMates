@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import type { Project, TemplateAsset, Task } from '@/types';
+import type { Project, TemplateAsset, Task, RetainedTemplatePdf } from '@/types';
 import * as api from '@/api/endpoints';
 import {
   debounce,
@@ -101,6 +101,8 @@ interface ProjectState {
   // 状态
   currentProject: Project | null;
   isGlobalLoading: boolean;
+  // 有页面改动正在防抖队列中或写回后端（用于「保存中/已保存」提示）
+  isSavingPages: boolean;
   activeTaskId: string | null;
   taskProgress: { total: number; completed: number } | null;
   error: string | null;
@@ -110,10 +112,13 @@ interface ProjectState {
   warningMessage: string | null;
   // 流式大纲生成中
   isOutlineStreaming: boolean;
+  // 正在流式生成大纲的项目。任务仍可在后台完成，但只能更新自己的项目。
+  outlineStreamingProjectIds: string[];
   // 流式描述生成中
   isDescriptionStreaming: boolean;
   // 项目模板库（per-page template）
   templateAssets: TemplateAsset[];
+  retainedTemplatePdfs: RetainedTemplatePdf[];
 
   // Actions
   setCurrentProject: (project: Project | null) => void;
@@ -121,7 +126,7 @@ interface ProjectState {
   setError: (error: string | null) => void;
   
   // 项目操作
-  initializeProject: (type: 'idea' | 'outline' | 'description', content: string, templateImage?: File, templateStyle?: string, referenceFileIds?: string[], aspectRatio?: string) => Promise<void>;
+  initializeProject: (type: 'idea' | 'outline' | 'description' | 'blank', content: string, templateImage?: File, templateStyle?: string, referenceFileIds?: string[], aspectRatio?: string) => Promise<void>;
   syncProject: (projectId?: string) => Promise<void>;
   
   // 页面操作
@@ -138,7 +143,7 @@ interface ProjectState {
 
   // 生成操作
   generateOutline: () => Promise<void>;
-  generateOutlineStream: () => Promise<{ complete: boolean } | undefined>;
+  generateOutlineStream: (lockPageCount?: boolean) => Promise<{ complete: boolean; active: boolean } | undefined>;
   generateFromDescription: () => Promise<void>;
   generateDescriptions: (detailLevel?: string) => Promise<void>;
   generatePageDescription: (pageId: string, detailLevel?: string) => Promise<void>;
@@ -164,6 +169,7 @@ interface ProjectState {
   loadTemplateAssets: (projectId: string) => Promise<TemplateAsset[]>;
   uploadTemplateAsset: (projectId: string, file: File, opts?: { userLabel?: string; bindToPageId?: string }) => Promise<TemplateAsset>;
   uploadTemplatePdf: (projectId: string, file: File) => Promise<string>;
+  resplitTemplatePdf: (projectId: string, sourcePdfId: string) => Promise<string>;
   updateTemplateAsset: (projectId: string, assetId: string, patch: { user_label?: string | null; analysis_json?: TemplateAsset['analysis_json']; analysis_notes?: string | null; sort_order?: number }) => Promise<TemplateAsset>;
   deleteTemplateAsset: (projectId: string, assetId: string) => Promise<string[]>;
   reanalyzeTemplateAsset: (projectId: string, assetId: string) => Promise<string>;
@@ -176,10 +182,8 @@ interface ProjectState {
 }
 
 export const useProjectStore = create<ProjectState>((set, get) => {
-  // 防抖的API更新函数（在store内部定义，以便访问syncProject）
-const debouncedUpdatePage = debounce(
-  async (projectId: string, pageId: string, data: any) => {
-      try {
+  // 把一页的字段分发到各自的后端端点
+  const savePageFields = async (projectId: string, pageId: string, data: any) => {
     const promises: Promise<any>[] = [];
 
     // 如果更新的是 description_content，使用专门的端点
@@ -190,6 +194,12 @@ const debouncedUpdatePage = debounce(
     // 如果更新的是 outline_content，使用专门的端点
     if (data.outline_content) {
       promises.push(api.updatePageOutline(projectId, pageId, data.outline_content));
+    }
+
+    // 如果更新的是 narration_text，使用专门的端点
+    // （通用端点只接受 part，narration 走这里才能真正落库）
+    if ('narration_text' in data) {
+      promises.push(api.updatePageNarration(projectId, pageId, data.narration_text ?? ''));
     }
 
     // 如果更新的是 part 字段，使用通用端点
@@ -204,37 +214,83 @@ const debouncedUpdatePage = debounce(
       // 并行执行所有更新请求
       await Promise.all(promises);
     }
-        
-        // API调用成功后，同步项目状态以更新updated_at
-        // 图片生成期间 poll 已在 2s 同步，跳过以避免并发竞态
-        const { syncProject, pageGeneratingTasks } = get();
-        if (Object.keys(pageGeneratingTasks).length === 0) {
-          await syncProject(projectId);
-        }
-      } catch (error: any) {
-        console.error('保存页面失败:', error);
-        // 可以在这里添加错误提示，但为了避免频繁提示，暂时只记录日志
-        // 如果需要，可以通过事件系统或toast通知用户
+  };
+
+  // 待写回后端的页面改动：pageId -> 合并后的字段。
+  // 防抖计时器是全局共享的，所以这里必须累积而不是覆盖参数，
+  // 否则 1s 内连续编辑多个字段（或切页后继续编辑）会丢掉先前的改动。
+  const pendingPageUpdates = new Map<string, { projectId: string; data: any }>();
+
+  const flushPageUpdates = async () => {
+    const entries = Array.from(pendingPageUpdates.entries());
+    pendingPageUpdates.clear();
+    if (entries.length === 0) return;
+
+    try {
+      await Promise.all(
+        entries.map(([pageId, { projectId, data }]) => savePageFields(projectId, pageId, data))
+      );
+
+      // API调用成功后，同步项目状态以更新updated_at
+      // 图片生成期间 poll 已在 2s 同步，跳过以避免并发竞态
+      // 用户可能在防抖窗口内切走了项目，此时同步会把当前项目覆盖成旧项目
+      // 队列可能混着多个项目的改动（防抖窗口内切了项目），所以要看整个队列里
+      // 有没有当前项目的写回，而不是只看第一条
+      const { syncProject, pageGeneratingTasks, currentProject } = get();
+      const touchedCurrentProject =
+        !!currentProject && entries.some(([, update]) => update.projectId === currentProject.id);
+      if (touchedCurrentProject && Object.keys(pageGeneratingTasks).length === 0) {
+        await syncProject(currentProject!.id);
+      }
+    } catch (error: any) {
+      console.error('保存页面失败:', error);
+      // 可以在这里添加错误提示，但为了避免频繁提示，暂时只记录日志
+      // 如果需要，可以通过事件系统或toast通知用户
+    } finally {
+      // 队列可能在本次 flush 期间又被写入，只有排空时才算保存结束
+      if (pendingPageUpdates.size === 0) set({ isSavingPages: false });
     }
-  },
-  1000
-);
+  };
+
+  const debouncedFlushPageUpdates = debounce(flushPageUpdates, 1000);
+  let libraryRequest = 0;
+
+  const debouncedUpdatePage = (projectId: string, pageId: string, data: any) => {
+    const existing = pendingPageUpdates.get(pageId);
+    pendingPageUpdates.set(pageId, {
+      projectId,
+      data: { ...(existing?.data ?? {}), ...data },
+    });
+    // 逐字输入时避免重复 set 触发无谓的重渲染
+    if (!get().isSavingPages) set({ isSavingPages: true });
+    debouncedFlushPageUpdates();
+  };
 
   return {
   // 初始状态
   currentProject: null,
   isGlobalLoading: false,
+  isSavingPages: false,
   activeTaskId: null,
   taskProgress: null,
   error: null,
   pageGeneratingTasks: {},
   warningMessage: null,
   isOutlineStreaming: false,
+  outlineStreamingProjectIds: [],
   isDescriptionStreaming: false,
   templateAssets: [],
+  retainedTemplatePdfs: [],
 
   // Setters
-  setCurrentProject: (project) => set({ currentProject: project }),
+  setCurrentProject: (project) => {
+    if (get().currentProject?.id === project?.id) {
+      set({ currentProject: project });
+      return;
+    }
+    libraryRequest++;
+    set({ currentProject: project, templateAssets: [], retainedTemplatePdfs: [] });
+  },
   setGlobalLoading: (loading) => set({ isGlobalLoading: loading }),
   setError: (error) => set({ error }),
 
@@ -243,13 +299,17 @@ const debouncedUpdatePage = debounce(
     set({ isGlobalLoading: true, error: null });
     try {
       const request: any = {};
+      const normalizedContent = typeof content === 'string' ? content.trim() : '';
 
-      if (type === 'idea') {
-        request.idea_prompt = content;
+      if (type === 'blank') {
+        // 空白项目没有任何文本内容，必须显式声明类型
+        request.creation_type = 'blank';
+      } else if (type === 'idea') {
+        request.idea_prompt = normalizedContent;
       } else if (type === 'outline') {
-        request.outline_text = content;
+        request.outline_text = normalizedContent;
       } else if (type === 'description') {
-        request.description_text = content;
+        request.description_text = normalizedContent;
       }
 
       // 添加风格描述（如果有）
@@ -297,7 +357,7 @@ const debouncedUpdatePage = debounce(
       const project = normalizeProject(projectResponse.data);
 
       if (project) {
-        set({ currentProject: project });
+        get().setCurrentProject(project);
         // 保存到 localStorage
         localStorage.setItem('currentProjectId', project.id!);
       }
@@ -337,7 +397,7 @@ const debouncedUpdatePage = debounce(
           pagesCount: project.pages?.length || 0,
           status: project.status
         });
-        set({ currentProject: project });
+        get().setCurrentProject(project);
         // 确保 localStorage 中保存了项目ID
         localStorage.setItem('currentProjectId', project.id!);
       }
@@ -376,7 +436,7 @@ const debouncedUpdatePage = debounce(
       if (shouldClearStorage) {
         console.warn('[syncProject] 项目不存在，清除localStorage');
         localStorage.removeItem('currentProjectId');
-        set({ currentProject: null });
+        get().setCurrentProject(null);
       } else {
         set({ error: normalizeErrorMessage(errorMessage) });
       }
@@ -505,21 +565,43 @@ const debouncedUpdatePage = debounce(
   // 轮询任务状态
   pollTask: async (taskId) => {
     devLog(`[轮询] 开始轮询任务: ${taskId}`);
-    const { currentProject } = get();
-    if (!currentProject) {
+    const clearActiveTask = (error?: string) => {
+      set(state => {
+        if (state.activeTaskId !== taskId) return state;
+        return {
+          activeTaskId: null,
+          taskProgress: null,
+          isGlobalLoading: false,
+          ...(error ? { error } : {}),
+        };
+      });
+    };
+    const projectId = get().currentProject?.id;
+    if (!projectId) {
       console.warn('[轮询] 没有当前项目，停止轮询');
+      clearActiveTask();
       return;
     }
-    const projectId = currentProject.id!;
+
+    const stopIfInactive = () => {
+      const { activeTaskId, currentProject } = get();
+      if (activeTaskId !== taskId) return true;
+      if (currentProject?.id === projectId) return false;
+      clearActiveTask();
+      return true;
+    };
 
     const poll = async () => {
+      if (stopIfInactive()) return;
       try {
         devLog(`[轮询] 查询任务状态: ${taskId}`);
         const response = await api.getTaskStatus(projectId, taskId);
+        if (stopIfInactive()) return;
         const task = response.data;
         
         if (!task) {
           console.warn('[轮询] 响应中没有任务数据');
+          clearActiveTask();
           return;
         }
 
@@ -552,21 +634,12 @@ const debouncedUpdatePage = debounce(
             }
           }
           
-          set({ 
-            activeTaskId: null, 
-            taskProgress: null, 
-            isGlobalLoading: false 
-          });
+          clearActiveTask();
           // 刷新项目数据
           await get().syncProject();
         } else if (task.status === 'FAILED') {
           console.error(`[轮询] Task ${taskId} 失败:`, task.error_message || task.error);
-          set({ 
-            error: normalizeErrorMessage(task.error_message || task.error || t('store.taskFailed')),
-            activeTaskId: null,
-            taskProgress: null,
-            isGlobalLoading: false
-          });
+          clearActiveTask(normalizeErrorMessage(task.error_message || task.error || t('store.taskFailed')));
         } else if (task.status === 'PENDING' || task.status === 'PROCESSING') {
           // 继续轮询（PENDING 或 PROCESSING）
           devLog(`[轮询] Task ${taskId} 处理中，2秒后继续轮询...`);
@@ -574,20 +647,12 @@ const debouncedUpdatePage = debounce(
         } else {
           // 未知状态，停止轮询
           console.warn(`[轮询] Task ${taskId} 未知状态: ${task.status}，停止轮询`);
-          set({ 
-            error: `${t('store.unknownTaskStatus', { status: task.status })}`,
-            activeTaskId: null,
-            taskProgress: null,
-            isGlobalLoading: false
-          });
+          clearActiveTask(t('store.unknownTaskStatus', { status: task.status }));
         }
       } catch (error: any) {
+        if (stopIfInactive()) return;
         console.error('任务轮询错误:', error);
-        set({ 
-          error: normalizeErrorMessage(error.message || t('store.taskQueryFailed')),
-          activeTaskId: null,
-          isGlobalLoading: false
-        });
+        clearActiveTask(normalizeErrorMessage(error.message || t('store.taskQueryFailed')));
       }
     };
 
@@ -627,14 +692,34 @@ const debouncedUpdatePage = debounce(
   // 流式生成大纲（SSE，逐页渲染）
   generateOutlineStream: async (lockPageCount?: boolean) => {
     const { currentProject } = get();
-    if (!currentProject) return;
+    const projectId = currentProject?.id;
+    if (!currentProject || !projectId) return;
 
-    set({ isOutlineStreaming: true, error: null });
+    if (get().outlineStreamingProjectIds.includes(projectId)) return;
+
+    const finishStream = () => {
+      set((state) => {
+        const outlineStreamingProjectIds = state.outlineStreamingProjectIds.filter((id) => id !== projectId);
+        return {
+          outlineStreamingProjectIds,
+          isOutlineStreaming: outlineStreamingProjectIds.length > 0,
+        };
+      });
+    };
+    const isViewingTargetProject = () => get().currentProject?.id === projectId;
+
+    set((state) => ({
+      outlineStreamingProjectIds: [...state.outlineStreamingProjectIds, projectId],
+      isOutlineStreaming: true,
+      error: null,
+    }));
 
     // Clear existing pages for fresh streaming display
-    set({
-      currentProject: { ...currentProject, pages: [] },
-    });
+    set((state) => ({
+      currentProject: state.currentProject?.id === projectId
+        ? { ...state.currentProject, pages: [] }
+        : state.currentProject,
+    }));
 
     // Concurrent queue: pages are pushed by SSE callbacks, drained by a timer loop
     const pageQueue: any[] = [];
@@ -648,7 +733,7 @@ const debouncedUpdatePage = debounce(
         if (pageQueue.length > 0) {
           const page = pageQueue.shift()!;
           const { currentProject: proj } = get();
-          if (proj) {
+          if (proj?.id === projectId) {
             const tempPage: any = {
               id: `streaming-${page.index}`,
               order_index: page.index,
@@ -675,12 +760,14 @@ const debouncedUpdatePage = debounce(
     });
 
     try {
-      await api.generateOutlineStream(currentProject.id!, {
+      await api.generateOutlineStream(projectId, {
         onPage: (page) => { pageQueue.push(page); },
         onDone: (data) => { doneData = data; },
         onError: (message) => {
           console.error('[流式大纲] 错误:', message);
-          set({ error: normalizeErrorMessage(message), isOutlineStreaming: false });
+          if (isViewingTargetProject()) {
+            set({ error: normalizeErrorMessage(message) });
+          }
           streamDone = true;
         },
       }, undefined /* language */, lockPageCount);
@@ -691,24 +778,26 @@ const debouncedUpdatePage = debounce(
       // Replace temp pages with real persisted pages
       if (doneData) {
         const { currentProject: proj } = get();
-        if (proj) {
+        if (proj?.id === projectId) {
           const normalized = normalizeProject({ ...proj, pages: doneData.pages });
-          set({ currentProject: normalized, isOutlineStreaming: false });
+          set({ currentProject: normalized });
         }
         devLog('[流式大纲] 完成:', doneData.total, '个页面');
-        return { complete: doneData.complete ?? false };
+        return { complete: doneData.complete ?? false, active: isViewingTargetProject() };
       } else {
-        set({ isOutlineStreaming: false });
-        return { complete: false };
+        return { complete: false, active: isViewingTargetProject() };
       }
     } catch (error: any) {
       console.error('[流式大纲] 错误:', error);
       streamDone = true;
-      set({
-        error: normalizeErrorMessage(error.message || t('store.generateOutlineFailed')),
-        isOutlineStreaming: false,
-      });
+      if (!isViewingTargetProject()) {
+        // 已切换离开发起生成的项目：过期失败不再抛出，避免在后来打开的项目中弹提示
+        return { complete: false, active: false };
+      }
+      set({ error: normalizeErrorMessage(error.message || t('store.generateOutlineFailed')) });
       throw error;
+    } finally {
+      finishStream();
     }
   },
 
@@ -1095,12 +1184,20 @@ const debouncedUpdatePage = debounce(
 
   // 轮询图片生成任务（非阻塞，支持单页和批量）
   pollImageTask: async (taskId: string, pageIds: string[]) => {
-    const { currentProject } = get();
-    if (!currentProject) {
+    const clearPageTasks = () => {
+      const { pageGeneratingTasks } = get();
+      const ownedPageIds = pageIds.filter(id => pageGeneratingTasks[id] === taskId);
+      if (ownedPageIds.length === 0) return;
+      const newTasks = { ...pageGeneratingTasks };
+      ownedPageIds.forEach(id => delete newTasks[id]);
+      set({ pageGeneratingTasks: newTasks });
+    };
+    const projectId = get().currentProject?.id;
+    if (!projectId) {
       console.warn('[批量轮询] 没有当前项目，停止轮询');
+      clearPageTasks();
       return;
     }
-    const projectId = currentProject.id!;
 
     const poll = async () => {
       try {
@@ -1109,6 +1206,7 @@ const debouncedUpdatePage = debounce(
         
         if (!task) {
           console.warn('[批量轮询] 响应中没有任务数据');
+          clearPageTasks();
           return;
         }
 
@@ -1215,26 +1313,12 @@ const debouncedUpdatePage = debounce(
         } else {
           // 未知状态，停止轮询
           console.warn(`[批量轮询] Task ${taskId} 未知状态: ${task.status}，停止轮询`);
-          const { pageGeneratingTasks } = get();
-          const newTasks = { ...pageGeneratingTasks };
-          pageIds.forEach(id => {
-            if (newTasks[id] === taskId) {
-              delete newTasks[id];
-            }
-          });
-          set({ pageGeneratingTasks: newTasks });
+          clearPageTasks();
         }
       } catch (error: any) {
         console.error('[批量轮询] 轮询错误:', error);
         // 清除所有相关页面的任务记录
-        const { pageGeneratingTasks } = get();
-        const newTasks = { ...pageGeneratingTasks };
-        pageIds.forEach(id => {
-          if (newTasks[id] === taskId) {
-            delete newTasks[id];
-          }
-        });
-        set({ pageGeneratingTasks: newTasks });
+        clearPageTasks();
       }
     };
 
@@ -1354,9 +1438,14 @@ const debouncedUpdatePage = debounce(
   // ===== 每页模板（per-page template）=====
 
   loadTemplateAssets: async (projectId) => {
+    if (get().currentProject?.id !== projectId) return [];
+    const request = ++libraryRequest;
     const response = await api.listTemplateAssets(projectId);
+    // An earlier poll must not replace a newer library after a split or navigation.
+    if (request !== libraryRequest || get().currentProject?.id !== projectId) return [];
     const assets = response.data?.assets || [];
-    set({ templateAssets: assets });
+    const retainedTemplatePdfs = response.data?.retained_pdfs || [];
+    set({ templateAssets: assets, retainedTemplatePdfs });
     return assets;
   },
 
@@ -1364,6 +1453,7 @@ const debouncedUpdatePage = debounce(
     const response = await api.uploadTemplateAsset(projectId, file, opts);
     const asset = response.data!.asset;
     const analyzeTaskId = response.data!.analyze_task_id;
+    if (get().currentProject?.id !== projectId) return asset;
     set((state) => ({ templateAssets: [...state.templateAssets, asset] }));
     // 后台轮询解析任务，完成/失败后刷新模板库，避免“解析中”徽章一直停留到手动刷新。
     // 失败也刷新，让 'failed' 状态浮现；用户切走项目后不刷新，避免覆盖新项目的模板库。
@@ -1406,6 +1496,11 @@ const debouncedUpdatePage = debounce(
 
   uploadTemplatePdf: async (projectId, file) => {
     const response = await api.uploadTemplatePdf(projectId, file);
+    return response.data!.task_id;
+  },
+
+  resplitTemplatePdf: async (projectId, sourcePdfId) => {
+    const response = await api.resplitTemplatePdf(projectId, sourcePdfId);
     return response.data!.task_id;
   },
 

@@ -1,5 +1,5 @@
 import React, { useReducer, useEffect, useCallback } from 'react';
-import { ImageIcon, RefreshCw, Upload, Download, X, FolderOpen, Eye, ArrowUpDown } from 'lucide-react';
+import { ImageIcon, RefreshCw, Upload, Download, X, FolderOpen, Eye, ArrowUpDown, Check } from 'lucide-react';
 import { Button } from './Button';
 import { useT } from '@/hooks/useT';
 import { useToast } from './Toast';
@@ -347,7 +347,7 @@ const MaterialGrid: React.FC<{
 
           {sel && (
             <div className="absolute inset-0 bg-indigo-500/20 flex items-center justify-center rounded-[0.9rem]">
-              <div className="bg-indigo-500 text-white rounded-full w-7 h-7 flex items-center justify-center text-xs font-bold shadow-lg">✓</div>
+              <div className="bg-indigo-500 text-white rounded-full w-7 h-7 flex items-center justify-center text-xs font-bold shadow-lg"><Check size={14} strokeWidth={3} /></div>
             </div>
           )}
 

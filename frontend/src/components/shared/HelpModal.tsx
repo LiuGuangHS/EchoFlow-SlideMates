@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Sparkles, FileText, Palette, MessageSquare, Download, ChevronLeft, ChevronRight, ExternalLink, Settings, Check, Video } from 'lucide-react';
+import { Sparkles, FileText, Palette, MessageSquare, Download, ChevronLeft, ChevronRight, ExternalLink, Settings, Check, Video, Lightbulb } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { Modal } from './Modal';
 import { Button } from './Button';
@@ -254,8 +254,9 @@ const renderSetupPage: PageRenderer = ({ t, lang, navigate, onClose }) => {
       </div>
 
       <div className="bg-blue-50 dark:bg-blue-900/30 border border-blue-200 dark:border-blue-700 rounded-lg p-3">
-        <p className="text-xs text-blue-800">
-          💡 <strong>{t('guide.hint')}</strong>：{t('guide.hintBody')}
+        <p className="text-xs text-blue-800 flex items-start gap-1.5">
+          <Lightbulb size={14} className="flex-shrink-0 mt-0.5" />
+          <span><strong>{t('guide.hint')}</strong>：{t('guide.hintBody')}</span>
         </p>
       </div>
 

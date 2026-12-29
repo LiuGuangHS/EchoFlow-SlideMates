@@ -11,8 +11,8 @@ from typing import Any
 
 import requests
 
-DOCKER_NAMESPACE = os.getenv("DOCKERHUB_NAMESPACE") or "EchoFlowAI-PPT"
-DOCKER_REPOSITORY = os.getenv("DOCKERHUB_REPOSITORY") or "echoflowai-ppt"
+DOCKER_NAMESPACE = os.getenv("DOCKERHUB_NAMESPACE") or "LiuGuangHS"
+DOCKER_REPOSITORY = os.getenv("DOCKERHUB_REPOSITORY") or "EchoFlowAI-PPT"
 DOCKER_HUB_TAGS_URL = "https://hub.docker.com/v2/repositories/{namespace}/{repository}/tags"
 SOURCE_REMOTE = os.getenv("APP_SOURCE_REMOTE") or "origin"
 SOURCE_BRANCH = os.getenv("APP_SOURCE_BRANCH") or "main"

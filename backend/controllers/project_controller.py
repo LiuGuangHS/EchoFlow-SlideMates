@@ -36,6 +36,30 @@ logger = logging.getLogger(__name__)
 project_bp = Blueprint('projects', __name__, url_prefix='/api/projects')
 
 
+def _get_required_project_content(data, creation_type):
+    """Return normalized content for the selected creation mode.
+
+    'blank' projects start with no source text at all — the user builds the
+    outline by hand or imports it — so there is nothing to validate.
+    """
+    if creation_type == 'blank':
+        return None, None, None
+    field_name = {
+        'idea': 'idea_prompt',
+        'outline': 'outline_text',
+        'descriptions': 'description_text',
+    }[creation_type]
+    value = data.get(field_name)
+    if value is None:
+        return field_name, None, f"{field_name} is required"
+    if not isinstance(value, str):
+        return field_name, None, f"{field_name} must be a string"
+    content = value.strip()
+    if not content:
+        return field_name, None, f"{field_name} must contain non-whitespace text"
+    return field_name, content, None
+
+
 def _get_project_reference_files_content(project_id: str) -> list:
     """
     Get reference files content for a project
@@ -232,8 +256,18 @@ def create_project():
         
         creation_type = data.get('creation_type')
         
-        if creation_type not in ['idea', 'outline', 'descriptions']:
+        if creation_type not in ['idea', 'outline', 'descriptions', 'blank']:
             return bad_request("Invalid creation_type")
+
+        _, content, content_error = _get_required_project_content(data, creation_type)
+        if content_error:
+            return bad_request(content_error)
+
+        template_style = data.get('template_style')
+        if template_style is not None:
+            if not isinstance(template_style, str):
+                return bad_request("template_style must be a string")
+            template_style = template_style.strip() or None
         
         # Validate and set aspect ratio if provided
         image_aspect_ratio = '16:9'
@@ -246,10 +280,10 @@ def create_project():
         # Create project
         project = Project(
             creation_type=creation_type,
-            idea_prompt=data.get('idea_prompt'),
-            outline_text=data.get('outline_text'),
-            description_text=data.get('description_text'),
-            template_style=data.get('template_style'),
+            idea_prompt=content if creation_type == 'idea' else None,
+            outline_text=content if creation_type == 'outline' else None,
+            description_text=content if creation_type == 'descriptions' else None,
+            template_style=template_style,
             image_aspect_ratio=image_aspect_ratio,
             status='DRAFT'
         )
@@ -320,6 +354,33 @@ def update_project(project_id):
             return not_found('Project')
         
         data = request.get_json()
+        if not isinstance(data, dict):
+            return bad_request("Request body must be a JSON object")
+
+        normalized_aspect_ratio = None
+        if 'image_aspect_ratio' in data:
+            try:
+                normalized_aspect_ratio = normalize_aspect_ratio(data['image_aspect_ratio'])
+            except ValueError as e:
+                return bad_request(str(e))
+
+        pages_order = None
+        pages_map = None
+        if 'pages_order' in data:
+            pages_order = data['pages_order']
+            if not isinstance(pages_order, list) or not all(
+                isinstance(page_id, str) and page_id for page_id in pages_order
+            ):
+                return bad_request("pages_order must be an array of page IDs")
+            if len(set(pages_order)) != len(pages_order):
+                return bad_request("pages_order must not contain duplicate page IDs")
+
+            project_pages = Page.query.filter_by(project_id=project_id).all()
+            pages_map = {page.id: page for page in project_pages}
+            if any(page_id not in pages_map for page_id in pages_order):
+                return bad_request("pages_order contains unknown page IDs for this project")
+            if len(pages_order) != len(pages_map):
+                return bad_request("pages_order must include all pages of the project")
 
         # Update project_title if provided
         if 'project_title' in data:
@@ -352,11 +413,8 @@ def update_project(project_id):
             project.template_style = data['template_style']
         
         # Update aspect ratio if provided
-        if 'image_aspect_ratio' in data:
-            try:
-                project.image_aspect_ratio = normalize_aspect_ratio(data['image_aspect_ratio'])
-            except ValueError as e:
-                return bad_request(str(e))
+        if normalized_aspect_ratio is not None:
+            project.image_aspect_ratio = normalized_aspect_ratio
 
         # Update export settings if provided
         if 'export_extractor_method' in data:
@@ -369,26 +427,21 @@ def update_project(project_id):
             project.enable_icon_subject_extraction = bool(data['enable_icon_subject_extraction'])
         
         # Update page order if provided
-        if 'pages_order' in data:
-            pages_order = data['pages_order']
-            # Optimization: batch query all pages to update, avoiding N+1 queries
-            pages_to_update = Page.query.filter(
-                Page.id.in_(pages_order),
-                Page.project_id == project_id
-            ).all()
-            
-            # Create page_id -> page mapping for O(1) lookup
-            pages_map = {page.id: page for page in pages_to_update}
-            
-            # Batch update order
+        if pages_order is not None:
             for index, page_id in enumerate(pages_order):
-                if page_id in pages_map:
-                    pages_map[page_id].order_index = index
+                pages_map[page_id].order_index = index
         
         project.updated_at = datetime.utcnow()
         db.session.commit()
+        if pages_order is not None:
+            db.session.expire(project, ['pages'])
         
         return success_response(project.to_dict(include_pages=True))
+
+    except BadRequest as e:
+        db.session.rollback()
+        logger.warning("update_project: Invalid JSON body - %s", e)
+        return bad_request("Invalid JSON in request body")
     
     except Exception as e:
         db.session.rollback()
@@ -1129,8 +1182,15 @@ def get_task_status(project_id, task_id):
         
         if not task or task.project_id != project_id:
             return not_found('Task')
+
+        # 后台任务只存在于本进程内（ThreadPoolExecutor）。进程重启后，
+        # 数据库里的 PENDING/PROCESSING 记录会永远停在最后一次进度上，
+        # 前端就会一直显示"进行中"（例如"88% 构建第 17/24 页"）。
+        # 这里按"任务是否真的还有 worker + 心跳是否新鲜"对账。
+        from services.task_watchdog import localize_watchdog_payload, reconcile_task_for_response
+        reconcile_task_for_response(task)
         
-        return success_response(task.to_dict())
+        return success_response(localize_watchdog_payload(task.to_dict()))
     
     except Exception as e:
         logger.error(f"get_task_status failed: {str(e)}", exc_info=True)
@@ -1332,9 +1392,11 @@ def refine_descriptions(project_id):
         # Update pages with refined descriptions
         for page, refined_desc in zip(pages, refined_descriptions):
             desc_content = {
-                "text": refined_desc,
+                "text": refined_desc.get('text', ''),
                 "generated_at": datetime.utcnow().isoformat()
             }
+            if refined_desc.get('extra_fields'):
+                desc_content['extra_fields'] = refined_desc['extra_fields']
             page.set_description_content(desc_content)
             page.status = 'DESCRIPTION_GENERATED'
         
@@ -1645,3 +1707,40 @@ def extract_style():
     except Exception as e:
         logger.error(f"extract_style failed: {str(e)}", exc_info=True)
         return error_response('AI_SERVICE_ERROR', str(e), 503)
+
+
+@style_bp.route('/generate-style-from-content', methods=['POST'])
+def generate_style_from_content():
+    """
+    POST /api/generate-style-from-content - Generate style description based on PPT content/topic
+
+    JSON:
+        content: string (required)
+        language: string (optional, default 'zh')
+
+    Returns:
+        {style_description: "..."}
+    """
+    try:
+        data = request.get_json(silent=True) or {}
+        content = data.get('content', '')
+        if not isinstance(content, str) or not content.strip():
+            return bad_request("content is required and cannot be empty")
+
+        language = data.get('language', 'zh')
+        if not isinstance(language, str):
+            language = 'zh'
+
+        ai_service = get_ai_service()
+        style_description = ai_service.generate_style_from_content(
+            content=content.strip(),
+            language=language
+        )
+
+        return success_response({
+            'style_description': style_description
+        })
+    except Exception as e:
+        logger.error(f"generate_style_from_content failed: {str(e)}", exc_info=True)
+        return error_response('AI_SERVICE_ERROR', str(e), 503)
+

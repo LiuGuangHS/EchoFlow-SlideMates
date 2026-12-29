@@ -18,6 +18,7 @@ from sqlalchemy import func
 from sqlalchemy.exc import OperationalError
 from PIL import Image, ImageDraw, ImageFilter
 from models import db, Task, Page, Material, PageImageVersion, Settings, ProjectTemplateAsset, Project
+from services.task_watchdog import task_scope, task_watchdog
 from utils import get_filtered_pages
 from utils.image_utils import check_image_resolution
 
@@ -45,7 +46,11 @@ def _append_extra_fields(
     desc_content: Optional[dict],
     allowed_fields: Optional[set] = None,
 ) -> str:
-    """将 extra_fields 拼接到描述文本末尾，供图片生成 prompt 使用。"""
+    """将 extra_fields 拼接到描述文本末尾，供图片生成 prompt 使用。
+
+    存量数据里的旧字段名（视觉元素/视觉焦点/排版布局等）经 LEGACY_FIELD_EQUIV 等价到
+    新字段名后再判断，避免字段改名后旧项目重新生图时这些内容突然不进 prompt。
+    """
     safe_desc = (desc_text or "").strip()
     if not desc_content or not isinstance(desc_content, dict):
         return safe_desc
@@ -57,7 +62,9 @@ def _append_extra_fields(
     if safe_desc:
         parts.append(safe_desc)
     for name, value in extra_fields.items():
-        if value is not None and str(value).strip() != "" and name in allowed:
+        if value is None or str(value).strip() == "":
+            continue
+        if name in allowed or Settings.LEGACY_FIELD_EQUIV.get(name) in allowed:
             parts.append(f"{name}：{value}")
     return '\n'.join(parts)
 
@@ -134,7 +141,7 @@ def review_image_quality(
 
 
 def generate_image_until_quality_passes(
-    generate_image: Callable[[], Optional[Image.Image]],
+    generate_image: Callable[[str], Optional[Image.Image]],
     ai_service,
     generation_prompt: str,
     page_desc: str,
@@ -143,20 +150,34 @@ def generate_image_until_quality_passes(
     quality_control_enabled: bool = False,
     max_attempts: int = IMAGE_QUALITY_CONTROL_MAX_ATTEMPTS,
 ) -> Image.Image:
-    """Generate an image and, when enabled, retry until QC passes or attempts are exhausted."""
+    """Generate an image and, when enabled, retry until QC passes or attempts are exhausted.
+
+    On QC reject, the next generate receives ``base_prompt + correction_suffix``
+    built from the latest usable reject feedback. Review always judges against
+    the original ``generation_prompt``. Provider exceptions clear ``last_review``
+    for exhaustion messaging but keep prior QC feedback for the next generate.
+    """
+    from services.prompts import format_image_qc_reject_feedback
+
     attempts = max(1, int(max_attempts)) if quality_control_enabled else 1
     last_error: Optional[Exception] = None
     last_review: Optional[dict] = None
+    # Usable QC reject text for the next generate suffix only (not exhaustion text).
+    last_qc_feedback: Optional[str] = None
 
     for attempt in range(1, attempts + 1):
+        attempt_prompt = generation_prompt
+        if last_qc_feedback:
+            attempt_prompt = f"{generation_prompt}\n{last_qc_feedback}"
         try:
-            image = generate_image()
+            image = generate_image(attempt_prompt)
             if not image:
                 raise ValueError("Failed to generate image")
 
             if not quality_control_enabled:
                 return image
 
+            # Critic always reviews against the original brief, not repair notes.
             review = review_image_quality(
                 ai_service,
                 image,
@@ -171,6 +192,10 @@ def generate_image_until_quality_passes(
                 logger.info("Image quality control passed for page %s on attempt %s", page_index, attempt)
                 return image
 
+            # Overwrite with latest reject only; empty/unusable fields clear the suffix.
+            feedback = format_image_qc_reject_feedback(review)
+            last_qc_feedback = feedback or None
+
             logger.warning(
                 "Image quality control rejected page %s on attempt %s/%s: %s",
                 page_index,
@@ -181,6 +206,7 @@ def generate_image_until_quality_passes(
         except Exception as e:
             last_error = e
             last_review = None
+            # Keep last_qc_feedback so a later attempt can still carry prior QC text.
             logger.warning(
                 "Image quality control attempt %s/%s failed for page %s: %s",
                 attempt,
@@ -230,6 +256,8 @@ class ResourceLimiter:
                         f"{self.name} limiter full ({self._in_use}/{self.capacity}), "
                         f"waiting: {label}"
                     )
+                # 等待限流槽期间 worker 仍然活着，保持心跳，避免被看门狗判为卡住
+                task_watchdog.touch_current_thread()
                 self._condition.wait(timeout=0.5)
 
             self._in_use += 1
@@ -262,7 +290,35 @@ class TaskManager:
         with self.lock:
             executor = self.executor
 
-        future = executor.submit(func, task_id, *args, **kwargs)
+        def _run(tid, *run_args, **run_kwargs):
+            # 队列等待不算"卡住"：worker 真正开始执行时才登记心跳，
+            # 因此排队期间不会因为"没有心跳"被判为卡住
+            task_watchdog.touch(tid, '开始执行')
+            task_watchdog.bind_thread(tid)
+            try:
+                return func(tid, *run_args, **run_kwargs)
+            finally:
+                task_watchdog.unbind_thread()
+
+        try:
+            if getattr(func, '_dedicated_export_supervisor', False):
+                # Admission is bounded in the durable export API. Supervisors
+                # must not wait behind image generation in the shared pool.
+                from concurrent.futures import Future
+                future = Future()
+                def supervise_export():
+                    if future.set_running_or_notify_cancel():
+                        try:
+                            future.set_result(_run(task_id, *args, **kwargs))
+                        except BaseException as exc:
+                            future.set_exception(exc)
+                threading.Thread(target=supervise_export,
+                                 name=f'export-supervisor-{task_id}', daemon=True).start()
+            else:
+                future = executor.submit(_run, task_id, *args, **kwargs)
+        except Exception:
+            task_watchdog.forget(task_id)
+            raise
         
         with self.lock:
             self.active_tasks[task_id] = future
@@ -284,6 +340,7 @@ class TaskManager:
     
     def _cleanup_task(self, task_id: str):
         """Clean up completed task"""
+        task_watchdog.forget(task_id)
         with self.lock:
             if task_id in self.active_tasks:
                 del self.active_tasks[task_id]
@@ -292,7 +349,7 @@ class TaskManager:
         """Check if task is still running"""
         with self.lock:
             return task_id in self.active_tasks
-    
+
     def shutdown(self):
         """Shutdown the executor"""
         self.executor.shutdown(wait=True)
@@ -616,7 +673,7 @@ def generate_descriptions_task(task_id: str, project_id: str, ai_service,
                         from services.ai_service_manager import get_ai_service
                         ai_service = get_ai_service()
                         
-                        with text_resource_limiter.slot(
+                        with task_scope(task_id), text_resource_limiter.slot(
                             f"description project={project_id} page={page_id}"
                         ):
                             desc_result = ai_service.generate_page_description(
@@ -691,6 +748,7 @@ def generate_descriptions_task(task_id: str, project_id: str, ai_service,
                 logger.info(f"Project {project_id} status updated to DESCRIPTIONS_GENERATED")
         
         except Exception as e:
+            db.session.rollback()
             # Mark task as failed
             task = Task.query.get(task_id)
             if task:
@@ -782,7 +840,7 @@ def generate_images_task(task_id: str, project_id: str, ai_service, file_service
                                 db.session.commit()
                                 logger.debug(f"Page {page_id} status updated to GENERATING")
 
-                        with image_resource_limiter.slot(
+                        with task_scope(task_id), image_resource_limiter.slot(
                             f"project={project_id} page={page_id}",
                             on_acquire=mark_generating,
                         ):
@@ -839,8 +897,8 @@ def generate_images_task(task_id: str, project_id: str, ai_service, file_service
                             
                             logger.info(f"🎨 Calling AI service to generate image for page {page_index}/{len(pages)}...")
                             image = generate_image_until_quality_passes(
-                                lambda: ai_service.generate_image(
-                                    prompt, page_ref_image_path, aspect_ratio, resolution,
+                                lambda p: ai_service.generate_image(
+                                    p, page_ref_image_path, aspect_ratio, resolution,
                                     additional_ref_images=page_additional_ref_images if page_additional_ref_images else None
                                 ),
                                 ai_service,
@@ -938,6 +996,7 @@ def generate_images_task(task_id: str, project_id: str, ai_service, file_service
                 logger.info(f"Project {project_id} status updated to COMPLETED")
         
         except Exception as e:
+            db.session.rollback()
             # Mark task as failed
             task = Task.query.get(task_id)
             if task:
@@ -1021,6 +1080,18 @@ def generate_single_page_image_task(task_id: str, project_id: str, page_id: str,
             project_for_template = Project.query.get(project_id)
             ref_image_path, page_style_text = resolve_page_template(
                 page, project_for_template, file_service)
+            if not use_template:
+                ref_image_path = None
+            if ref_image_path and not Path(ref_image_path).is_file():
+                logger.warning(
+                    "Template image disappeared before generation for page %s: %s",
+                    page_id,
+                    ref_image_path,
+                )
+                ref_image_path = None
+            if not ref_image_path and not page_style_text:
+                raise ValueError(
+                    "No template image or style description found for page")
             has_template_image = bool(ref_image_path)
 
             # Generate image prompt
@@ -1048,14 +1119,14 @@ def generate_single_page_image_task(task_id: str, project_id: str, page_id: str,
                     page_obj.status = 'GENERATING'
                     db.session.commit()
             
-            with image_resource_limiter.slot(
+            with task_scope(task_id), image_resource_limiter.slot(
                 f"project={project_id} page={page_id}",
                 on_acquire=mark_generating,
             ):
                 logger.info(f"🎨 Generating image for page {page_id}...")
                 image = generate_image_until_quality_passes(
-                    lambda: ai_service.generate_image(
-                        prompt, ref_image_path, aspect_ratio, resolution,
+                    lambda p: ai_service.generate_image(
+                        p, ref_image_path, aspect_ratio, resolution,
                         additional_ref_images=additional_ref_images if additional_ref_images else None
                     ),
                     ai_service,
@@ -1087,6 +1158,7 @@ def generate_single_page_image_task(task_id: str, project_id: str, page_id: str,
             logger.info(f"✅ Task {task_id} COMPLETED - Page {page_id} image generated")
         
         except Exception as e:
+            db.session.rollback()
             import traceback
             error_detail = traceback.format_exc()
             logger.error(f"Task {task_id} FAILED: {error_detail}")
@@ -1151,7 +1223,7 @@ def edit_page_image_task(task_id: str, project_id: str, page_id: str,
             # Edit image
             logger.info(f"🎨 Editing image for page {page_id}...")
             try:
-                with image_resource_limiter.slot(
+                with task_scope(task_id), image_resource_limiter.slot(
                     f"edit project={project_id} page={page_id}",
                     on_acquire=mark_generating,
                 ):
@@ -1193,6 +1265,7 @@ def edit_page_image_task(task_id: str, project_id: str, page_id: str,
             logger.info(f"✅ Task {task_id} COMPLETED - Page {page_id} image edited")
         
         except Exception as e:
+            db.session.rollback()
             import traceback
             error_detail = traceback.format_exc()
             logger.error(f"Task {task_id} FAILED: {error_detail}")
@@ -1256,7 +1329,7 @@ def generate_material_image_task(task_id: str, project_id: str, prompt: str,
             
             # Generate image (复用核心逻辑)
             logger.info(f"🎨 Generating material image with prompt: {prompt[:100]}...")
-            with image_resource_limiter.slot(
+            with task_scope(task_id), image_resource_limiter.slot(
                 f"material-generate project={project_id} task={task_id}",
                 on_acquire=mark_processing,
             ):
@@ -1371,7 +1444,7 @@ def process_material_image_task(
                     task_obj.status = 'PROCESSING'
                     db.session.commit()
 
-            with image_resource_limiter.slot(
+            with task_scope(task_id), image_resource_limiter.slot(
                 f"material-process operation={operation} project={project_id} task={task_id}",
                 on_acquire=mark_processing,
             ):
@@ -1593,7 +1666,9 @@ def process_ppt_renovation_task(task_id: str, project_id: str, ai_service,
                         filename = os.path.basename(page_pdf_path)
                         _batch_id, md_text, extract_id, error_msg, _failed = file_parser_service.parse_file(page_pdf_path, filename)
                         if error_msg:
-                            logger.warning(f"Page {idx} parse warning: {error_msg}")
+                            # Do not silently turn a parser failure into a blank, successful page.
+                            # In particular, this preserves MinerU credential failures for the UI.
+                            raise ValueError(f"MinerU parsing failed: {error_msg}")
                         md_text = md_text or ''
 
                         # Supplement with header/footer from layout.json
@@ -1607,7 +1682,7 @@ def process_ppt_renovation_task(task_id: str, project_id: str, ai_service,
                             error = 'empty_input'
                         else:
                             # Step B: AI extract structured content
-                            with text_resource_limiter.slot(
+                            with task_scope(task_id), text_resource_limiter.slot(
                                 f"renovation-extract project={project_id} page-index={idx}"
                             ):
                                 content = ai_service.extract_page_content(md_text, language=language)
@@ -1624,7 +1699,7 @@ def process_ppt_renovation_task(task_id: str, project_id: str, ai_service,
                                     elif page_obj.generated_image_path:
                                         image_path = file_service.get_absolute_path(page_obj.generated_image_path)
                                     if image_path and Path(image_path).exists():
-                                        with text_resource_limiter.slot(
+                                        with task_scope(task_id), text_resource_limiter.slot(
                                             f"layout-caption project={project_id} page-index={idx}"
                                         ):
                                             caption = ai_service.generate_layout_caption(image_path)
@@ -1747,261 +1822,14 @@ def process_ppt_renovation_task(task_id: str, project_id: str, ai_service,
             db.session.commit()
 
 
-def export_editable_pptx_with_recursive_analysis_task(
-    task_id: str,
-    project_id: str,
-    filename: str,
-    file_service,
-    page_ids: list = None,
-    max_depth: int = 2,
-    max_workers: int = 4,
-    export_extractor_method: str = 'hybrid',
-    export_inpaint_method: str = 'hybrid',
-    enable_icon_subject_extraction: bool = True,
-    app=None
-):
-    """
-    使用递归图片可编辑化分析导出可编辑PPTX的后台任务
-    
-    这是新的架构方法，使用ImageEditabilityService进行递归版面分析。
-    与旧方法的区别：
-    - 不再假设图片是16:9
-    - 支持任意尺寸和分辨率
-    - 递归分析图片中的子图和图表
-    - 更智能的坐标映射和元素提取
-    - 不需要 ai_service（使用 ImageEditabilityService 和 MinerU）
-    
-    Args:
-        task_id: 任务ID
-        project_id: 项目ID
-        filename: 输出文件名
-        file_service: 文件服务实例
-        page_ids: 可选的页面ID列表（如果提供，只导出这些页面）
-        max_depth: 最大递归深度
-        max_workers: 并发处理数
-        export_extractor_method: 组件提取方法 ('mineru' 或 'hybrid')
-        export_inpaint_method: 背景修复方法 ('generative', 'baidu', 'hybrid')
-        app: Flask应用实例
-    """
-    logger.info(f"🚀 Task {task_id} started: export_editable_pptx_with_recursive_analysis (project={project_id}, depth={max_depth}, workers={max_workers}, extractor={export_extractor_method}, inpaint={export_inpaint_method}, icon_subject_extraction={enable_icon_subject_extraction})")
-    
+def export_editable_pptx_with_recursive_analysis_task(task_id: str, app=None, **_legacy):
+    from export_runtime.tasks import run_task
     if app is None:
         raise ValueError("Flask app instance must be provided")
-    
-    with app.app_context():
-        import os
-        from datetime import datetime
-        from PIL import Image
-        from models import Project
-        from services.export_service import ExportService, ExportError
+    return run_task(task_id, app)
 
-        logger.info(f"开始递归分析导出任务 {task_id} for project {project_id}")
 
-        try:
-            # Get project
-            project = Project.query.get(project_id)
-            if not project:
-                raise ValueError(f'Project {project_id} not found')
-
-            # 读取项目的导出设置：是否允许返回半成品
-            export_allow_partial = project.export_allow_partial or False
-            fail_fast = not export_allow_partial
-            logger.info(f"导出设置: export_allow_partial={export_allow_partial}, fail_fast={fail_fast}")
-
-            # IMPORTANT: Expire cached objects to ensure fresh data from database
-            # This prevents reading stale generated_image_path after page regeneration
-            db.session.expire_all()
-
-            # Get pages (filtered by page_ids if provided)
-            pages = get_filtered_pages(project_id, page_ids)
-            if not pages:
-                raise ValueError('No pages found for project')
-            
-            image_paths = []
-            for page in pages:
-                if page.generated_image_path:
-                    img_path = file_service.get_absolute_path(page.generated_image_path)
-                    if os.path.exists(img_path):
-                        image_paths.append(img_path)
-            
-            if not image_paths:
-                raise ValueError('No generated images found for project')
-            
-            logger.info(f"找到 {len(image_paths)} 张图片")
-            
-            # 初始化任务进度（包含消息日志）
-            task = Task.query.get(task_id)
-            task.set_progress({
-                "total": 100,  # 使用百分比
-                "completed": 0,
-                "failed": 0,
-                "current_step": "准备中...",
-                "percent": 0,
-                "messages": ["🚀 开始导出可编辑PPTX..."]  # 消息日志
-            })
-            db.session.commit()
-            
-            # 进度回调函数 - 更新数据库中的进度
-            progress_messages = ["🚀 开始导出可编辑PPTX..."]
-            max_messages = 10  # 最多保留最近10条消息
-            
-            def progress_callback(step: str, message: str, percent: int):
-                """更新任务进度到数据库"""
-                nonlocal progress_messages
-                try:
-                    # 添加新消息到日志
-                    new_message = f"[{step}] {message}"
-                    progress_messages.append(new_message)
-                    # 只保留最近的消息
-                    if len(progress_messages) > max_messages:
-                        progress_messages = progress_messages[-max_messages:]
-                    
-                    # 更新数据库
-                    task = Task.query.get(task_id)
-                    if task:
-                        task.set_progress({
-                            "total": 100,
-                            "completed": percent,
-                            "failed": 0,
-                            "current_step": message,
-                            "percent": percent,
-                            "messages": progress_messages.copy()
-                        })
-                        db.session.commit()
-                except Exception as e:
-                    logger.warning(f"更新进度失败: {e}")
-            
-            # Step 1: 准备工作
-            logger.info("Step 1: 准备工作...")
-            progress_callback("准备", f"找到 {len(image_paths)} 张幻灯片图片", 2)
-            
-            # 准备输出路径
-            exports_dir = os.path.join(app.config['UPLOAD_FOLDER'], project_id, 'exports')
-            os.makedirs(exports_dir, exist_ok=True)
-            
-            # Handle filename collision
-            if not filename.endswith('.pptx'):
-                filename += '.pptx'
-            
-            output_path = os.path.join(exports_dir, filename)
-            if os.path.exists(output_path):
-                base_name = filename.rsplit('.', 1)[0]
-                timestamp = datetime.utcnow().strftime('%Y%m%d_%H%M%S')
-                filename = f"{base_name}_{timestamp}.pptx"
-                output_path = os.path.join(exports_dir, filename)
-                logger.info(f"文件名冲突，使用新文件名: {filename}")
-            
-            # 获取第一张图片的尺寸作为参考
-            first_img = Image.open(image_paths[0])
-            slide_width, slide_height = first_img.size
-            first_img.close()
-            
-            logger.info(f"幻灯片尺寸: {slide_width}x{slide_height}")
-            logger.info(f"递归深度: {max_depth}, 并发数: {max_workers}")
-            progress_callback("准备", f"幻灯片尺寸: {slide_width}×{slide_height}", 3)
-            
-            # Step 2: 创建文字属性提取器
-            from services.image_editability import TextAttributeExtractorFactory
-            text_attribute_extractor = TextAttributeExtractorFactory.create_caption_model_extractor()
-            progress_callback("准备", "文字属性提取器已初始化", 5)
-            
-            # Step 3: 调用导出方法（使用项目的导出设置）
-            logger.info(f"Step 3: 创建可编辑PPTX (extractor={export_extractor_method}, inpaint={export_inpaint_method}, fail_fast={fail_fast})...")
-            progress_callback("配置", f"提取方法: {export_extractor_method}, 背景修复: {export_inpaint_method}", 6)
-
-            _, export_warnings = ExportService.create_editable_pptx_with_recursive_analysis(
-                image_paths=image_paths,
-                output_file=output_path,
-                slide_width_pixels=slide_width,
-                slide_height_pixels=slide_height,
-                max_depth=max_depth,
-                max_workers=max_workers,
-                text_attribute_extractor=text_attribute_extractor,
-                progress_callback=progress_callback,
-                export_extractor_method=export_extractor_method,
-                export_inpaint_method=export_inpaint_method,
-                enable_icon_subject_extraction=enable_icon_subject_extraction,
-                fail_fast=fail_fast
-            )
-            
-            logger.info(f"✓ 可编辑PPTX已创建: {output_path}")
-            
-            # Step 4: 标记任务完成
-            download_path = f"/files/{project_id}/exports/{filename}"
-            
-            # 添加完成消息
-            progress_messages.append("✅ 导出完成！")
-            
-            # 添加警告信息（如果有）
-            warning_messages = []
-            if export_warnings and export_warnings.has_warnings():
-                warning_messages = export_warnings.to_summary()
-                progress_messages.extend(warning_messages)
-                logger.warning(f"导出有 {len(warning_messages)} 条警告")
-            
-            task = Task.query.get(task_id)
-            if task:
-                task.status = 'COMPLETED'
-                task.completed_at = datetime.utcnow()
-                task.set_progress({
-                    "total": 100,
-                    "completed": 100,
-                    "failed": 0,
-                    "current_step": "✓ 导出完成",
-                    "percent": 100,
-                    "messages": progress_messages,
-                    "download_url": download_path,
-                    "filename": filename,
-                    "method": "recursive_analysis",
-                    "max_depth": max_depth,
-                    "warnings": warning_messages,  # 单独的警告列表
-                    "warning_details": export_warnings.to_dict() if export_warnings else {}  # 详细警告信息
-                })
-                db.session.commit()
-                logger.info(f"✓ 任务 {task_id} 完成 - 递归分析导出成功（深度={max_depth}）")
-
-        except ExportError as e:
-            # 导出错误（fail_fast 模式下的详细错误）
-            import traceback
-            error_detail = traceback.format_exc()
-            logger.error(f"✗ 任务 {task_id} 导出失败: {e.message}")
-            logger.error(f"错误类型: {e.error_type}, 详情: {e.details}")
-
-            # 标记任务失败，包含详细错误信息
-            task = Task.query.get(task_id)
-            if task:
-                task.status = 'FAILED'
-                # 构建详细的错误消息
-                error_message = f"{e.message}"
-                if e.help_text:
-                    error_message += f"\n\n💡 {e.help_text}"
-                task.error_message = error_message
-                task.completed_at = datetime.utcnow()
-                # 在 progress 中保存详细错误信息
-                task.set_progress({
-                    "total": 100,
-                    "completed": 0,
-                    "failed": 1,
-                    "current_step": "导出失败",
-                    "percent": 0,
-                    "error_type": e.error_type,
-                    "error_details": e.details,
-                    "help_text": e.help_text
-                })
-                db.session.commit()
-
-        except Exception as e:
-            import traceback
-            error_detail = traceback.format_exc()
-            logger.error(f"✗ 任务 {task_id} 失败: {error_detail}")
-
-            # 标记任务失败
-            task = Task.query.get(task_id)
-            if task:
-                task.status = 'FAILED'
-                task.error_message = str(e)
-                task.completed_at = datetime.utcnow()
-                db.session.commit()
+export_editable_pptx_with_recursive_analysis_task._dedicated_export_supervisor = True
 
 
 def export_video_task(
@@ -2052,7 +1880,7 @@ def export_video_task(
             }
         logger.info(f"[export_video] voice={voice!r} elevenlabs_enabled={_settings.elevenlabs_enabled} elevenlabs_config={'set' if elevenlabs_config else 'None'}")
 
-        progress_messages = ["🚀 开始导出讲解视频..."]
+        progress_messages = ["开始导出讲解视频..."]
         max_messages = 10
 
         def progress_callback(step: str, message: str, percent: int):
@@ -2312,7 +2140,7 @@ def export_video_task(
 
             # ── Step 4: 标记完成 ──
             download_path = f"/files/{project_id}/exports/{filename}"
-            progress_messages.append("✅ 视频导出完成！")
+            progress_messages.append("视频导出完成！")
 
             task = Task.query.get(task_id)
             if task:
@@ -2322,7 +2150,7 @@ def export_video_task(
                     "total": 100,
                     "completed": 100,
                     "failed": 0,
-                    "current_step": "✓ 导出完成",
+                    "current_step": "导出完成",
                     "percent": 100,
                     "messages": progress_messages,
                     "download_url": download_path,
@@ -2363,18 +2191,26 @@ def _set_task_processing(task_id: str) -> None:
 
 
 def process_template_pdf_split_task(task_id: str, project_id: str,
-                                    pdf_relpath: str, file_service, app):
+                                    pdf_relpath: str, file_service, app,
+                                    source_pdf_id: str = None,
+                                    skip_existing_pages: bool = False):
     """SPLIT_TEMPLATE_PDF — render each page as PNG, import into asset library.
 
     Each successful page becomes a `ProjectTemplateAsset(source='pdf_split')`
     and triggers its own `analyze_template_task`. Per-page failures are kept
     in `progress.failed` but do not abort the whole task.
+
+    ``source_pdf_id`` is the retained PDF file stem (original upload task id).
+    Re-split jobs pass the original stem and ``skip_existing_pages=True`` so
+    already-imported ``(source_pdf_id, source_page_index)`` rows are left alone.
     """
     if app is None:
         raise ValueError('Flask app instance must be provided')
 
     from services.pdf_image_service import pdf_to_page_images
     from services.ai_service import AIService
+
+    pdf_provenance_id = source_pdf_id or task_id
 
     with app.app_context():
         task = Task.query.get(task_id)
@@ -2385,10 +2221,27 @@ def process_template_pdf_split_task(task_id: str, project_id: str,
             _set_task_processing(task_id)
 
             pdf_abs = file_service.get_absolute_path(pdf_relpath)
+            # Scratch dir is always keyed by this job's task_id, never by the
+            # retained PDF stem (which may belong to an earlier upload task).
             output_dir = file_service.get_template_pdf_temp_dir(project_id, task_id)
 
+            existing_pages = set()
+            if skip_existing_pages:
+                existing_pages = {
+                    page_index
+                    for (page_index,) in (
+                        db.session.query(ProjectTemplateAsset.source_page_index)
+                        .filter(
+                            ProjectTemplateAsset.project_id == project_id,
+                            ProjectTemplateAsset.source_pdf_id == pdf_provenance_id,
+                            ProjectTemplateAsset.source_page_index.isnot(None),
+                        )
+                        .all()
+                    )
+                }
+
             try:
-                renders = pdf_to_page_images(pdf_abs, str(output_dir))
+                renders = pdf_to_page_images(pdf_abs, str(output_dir), skip_pages=existing_pages)
             except ValueError as exc:
                 # E.g. > max_pages — fail the whole task
                 task = Task.query.get(task_id)
@@ -2402,6 +2255,7 @@ def process_template_pdf_split_task(task_id: str, project_id: str,
             total = len(renders)
             completed = 0
             failed = 0
+            skipped = 0
             created_asset_ids = []
 
             # Determine starting sort_order so PDF-imported assets append cleanly
@@ -2411,27 +2265,36 @@ def process_template_pdf_split_task(task_id: str, project_id: str,
                 .scalar()
             ) + 1
 
-            ai_service = AIService()
+            ai_service = AIService() if any(r.get('path') for r in renders) else None
 
-            task = Task.query.get(task_id)
-            if task:
-                task.set_progress({
+            def _write_progress():
+                task_row = Task.query.get(task_id)
+                if not task_row:
+                    return
+                progress = task_row.get_progress() or {}
+                progress.update({
                     'total': total,
-                    'completed': 0,
-                    'failed': 0,
-                    'created_asset_ids': [],
+                    'completed': completed,
+                    'failed': failed,
+                    'skipped': skipped,
+                    'created_asset_ids': list(created_asset_ids),
+                    'source_pdf_id': pdf_provenance_id,
                 })
+                task_row.set_progress(progress)
                 db.session.commit()
+
+            _write_progress()
 
             for render in renders:
                 page_index = render['index']
+                if render.get('skipped'):
+                    skipped += 1
+                    continue
+
                 src_path = render.get('path')
                 if not src_path:
                     failed += 1
-                    task = Task.query.get(task_id)
-                    if task:
-                        task.update_progress(completed=completed, failed=failed)
-                        db.session.commit()
+                    _write_progress()
                     continue
 
                 asset_id = str(uuid.uuid4())
@@ -2445,7 +2308,7 @@ def process_template_pdf_split_task(task_id: str, project_id: str,
                         image_path=image_path,
                         thumb_path=thumb_path,
                         source='pdf_split',
-                        source_pdf_id=task_id,
+                        source_pdf_id=pdf_provenance_id,
                         source_page_index=page_index,
                         analysis_status='pending',
                         sort_order=base_sort + page_index - 1,
@@ -2459,23 +2322,10 @@ def process_template_pdf_split_task(task_id: str, project_id: str,
                                    page_index, exc)
                     db.session.rollback()
                     failed += 1
-                    task = Task.query.get(task_id)
-                    if task:
-                        task.update_progress(completed=completed, failed=failed)
-                        db.session.commit()
+                    _write_progress()
                     continue
 
-                task = Task.query.get(task_id)
-                if task:
-                    progress = task.get_progress()
-                    progress.update({
-                        'total': total,
-                        'completed': completed,
-                        'failed': failed,
-                        'created_asset_ids': list(created_asset_ids),
-                    })
-                    task.set_progress(progress)
-                    db.session.commit()
+                _write_progress()
 
                 # Fire per-asset analyze task. Failure here is non-fatal.
                 try:
@@ -2524,16 +2374,31 @@ def process_template_pdf_split_task(task_id: str, project_id: str,
 
             task = Task.query.get(task_id)
             if task:
-                task.status = 'COMPLETED' if failed < total else 'FAILED'
+                attempted = total - skipped
+                # All-existing re-split is success; otherwise fail only when every
+                # attempted page failed (same rule as first-time upload).
+                if attempted == 0:
+                    task.status = 'COMPLETED'
+                else:
+                    task.status = 'COMPLETED' if failed < attempted else 'FAILED'
                 task.completed_at = datetime.utcnow()
                 task.set_progress({
                     'total': total,
                     'completed': completed,
                     'failed': failed,
+                    'skipped': skipped,
                     'created_asset_ids': created_asset_ids,
+                    'source_pdf_id': pdf_provenance_id,
                 })
-                if failed >= total:
+                if attempted > 0 and failed >= attempted:
                     task.error_message = 'All PDF pages failed to render'
+                if skip_existing_pages and task.status == 'COMPLETED':
+                    # Renew before making the job terminal so a concurrent sweep
+                    # always sees either an active task or the updated mtime.
+                    try:
+                        file_service.touch_template_pdf(project_id, pdf_provenance_id)
+                    except OSError as exc:
+                        logger.warning('Could not renew template PDF %s: %s', pdf_provenance_id, exc)
                 db.session.commit()
 
         except Exception as exc:
@@ -2564,7 +2429,7 @@ def analyze_template_task(task_id: str, project_id: str, asset_id: str,
         task = Task.query.get(task_id)
         if not task:
             return
-        with text_resource_limiter.slot(label=f'analyze_template:{asset_id}'):
+        with task_scope(task_id), text_resource_limiter.slot(label=f'analyze_template:{asset_id}'):
             try:
                 _set_task_processing(task_id)
                 task.set_progress({'asset_id': asset_id, 'stage': 'calling_ai'})
@@ -2640,7 +2505,7 @@ def auto_match_templates_task(task_id: str, project_id: str,
         task = Task.query.get(task_id)
         if not task:
             return
-        with text_resource_limiter.slot(label=f'auto_match:{project_id}'):
+        with task_scope(task_id), text_resource_limiter.slot(label=f'auto_match:{project_id}'):
             try:
                 _set_task_processing(task_id)
                 language = (app.config.get('OUTPUT_LANGUAGE') or 'zh').lower()

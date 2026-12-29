@@ -7,6 +7,8 @@ Auth:     Bearer <oauth_access_token>
 This provider converts prompts into the Responses API format (not Chat
 Completions) and supports both streaming and non-streaming generation.
 """
+
+from export_runtime.control import export_call
 import json
 import logging
 from typing import Generator
@@ -52,6 +54,9 @@ def _log_codex_retry(retry_state):
 class CodexTextProvider(TextProvider):
     """Text generation via the ChatGPT Codex Responses API (OAuth)."""
 
+    request_timeout_seconds = _DEFAULT_TIMEOUT
+    max_attempts = 5
+
     def __init__(self, api_key: str, model: str = "gpt-4.1-mini"):
         """
         Args:
@@ -81,6 +86,7 @@ class CodexTextProvider(TextProvider):
             "stream": True,
         }
 
+    @export_call('caption')
     @retry(
         stop=stop_after_attempt(5),
         wait=wait_exponential(multiplier=2, min=4, max=60),
