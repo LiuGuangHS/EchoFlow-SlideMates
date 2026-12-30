@@ -1,7 +1,7 @@
 {
-  "name": "echoflowai-ppt",
+  "name": "echoflow-slidemates",
   "version": "0.9.0",
-  "description": "EchoFlow AI PPT - AI-powered presentation generation application",
+  "description": "EchoFlow SlideMates - AI-powered presentation generation application",
   "private": true,
   "scripts": {
     "setup:test": "uv sync --extra test && cd frontend && npm install",

@@ -149,7 +149,7 @@ jobs:
         if: always() && matrix.platform == 'win'
         uses: actions/upload-artifact@v4
         with:
-          name: banana-slides-desktop-win-smoke
+          name: echoflow-slidemates-win-smoke
           if-no-files-found: ignore
           path: ${{ runner.temp }}/banana-desktop-smoke/**
 
@@ -164,14 +164,14 @@ jobs:
           fi
           desktop/scripts/smoke-macos-dmg.sh "$dmg" "$RUNNER_TEMP/banana-desktop-smoke-mac"
           node desktop/scripts/test-markdown-image-macos.js \
-            "$RUNNER_TEMP/banana-desktop-smoke-mac/Applications/Banana Slides.app" \
+            "$RUNNER_TEMP/banana-desktop-smoke-mac/Applications/EchoFlow SlideMates.app" \
             "$RUNNER_TEMP/banana-desktop-markdown-image-mac"
 
       - name: Upload macOS smoke artifacts
         if: always() && matrix.platform == 'mac'
         uses: actions/upload-artifact@v4
         with:
-          name: banana-slides-desktop-mac-smoke
+          name: echoflow-slidemates-mac-smoke
           if-no-files-found: ignore
           path: |
             ${{ runner.temp }}/banana-desktop-smoke-mac/**
@@ -198,14 +198,14 @@ jobs:
         if: always() && matrix.platform == 'linux'
         uses: actions/upload-artifact@v4
         with:
-          name: banana-slides-desktop-linux-smoke
+          name: echoflow-slidemates-linux-smoke
           if-no-files-found: ignore
           path: ${{ runner.temp }}/banana-desktop-smoke-linux/**
 
       - name: Upload workflow artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: banana-slides-desktop-${{ matrix.platform }}
+          name: echoflow-slidemates-${{ matrix.platform }}
           if-no-files-found: error
           path: |
             desktop/dist/*.dmg

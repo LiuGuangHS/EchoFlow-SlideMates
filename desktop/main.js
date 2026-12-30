@@ -23,6 +23,8 @@ const {
   writeStorageConfig,
 } = require('./storage-config');
 
+const PRODUCT_NAME = 'EchoFlow SlideMates';
+
 let mainWindow = null;
 let splashWindow = null;
 let tray = null;
@@ -252,7 +254,7 @@ function createTray() {
     icon = icon.resize({ width: 16, height: 16 });
   }
   tray = new Tray(icon);
-  tray.setToolTip('Banana Slides');
+  tray.setToolTip(PRODUCT_NAME);
 
   const contextMenu = Menu.buildFromTemplate([
     { label: '显示主窗口', click: () => { mainWindow?.show(); mainWindow?.focus(); } },
@@ -293,7 +295,7 @@ async function showDownloadedUpdateDialog(checkResult) {
     type: 'info',
     title: '更新已就绪',
     message: `新版本 v${checkResult.update.version} 已下载完成`,
-    detail: '重启 Banana Slides 即可完成更新。',
+    detail: `重启 ${PRODUCT_NAME} 即可完成更新。`,
     buttons: ['重启并更新', '稍后重启'],
     defaultId: 0,
     cancelId: 1,
@@ -357,9 +359,9 @@ function createAppMenu() {
   const isMac = process.platform === 'darwin';
   const template = [
     ...(isMac ? [{
-      label: app.name,
+      label: PRODUCT_NAME,
       submenu: [
-        { label: '关于 Banana Slides', role: 'about' },
+        { label: `关于 ${PRODUCT_NAME}`, role: 'about' },
         { type: 'separator' },
         { label: '隐藏', role: 'hide' },
         { label: '隐藏其他', role: 'hideOthers' },
@@ -430,8 +432,8 @@ function createAppMenu() {
           click: () => {
             dialog.showMessageBox(mainWindow, {
               type: 'info',
-              title: '关于 Banana Slides',
-              message: `Banana Slides v${app.getVersion()}`,
+              title: `关于 ${PRODUCT_NAME}`,
+              message: `${PRODUCT_NAME} v${app.getVersion()}`,
               detail: 'AI-Native Presentation Generator',
             });
           },
@@ -594,7 +596,7 @@ async function selectRecoveryDataRoot(startupError) {
       const choice = await dialog.showMessageBox(parentWindow, {
         type: 'error',
         title: '无法访问数据存储位置',
-        message: 'Banana Slides 无法访问已配置的数据存储位置。',
+        message: `${PRODUCT_NAME} 无法访问已配置的数据存储位置。`,
         detail: error.message,
         buttons: ['选择其他位置', '退出'],
         defaultId: 0,
@@ -619,7 +621,7 @@ async function selectRecoveryDataRoot(startupError) {
         const confirmation = await dialog.showMessageBox(parentWindow, {
           type: 'warning',
           title: '确认使用新的数据位置',
-          message: '所选目录中没有 Banana Slides 数据库。',
+          message: `所选目录中没有 ${PRODUCT_NAME} 数据库。`,
           detail: '继续后将把此位置作为新的空数据目录使用。应用不会移动或删除原目录中的任何数据。',
           buttons: ['使用此位置', '重新选择'],
           defaultId: 1,
@@ -697,7 +699,7 @@ async function bootstrap() {
 configureSmokeUserDataPath();
 app.whenReady().then(bootstrap);
 if (process.platform === 'win32') {
-  app.setAppUserModelId('com.banana.slides');
+  app.setAppUserModelId('com.echoflow.slidemates.desktop');
 }
 
 app.on('activate', () => {

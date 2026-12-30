@@ -1,12 +1,12 @@
-# Banana Slides Setup
+# EchoFlow SlideMates Setup
 
-Full documentation: https://docs.bananaslides.online/
+See the [EchoFlow SlideMates quickstart](https://github.com/LiuGuangHS/EchoFlowAI-PPT/blob/main/docs/quickstart.mdx).
 
 ## Install and Start Backend
 
 ```bash
 git clone https://github.com/LiuGuangHS/EchoFlowAI-PPT
-cd banana-slides
+cd EchoFlowAI-PPT
 cp .env.example .env
 # Edit .env — at minimum set an AI provider key (see below)
 cd backend

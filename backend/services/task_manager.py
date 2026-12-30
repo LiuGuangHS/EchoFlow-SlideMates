@@ -285,6 +285,45 @@ class TaskManager:
         self.lock = threading.Lock()
         self.max_workers = max_workers
     
+    def submit_image_task(self, task: Task, pages: List[Page], func: Callable, *args, if_idle=False) -> bool:
+        """Reserve selected pages in one transaction before a worker can see the task."""
+        previous = {page.id: page.status for page in pages}
+        batch = task.task_type == 'GENERATE_IMAGES'
+        project = pages[0].project
+        previous_project_status = project.status
+        if if_idle:
+            available = Page.query.filter(
+                Page.project_id == task.project_id,
+                Page.id.in_(list(previous)),
+                Page.status.notin_(['QUEUED', 'GENERATING', 'GENERATING_DESCRIPTION']),
+            )
+            if not batch:
+                available = available.filter(Page.status.in_(['COMPLETED', 'FAILED']))
+            if available.update({Page.status: 'QUEUED'}, synchronize_session=False) != len(pages):
+                db.session.rollback()
+                return False
+        elif batch:
+            for page in pages:
+                page.status = 'QUEUED'
+        if batch:
+            project.status = 'GENERATING_IMAGES'
+        db.session.add(task)
+        db.session.commit()
+        try:
+            self.submit_task(task.id, func, *args)
+        except Exception:
+            task.status = 'FAILED'
+            task.completed_at = datetime.utcnow()
+            task.error_message = 'Image task submission failed'
+            for page in pages:
+                if page.status == 'QUEUED':
+                    page.status = previous[page.id]
+            if batch and project.status == 'GENERATING_IMAGES':
+                project.status = previous_project_status
+            db.session.commit()
+            raise
+        return True
+
     def submit_task(self, task_id: str, func: Callable, *args, **kwargs):
         """Submit a background task"""
         with self.lock:
@@ -791,7 +830,6 @@ def generate_images_task(task_id: str, project_id: str, ai_service, file_service
             
             # Get pages for this project (filtered by page_ids if provided)
             pages = get_filtered_pages(project_id, page_ids)
-            all_pages_data = ai_service.flatten_outline(outline)
             image_prompt_field_names = (
                 image_prompt_field_names
                 if image_prompt_field_names is not None
@@ -799,10 +837,6 @@ def generate_images_task(task_id: str, project_id: str, ai_service, file_service
             )
             quality_control_enabled = get_image_quality_control_enabled()
 
-            # Build mapping from order_index to page_data so filtered pages
-            # get matched to the correct outline entry (not just first N)
-            pages_data_by_index = {i: pd for i, pd in enumerate(all_pages_data)}
-            
             # 注意：不在任务开始时获取模板路径，而是在每个子线程中动态获取
             # 这样可以确保即使用户在上传新模板后立即生成，也能使用最新模板
             
@@ -819,7 +853,7 @@ def generate_images_task(task_id: str, project_id: str, ai_service, file_service
             failed = 0
             resolution_mismatched = 0  # Count of resolution mismatches
             
-            def generate_single_image(page_id, page_data, page_index):
+            def generate_single_image(page_id, page_index):
                 """
                 Generate image for a single page
                 注意：只传递 page_id（字符串），不传递 ORM 对象，避免跨线程会话问题
@@ -883,9 +917,14 @@ def generate_images_task(task_id: str, project_id: str, ai_service, file_service
                                 page_obj, project_for_template, file_service)
                             has_template_image = bool(page_ref_image_path)
 
-                            # Generate image prompt
+                            # The selected outline can omit earlier pages. Read this page's
+                            # own content instead of indexing the subset by absolute position.
+                            page_data = page_obj.get_outline_content() or {}
+                            if page_obj.part:
+                                page_data['part'] = page_obj.part
+                            absolute_index = _get_absolute_page_index(page_obj, page_index)
                             prompt = ai_service.generate_image_prompt(
-                                outline, page_data, desc_text, page_index,
+                                outline, page_data, desc_text, absolute_index,
                                 has_material_images=has_material_images,
                                 extra_requirements=extra_requirements,
                                 language=language,
@@ -905,7 +944,7 @@ def generate_images_task(task_id: str, project_id: str, ai_service, file_service
                                 prompt,
                                 desc_text,
                                 page_data=page_data,
-                                page_index=_get_absolute_page_index(page_obj, page_index),
+                                page_index=absolute_index,
                                 quality_control_enabled=quality_control_enabled,
                             )
                         logger.info(f"✅ Image generated successfully for page {page_index}")
@@ -920,50 +959,42 @@ def generate_images_task(task_id: str, project_id: str, ai_service, file_service
                         
                         # 优化：直接在子线程中计算版本号并保存到最终位置
                         # 每个页面独立，使用数据库事务保证版本号原子性，避免临时文件
-                        image_path, next_version = save_image_with_version(
+                        save_image_with_version(
                             image, project_id, page_id, file_service, page_obj=page_obj
                         )
                         
-                        return (page_id, image_path, None, not is_match)
+                        return page_id, True, not is_match
                         
-                    except Exception as e:
-                        import traceback
-                        error_detail = traceback.format_exc()
-                        logger.error(f"Failed to generate image for page {page_id}: {error_detail}")
-                        return (page_id, None, str(e), None)
+                    except Exception:
+                        logger.exception("Failed to generate image for page %s", page_id)
+                        return page_id, False, False
             
             # Use ThreadPoolExecutor for parallel generation
             # 关键：提前提取 page.id，不要传递 ORM 对象到子线程
             with ThreadPoolExecutor(max_workers=max_workers) as executor:
                 futures = [
-                    executor.submit(
-                        generate_single_image, page.id,
-                        pages_data_by_index.get(page.order_index, {}), i
-                    )
+                    executor.submit(generate_single_image, page.id, i)
                     for i, page in enumerate(pages, 1)
                 ]
                 
                 # Process results as they complete
                 for future in as_completed(futures):
-                    page_id, image_path, error, is_mismatched = future.result()
+                    page_id, generated, is_mismatched = future.result()
                     
                     if is_mismatched:
                         resolution_mismatched += 1
                     
                     db.session.expire_all()
                     
-                    # Update page in database (主要是为了更新失败状态)
-                    page = Page.query.get(page_id)
-                    if page:
-                        if error:
+                    # The worker commits successful images. Count failures even when
+                    # the provider gave no message or the page was removed mid-task.
+                    if generated:
+                        completed += 1
+                    else:
+                        failed += 1
+                        page = Page.query.get(page_id)
+                        if page:
                             page.status = 'FAILED'
-                            failed += 1
-                            db.session.commit()
-                        else:
-                            # 图片已在子线程中保存并创建版本记录，这里只需要更新计数
-                            completed += 1
-                            # 刷新页面对象以获取最新状态
-                            db.session.refresh(page)
                     
                     # Update task progress
                     task = Task.query.get(task_id)
@@ -971,6 +1002,8 @@ def generate_images_task(task_id: str, project_id: str, ai_service, file_service
                         progress = task.get_progress()
                         progress['completed'] = completed
                         progress['failed'] = failed
+                        if not generated:
+                            progress.setdefault('failed_page_ids', []).append(page_id)
                         # 第一次检测到不匹配时设置警告
                         if resolution_mismatched > 0 and 'warning_message' not in progress:
                             progress['warning_message'] = "图片返回分辨率与设置不符，建议使用gemini格式以避免此问题"

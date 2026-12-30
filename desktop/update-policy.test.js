@@ -97,17 +97,34 @@ test('selects a newer pre-release for an app already on the pre-release channel'
       tag_name: 'v0.9.0-rc.4',
       draft: false,
       prerelease: true,
-      assets: [{ name: 'BananaSlides-0.9.0-rc.4-mac-arm64.dmg' }],
+      assets: [{ name: 'EchoFlow-SlideMates-0.9.0-rc.4-mac-arm64.dmg' }],
     },
     {
       tag_name: 'v0.9.0-rc.3',
       draft: false,
       prerelease: true,
-      assets: [{ name: 'BananaSlides-0.9.0-rc.3-mac-arm64.dmg' }],
+      assets: [{ name: 'EchoFlow-SlideMates-0.9.0-rc.3-mac-arm64.dmg' }],
     },
   ], '0.9.0-rc.3', 'darwin', 'arm64');
 
   assert.equal(release?.tag_name, 'v0.9.0-rc.4');
+});
+
+test('ignores the legacy UI installer that shares the upstream installation directory', () => {
+  const release = updatePolicy.selectLatestDesktopRelease([
+    {
+      tag_name: 'v0.9.0-ui',
+      prerelease: true,
+      assets: [{ name: 'BananaSlides-0.9.0-ui-win-x64-Setup.exe' }],
+    },
+    {
+      tag_name: 'v0.9.0-rc.9',
+      prerelease: true,
+      assets: [{ name: 'EchoFlow-SlideMates-0.9.0-rc.9-win-x64-Setup.exe' }],
+    },
+  ], '0.9.0-rc.8', 'win32', 'x64');
+
+  assert.equal(release?.tag_name, 'v0.9.0-rc.9');
 });
 
 test('stable builds do not opt into pre-release updates', () => {
@@ -116,13 +133,13 @@ test('stable builds do not opt into pre-release updates', () => {
       tag_name: 'v1.0.0-rc.1',
       draft: false,
       prerelease: true,
-      assets: [{ name: 'BananaSlides-1.0.0-rc.1-win-x64-Setup.exe' }],
+      assets: [{ name: 'EchoFlow-SlideMates-1.0.0-rc.1-win-x64-Setup.exe' }],
     },
     {
       tag_name: 'v0.9.0',
       draft: false,
       prerelease: false,
-      assets: [{ name: 'BananaSlides-0.9.0-win-x64-Setup.exe' }],
+      assets: [{ name: 'EchoFlow-SlideMates-0.9.0-win-x64-Setup.exe' }],
     },
   ], '0.9.0', 'win32', 'x64');
 
@@ -135,13 +152,13 @@ test('ignores releases without an installer for the current platform', () => {
       tag_name: 'v0.9.1',
       draft: false,
       prerelease: false,
-      assets: [{ name: 'BananaSlides-0.9.1-win-x64-Setup.exe' }],
+      assets: [{ name: 'EchoFlow-SlideMates-0.9.1-win-x64-Setup.exe' }],
     },
     {
       tag_name: 'v0.9.0',
       draft: false,
       prerelease: false,
-      assets: [{ name: 'BananaSlides-0.9.0-mac-arm64.dmg' }],
+      assets: [{ name: 'EchoFlow-SlideMates-0.9.0-mac-arm64.dmg' }],
     },
   ], '0.8.0', 'darwin', 'arm64');
 
@@ -150,9 +167,9 @@ test('ignores releases without an installer for the current platform', () => {
 
 test('accepts electron-builder Linux x64 artifact names', () => {
   assert.equal(updatePolicy.releaseHasDesktopAsset({
-    assets: [{ name: 'BananaSlides-0.9.1-linux-x64.AppImage' }],
+    assets: [{ name: 'EchoFlow-SlideMates-0.9.1-linux-x64.AppImage' }],
   }, 'linux', 'x64'), true);
   assert.equal(updatePolicy.releaseHasDesktopAsset({
-    assets: [{ name: 'BananaSlides-0.9.1-linux-x64.deb' }],
+    assets: [{ name: 'EchoFlow-SlideMates-0.9.1-linux-x64.deb' }],
   }, 'linux', 'x64'), true);
 });

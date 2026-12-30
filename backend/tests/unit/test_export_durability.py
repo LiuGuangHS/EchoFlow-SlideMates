@@ -104,6 +104,24 @@ def test_foreign_resume_and_incomplete_selection_are_rejected(client, export_pro
     assert create(client, project, page_ids=[pages[0].id, str(uuid.uuid4())]).status_code == 400
 
 
+def test_strict_editable_export_checks_current_order_and_readiness(client, export_project):
+    project, pages, dispatched = export_project
+    project.export_allow_partial = True
+    pages[0].status = 'COMPLETED'
+    pages[1].status = 'GENERATING'
+    db.session.commit()
+    ids = [page.id for page in pages]
+    assert create(client, project, require_complete=True, page_ids=ids).status_code == 409
+    pages[1].status = 'COMPLETED'
+    db.session.commit()
+    assert create(client, project, require_complete=True, page_ids=ids[::-1]).status_code == 409
+    assert not dispatched
+    response = create(client, project, require_complete=True, page_ids=ids)
+    run = db.session.get(ExportRun, response.json['data']['task_id'])
+    assert json.loads(run.request_json)['options']['allow_partial'] is False
+    assert project.export_allow_partial is True
+
+
 def test_reconcile_keeps_live_owner_and_marks_interrupted_task_resumable(client, app, export_project):
     project, _, _ = export_project
     task_id = create(client, project).json['data']['task_id']

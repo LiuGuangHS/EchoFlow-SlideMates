@@ -1,6 +1,27 @@
 """Desktop-only startup compatibility helpers."""
+import json
 import logging
+from pathlib import Path
+from uuid import uuid4
+
 from sqlalchemy import inspect as sqlalchemy_inspect, text
+
+
+def publish_desktop_endpoint(app, database_path, port):
+    """Publish the OS-assigned port beside the DB for clients of this data root."""
+    endpoint = Path(database_path).with_name('ppt-backend.json')
+    instance_id = uuid4().hex
+    temp = endpoint.with_suffix(f'.{instance_id}.tmp')
+    try:
+        temp.write_text(json.dumps({'port': port, 'instance_id': instance_id}), encoding='utf-8')
+        temp.replace(endpoint)
+        app.config['DESKTOP_INSTANCE_ID'] = instance_id
+    except OSError as exc:
+        logging.warning("Could not publish desktop backend port: %s", exc)
+        try:
+            temp.unlink(missing_ok=True)
+        except OSError:
+            pass
 
 
 def repair_desktop_settings_schema(db):

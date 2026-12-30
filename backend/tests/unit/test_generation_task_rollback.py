@@ -64,3 +64,37 @@ def test_generation_failure_can_persist_status_after_failed_flush(worker, sample
     if single_page:
         assert db.session.get(Page, page_id).status == 'FAILED'
     assert not ai_service.method_calls
+
+
+def test_image_submission_reserves_whole_selection_and_releases_on_failure(client, monkeypatch):
+    from models import Project
+
+    project = Project(creation_type='blank', template_style='简洁')
+    first = Page(project=project, order_index=0, status='COMPLETED', generated_image_path='old.png')
+    second = Page(project=project, order_index=1, status='QUEUED')
+    db.session.add_all([project, first, second])
+    db.session.commit()
+    submit = Mock(side_effect=RuntimeError('test pool unavailable'))
+    monkeypatch.setattr(task_manager.task_manager, 'submit_task', submit)
+    monkeypatch.setattr('controllers.project_controller.get_ai_service', Mock())
+    monkeypatch.setattr('controllers.page_controller.get_ai_service', Mock())
+    url = f'/api/projects/{project.id}'
+    batch = {'page_ids': [first.id, second.id], 'if_idle': True}
+    assert client.post(f'{url}/generate/images', json=batch).status_code == 409
+    assert first.status == 'COMPLETED'
+    assert Task.query.count() == 0
+    submit.assert_not_called()
+
+    second.status = 'DESCRIPTION_GENERATED'
+    db.session.commit()
+    assert client.post(f'{url}/generate/images', json=batch).status_code == 500
+    assert project.status == 'DRAFT'
+    assert [first.status, second.status] == ['COMPLETED', 'DESCRIPTION_GENERATED']
+    assert Task.query.one().status == 'FAILED'
+
+    submit.side_effect = None
+    edit = {'edit_instruction': '改成蓝色', 'if_idle': True}
+    assert client.post(f'{url}/pages/{first.id}/edit/image', json=edit).status_code == 202
+    assert client.post(f'{url}/generate/images', json=batch).status_code == 409
+    assert second.status == 'DESCRIPTION_GENERATED'
+    assert submit.call_count == 2

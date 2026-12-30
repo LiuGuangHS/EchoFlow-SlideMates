@@ -1,11 +1,11 @@
 ---
 title: "CLI Tool"
-description: "Use banana-cli to operate Banana Slides from the command line"
+description: "Use banana-cli to operate EchoFlow SlideMates from the command line"
 ---
 
 ## Overview
 
-`banana-cli` is the command-line tool for Banana Slides, implementing all features through the backend REST API. Ideal for:
+`banana-cli` is the command-line tool for EchoFlow SlideMates, implementing all features through the backend REST API. Ideal for:
 
 - **Batch generation**: Create PPTs in bulk from JSONL/CSV files
 - **Automation pipelines**: Integrate into CI/CD or scripts
@@ -48,9 +48,11 @@ banana-cli [global-options] <command-group> <subcommand> [options]
 | `--access-code` | Access code (injected as `X-Access-Code` header) | None |
 | `--poll-interval` | Task polling interval (seconds) | `3` |
 | `--request-timeout` | Request timeout (seconds) | `60` |
-| `--config` | Config file path (TOML) | `~/.config/banana-slides/cli.toml` |
+| `--config` | Config file path (TOML) | `~/.config/echoflow-slidemates/cli.toml` |
 | `--json` | Output in JSON format | Off |
 | `--verbose` | Verbose output | Off |
+
+On Windows, the CLI and MCP server share `%APPDATA%\echoflow-slidemates\cli.toml` by default. The CLI saves the working project in `context.json` in the same directory. Use `--config` to load an existing configuration file.
 
 ### Configuration Priority
 
@@ -90,7 +92,7 @@ banana-cli projects use           # show current working project
 banana-cli projects unuse         # clear
 ```
 
-The working project is stored in `~/.config/banana-slides/context.json` and persists across sessions.
+The working project is stored in `~/.config/echoflow-slidemates/context.json` and persists across sessions.
 
 ---
 

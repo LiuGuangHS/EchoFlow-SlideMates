@@ -38,8 +38,8 @@ export const SettingsPageFrame: React.FC<{
       <aside className="hidden md:flex flex-col w-56 shrink-0 bg-white/72 dark:bg-background-secondary/90 border-r border-white/70 dark:border-border-primary backdrop-blur-2xl">
         <div className="flex items-center gap-3 px-5 h-16 border-b border-gray-100 dark:border-border-primary shrink-0">
           <img src={logoUrl} alt="logo" className="h-9 w-9 rounded-2xl object-contain" />
-          <span className="text-base font-black bg-gradient-to-r from-indigo-600 to-violet-600 bg-clip-text text-transparent tracking-tight">
-            EchoFlow AI PPT
+          <span className="text-base font-black leading-tight bg-gradient-to-r from-indigo-600 to-violet-600 bg-clip-text text-transparent tracking-tight">
+            EchoFlow SlideMates
           </span>
         </div>
 

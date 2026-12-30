@@ -142,6 +142,24 @@ def delete_export(project_id, filename):
         return error_response('SERVER_ERROR', str(e), 500)
 
 
+def _export_image_paths(file_service, pages, selected_page_ids):
+    paths = [
+        file_service.get_absolute_path(page.generated_image_path)
+        for page in pages if page.generated_image_path
+    ]
+    if request.args.get('require_complete') == '1':
+        # The interactive editor also supports partial exports. Automated callers
+        # can require a complete, ordered snapshot, including the original files.
+        if selected_page_ids and selected_page_ids != [page.id for page in pages]:
+            return [], 'Selected pages changed. Refresh the project before exporting.'
+        if (len(paths) != len(pages) or any(page.status != 'COMPLETED' for page in pages)
+                or not all(Path(path).is_file() for path in paths)):
+            return [], 'Selected pages are incomplete or their original images are missing.'
+    if not paths:
+        return [], 'No generated images found for project'
+    return paths, None
+
+
 @export_bp.route('/<project_id>/export/pptx', methods=['GET'])
 def export_pptx(project_id):
     """
@@ -180,14 +198,9 @@ def export_pptx(project_id):
         # Get image paths
         file_service = FileService(current_app.config['UPLOAD_FOLDER'])
         
-        image_paths = []
-        for page in pages:
-            if page.generated_image_path:
-                abs_path = file_service.get_absolute_path(page.generated_image_path)
-                image_paths.append(abs_path)
-        
-        if not image_paths:
-            return bad_request("No generated images found for project")
+        image_paths, error = _export_image_paths(file_service, pages, selected_page_ids)
+        if error:
+            return bad_request(error)
         
         # Determine export directory and filename
         exports_dir = file_service._get_exports_dir(project_id)
@@ -263,14 +276,9 @@ def export_pdf(project_id):
         # Get image paths
         file_service = FileService(current_app.config['UPLOAD_FOLDER'])
         
-        image_paths = []
-        for page in pages:
-            if page.generated_image_path:
-                abs_path = file_service.get_absolute_path(page.generated_image_path)
-                image_paths.append(abs_path)
-        
-        if not image_paths:
-            return bad_request("No generated images found for project")
+        image_paths, error = _export_image_paths(file_service, pages, selected_page_ids)
+        if error:
+            return bad_request(error)
         
         # Determine export directory and filename
         exports_dir = file_service._get_exports_dir(project_id)

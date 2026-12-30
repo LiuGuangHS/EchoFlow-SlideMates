@@ -124,6 +124,19 @@ class TestProjectCreate:
 class TestPageBatchCreate:
     """页面批量创建测试"""
 
+    def test_initialize_blank_draft_only_once(self, client):
+        project_id = assert_success_response(client.post('/api/projects', json={
+            'creation_type': 'blank', 'project_title': '  经营复盘  ',
+        }), 201)['data']['project_id']
+        url = f'/api/projects/{project_id}'
+        payload = {'if_empty': True, 'pages': [{'order_index': 0, 'outline_content': {'title': '概览'}}]}
+        first = assert_success_response(client.post(f'{url}/pages/batch', json=payload), 201)['data']
+        retry = assert_error_response(client.post(f'{url}/pages/batch', json=payload), 409)
+        assert retry['error']['code'] == 'PROJECT_NOT_EMPTY'
+        project = assert_success_response(client.get(url))['data']
+        assert project['project_title'] == '经营复盘'
+        assert [page['page_id'] for page in project['pages']] == [first[0]['page_id']]
+
     def test_batch_create_pages_preserves_request_order_and_shifts_existing_pages(self, client):
         response = client.post('/api/projects', json={
             'creation_type': 'idea',

@@ -1,18 +1,18 @@
 <!-- i18n:hero -->
-# EchoFlow AI PPT
+# EchoFlow SlideMates
 
 [简体中文](README.md) · [English](README_EN.md) · [Português](README_PT-BR.md) · [日本語](README_JA.md) · [한국어](README_KO.md)
 
 アイデア、アウトライン、文書からスライドを作成できます。定期報告や空白のプロジェクトから始め、複数の素材を処理し、編集可能な PPTX を出力できます。
 
-[デスクトップ版](https://github.com/LiuGuangHS/EchoFlowAI-PPT/releases) · [ソースから起動](docs/quickstart.mdx) · [モデル設定](docs/configuration.mdx) · [EchoFlowAPI](https://api.echoflow.cn/)
+[デスクトップ版](https://github.com/LiuGuangHS/EchoFlowAI-PPT/releases/tag/v0.9.0-rc.9) · [ソースから起動](docs/quickstart.mdx) · [モデル設定](docs/configuration.mdx) · [EchoFlowAPI](https://api.echoflow.cn/)
 
 ```bash
 git clone https://github.com/LiuGuangHS/EchoFlowAI-PPT.git
 cd EchoFlowAI-PPT
 ```
 
-EchoFlow AI PPT is a modified version derived from the open-source project [Banana Slides](https://github.com/Anionex/banana-slides).
+EchoFlow SlideMates is a modified version derived from the open-source project [Banana Slides](https://github.com/Anionex/banana-slides).
 
 Original project copyright belongs to the original authors. This project is licensed under the GNU AGPL-3.0 license and preserves all original license and copyright notices.
 
@@ -44,7 +44,7 @@ Original project copyright belongs to the original authors. This project is lice
   &nbsp;
   <a href="https://docs.bananaslides.online/#gh-light-mode-only"><img src="./assets/buttons/docs-ja.svg" alt="ドキュメント" width="135" height="38"></a><a href="https://docs.bananaslides.online/#gh-dark-mode-only"><img src="./assets/buttons/docs-ja-dark.svg" alt="ドキュメント" width="135" height="38"></a>
   &nbsp;
-  <a href="https://github.com/Anionex/banana-slides/releases/tag/v0.9.0-rc.8#gh-light-mode-only"><img src="./assets/buttons/desktop-ja.svg" alt="デスクトップ RC8" width="169" height="38"></a><a href="https://github.com/Anionex/banana-slides/releases/tag/v0.9.0-rc.8#gh-dark-mode-only"><img src="./assets/buttons/desktop-ja-dark.svg" alt="デスクトップ RC8" width="169" height="38"></a>
+  <a href="https://github.com/LiuGuangHS/EchoFlowAI-PPT/releases/tag/v0.9.0-rc.9#gh-light-mode-only"><img src="./assets/buttons/desktop-ja.svg" alt="デスクトップ RC9" width="169" height="38"></a><a href="https://github.com/LiuGuangHS/EchoFlowAI-PPT/releases/tag/v0.9.0-rc.9#gh-dark-mode-only"><img src="./assets/buttons/desktop-ja-dark.svg" alt="デスクトップ RC9" width="169" height="38"></a>
   &nbsp;
   <a href="https://github.com/Anionex/banana-slides#user-content--%E4%BD%BF%E7%94%A8%E6%96%B9%E6%B3%95#gh-light-mode-only"><img src="./assets/buttons/deploy-ja.svg" alt="デプロイ" width="113" height="38"></a><a href="https://github.com/Anionex/banana-slides#user-content--%E4%BD%BF%E7%94%A8%E6%96%B9%E6%B3%95#gh-dark-mode-only"><img src="./assets/buttons/deploy-ja-dark.svg" alt="デプロイ" width="113" height="38"></a>
 </p>
@@ -74,7 +74,7 @@ Original project copyright belongs to the original authors. This project is lice
 </p>
 
 <p>
-  <a href="https://github.com/Anionex/banana-slides/releases/tag/v0.9.0-rc.8#gh-light-mode-only"><img src="./assets/readme/version-light.svg" alt="v0.9.0-rc.8" width="106" height="22"></a><a href="https://github.com/Anionex/banana-slides/releases/tag/v0.9.0-rc.8#gh-dark-mode-only"><img src="./assets/readme/version-dark.svg" alt="v0.9.0-rc.8" width="106" height="22"></a>
+  <a href="https://github.com/LiuGuangHS/EchoFlowAI-PPT/releases/tag/v0.9.0-rc.9#gh-light-mode-only"><img src="./assets/readme/version-light.svg" alt="v0.9.0-rc.9" width="106" height="22"></a><a href="https://github.com/LiuGuangHS/EchoFlowAI-PPT/releases/tag/v0.9.0-rc.9#gh-dark-mode-only"><img src="./assets/readme/version-dark.svg" alt="v0.9.0-rc.9" width="106" height="22"></a>
   &nbsp;
   <a href="https://github.com/Anionex/banana-slides/blob/main/LICENSE#gh-light-mode-only"><img src="./assets/readme/icon-license-light.svg" alt="" width="20" height="27"><img src="./assets/readme/license-light.svg" alt="AGPL-3.0" width="78" height="22"></a><a href="https://github.com/Anionex/banana-slides/blob/main/LICENSE#gh-dark-mode-only"><img src="./assets/readme/icon-license-dark.svg" alt="" width="20" height="27"><img src="./assets/readme/license-dark.svg" alt="AGPL-3.0" width="78" height="22"></a>
   &nbsp;
@@ -138,6 +138,7 @@ Original project copyright belongs to the original authors. This project is lice
 <details open>
 <summary>クリックして折りたたむ</summary>
 
+- **[2026-12-30]** [EchoFlow SlideMates v0.9.0-rc.9](https://github.com/LiuGuangHS/EchoFlowAI-PPT/releases/tag/v0.9.0-rc.9) Banana Slides と併用でき、プロジェクトと設定はアプリごとに保存されます。[MCP](docs/zh/mcp.mdx) を使うと、チャットで資料を作成し、スライドを個別にプレビュー・編集して、PPTX または PDF に書き出せます。
 - **[2026-11-16]** [0.9.0 RC8 をリリースしました](https://github.com/Anionex/banana-slides/releases/tag/v0.9.0-rc.8)。編集可能な PPTX の書き出しに、文字だけを編集できるモードを追加しました。中断した書き出しは途中から再開できます。ホーム画面のフォームで週報やプロジェクト報告を作成でき、素材ツールボックスでは複数の挿絵を同時に生成できます。書き出しに失敗しても進捗が 88% のままになる問題、ポップアップブロックでダウンロードできない問題、アップロードしたばかりのテンプレートを選んでも適用されない問題を修正しました。
 - **[2026-09-05]**：0.9.0 リリース候補版 7 をリリース。Codex（OpenAI OAuth）が接続されているにもかかわらず、画像生成で 400 エラーが返される問題を修正：内部で呼び出されるメインモデルを `gpt-5.4` から `gpt-5.6-terra` に更新しました。画像モデルは `gpt-image-2` のまま維持されるため、画像モデルをテキストモデルに変更する必要はありません。このバージョンには、RC6 以降のコンテンツ駆動型スタイル記述と SenseNova U1 画像生成のサポートも含まれています。[ダウンロードとインストールの説明を表示](https://github.com/Anionex/banana-slides/releases/tag/v0.9.0-rc.7)
 - **[2026-08-30]**：0.9.0 リリース候補版 6 をリリース。オン/オフ可能なデスクトップ起動時の更新チェック、更新の概要と完全なログへのリンクを含む更新カード、およびダウンロードの進捗表示、失敗時の再試行、再起動してインストール機能を追加しました。また、APIMart OpenAI-compatible の非同期画像タスク、非ストリーミングリクエスト、および 1K/2K/4K 解像度の受け渡しを修正しました。[ダウンロードとインストールの説明を表示](https://github.com/Anionex/banana-slides/releases/tag/v0.9.0-rc.6)
@@ -693,9 +694,9 @@ DeepWikiで直接質問することも可能です
 
 <p><a href="README.md">简体中文</a> · <a href="README_EN.md">English</a> · <a href="README_PT-BR.md">Português</a> · <a href="README_JA.md">日本語</a> · <a href="README_KO.md">한국어</a></p>
 
-<p><a href="https://bananaslides.online/">オンラインデモ</a> · <a href="https://docs.bananaslides.online/">ドキュメント</a> · <a href="https://github.com/Anionex/banana-slides/releases/tag/v0.9.0-rc.8">デスクトップ RC8</a> · <a href="https://github.com/Anionex/banana-slides#-%E4%BD%BF%E7%94%A8%E6%96%B9%E6%B3%95">デプロイ</a> · <a href="https://x.com/anion_ex">anion_ex</a> · <a href="#user-content-community">WeChat グループ</a></p>
+<p><a href="https://bananaslides.online/">オンラインデモ</a> · <a href="https://docs.bananaslides.online/">ドキュメント</a> · <a href="https://github.com/LiuGuangHS/EchoFlowAI-PPT/releases/tag/v0.9.0-rc.9">デスクトップ RC9</a> · <a href="https://github.com/Anionex/banana-slides#-%E4%BD%BF%E7%94%A8%E6%96%B9%E6%B3%95">デプロイ</a> · <a href="https://x.com/anion_ex">anion_ex</a> · <a href="#user-content-community">WeChat グループ</a></p>
 
-<p><a href="https://github.com/Anionex/banana-slides/stargazers">Stars</a> · <a href="https://github.com/Anionex/banana-slides/forks">Forks</a> · <a href="https://github.com/Anionex/banana-slides/watchers">Watchers</a> · <a href="https://github.com/Anionex/banana-slides/releases/tag/v0.9.0-rc.8">v0.9.0-rc.8</a> · <a href="https://github.com/Anionex/banana-slides/blob/main/LICENSE">AGPL-3.0</a> · <a href="https://deepwiki.com/Anionex/banana-slides">Ask DeepWiki</a> · <a href="https://trendshift.io/repositories/22056">Trendshift</a> · <a href="https://hellogithub.com/repository/Anionex/banana-slides">HelloGitHub</a></p>
+<p><a href="https://github.com/Anionex/banana-slides/stargazers">Stars</a> · <a href="https://github.com/Anionex/banana-slides/forks">Forks</a> · <a href="https://github.com/Anionex/banana-slides/watchers">Watchers</a> · <a href="https://github.com/LiuGuangHS/EchoFlowAI-PPT/releases/tag/v0.9.0-rc.9">v0.9.0-rc.9</a> · <a href="https://github.com/Anionex/banana-slides/blob/main/LICENSE">AGPL-3.0</a> · <a href="https://deepwiki.com/Anionex/banana-slides">Ask DeepWiki</a> · <a href="https://trendshift.io/repositories/22056">Trendshift</a> · <a href="https://hellogithub.com/repository/Anionex/banana-slides">HelloGitHub</a></p>
 
 <br>
 

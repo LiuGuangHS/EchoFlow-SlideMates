@@ -1,4 +1,4 @@
-"""HTTP client wrapper for Banana Slides backend."""
+"""HTTP client wrapper for EchoFlow SlideMates backend."""
 
 from __future__ import annotations
 
@@ -17,8 +17,9 @@ from .errors import HTTPError, IOErrorCLI
 class APIClient:
     """Simple API client with unified response handling and retries."""
 
-    def __init__(self, config: CLIConfig):
+    def __init__(self, config: CLIConfig, *, trust_env: bool = True):
         self.config = config
+        self.trust_env = trust_env
 
     def _build_url(self, path_or_url: str) -> str:
         if path_or_url.startswith(("http://", "https://")):
@@ -58,7 +59,7 @@ class APIClient:
 
         for attempt in range(1, retries + 1):
             try:
-                with httpx.Client(timeout=timeout_sec) as client:
+                with httpx.Client(timeout=timeout_sec, trust_env=self.trust_env) as client:
                     response = client.request(
                         method=method.upper(),
                         url=url,

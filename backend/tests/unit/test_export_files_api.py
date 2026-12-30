@@ -62,3 +62,26 @@ def test_export_root_rejects_project_id_escape(app):
 
     with app.app_context():
         assert _resolve_exports_root("..") is None
+
+
+def test_complete_export_rejects_missing_original_even_when_thumbnail_exists(client, app, sample_project):
+    from pathlib import Path
+    from PIL import Image
+    from models import Page, db
+
+    project_id = sample_project["project_id"]
+    directory = Path(app.config["UPLOAD_FOLDER"]) / project_id / "pages"
+    directory.mkdir(parents=True)
+    Image.new("RGB", (16, 9)).save(directory / "present.png")
+    for index, name in enumerate(("present.png", "missing.png")):
+        db.session.add(Page(
+            project_id=project_id, order_index=index, status="COMPLETED",
+            generated_image_path=f"{project_id}/pages/{name}",
+            cached_image_path=f"{project_id}/pages/present.png",
+        ))
+    db.session.commit()
+
+    for fmt in ("pptx", "pdf"):
+        url = f"/api/projects/{project_id}/export/{fmt}"
+        assert_error_response(client.get(url, query_string={"require_complete": "1"}), 400)
+        assert_success_response(client.get(url))

@@ -1,0 +1,124 @@
+---
+title: "EchoFlow SlideMates MCP"
+description: "通过 AgentMates 或其他 stdio 客户端创建项目、预览单页、修改并导出幻灯片。"
+---
+
+## 连接本地后端
+
+在仓库根目录运行以下命令检查入口。脚本通过 uv 单独安装 MCP 依赖，使用 Python 3.10 或更高版本。
+
+```bash
+uv run --no-project --script cli/echoflow_ppt_mcp.py --help
+```
+
+使用源码版时，按[快速上手](/zh/quickstart)配置项目。示例使用 `.env.example` 中的端口 `5011`。如果项目已有后端在运行，直接使用启动日志中的 API 地址。留空 `BACKEND_PORT` 时，源码版会根据仓库目录名计算端口。
+
+在仓库根目录用以下命令启动本机后端，保持终端运行。
+
+```bash
+uv run python -m flask --app backend/app.py run --host 127.0.0.1 --port 5011
+```
+
+也可以将 MCP 依赖提前安装到单独的虚拟环境，供客户端离线启动。以下为 Linux 和 macOS 示例。
+
+```bash
+uv venv --no-project cli/.venv
+uv pip install --python cli/.venv/bin/python -r cli/echoflow_ppt_mcp.py
+```
+
+## 配置 AgentMates
+
+将下方配置中的脚本路径换成本机绝对路径，保存为 `echoflow-slidemates.mcp.json`。在 AgentMates 打开「设置 → MCP → 导入」，范围选择「项目私有」，选择目标项目和 JSON 文件，核对 `echoflow-slidemates` 后导入。
+
+也可以在「设置 → MCP」手动添加 STDIO 服务。命令填写 `uv`，参数逐项填写下方的 `args`。
+
+```json
+{
+  "mcpServers": {
+    "echoflow-slidemates": {
+      "type": "stdio",
+      "command": "uv",
+      "args": [
+        "run", "--no-project", "--script",
+        "/path/to/EchoFlowAI-PPT/cli/echoflow_ppt_mcp.py",
+        "--base-url", "http://127.0.0.1:5011"
+      ]
+    }
+  }
+}
+```
+
+使用提前安装的独立环境时，`command` 改成 `/path/to/EchoFlowAI-PPT/cli/.venv/bin/python`，从 `args` 中移除开头的 `run`、`--no-project` 和 `--script`，保留脚本绝对路径和后端参数。
+
+如果 AgentMates 运行在 Windows，而仓库和后端都在 WSL 中，先在 WSL 里装好上述独立环境。将配置中的 `command` 改为 `wsl.exe`，将 `args` 替换为下面的数组。将 `Ubuntu` 和两个绝对路径换成实际值。
+
+```json
+[
+  "-d", "Ubuntu", "--exec",
+  "/path/to/EchoFlowAI-PPT/cli/.venv/bin/python",
+  "/path/to/EchoFlowAI-PPT/cli/echoflow_ppt_mcp.py",
+  "--base-url", "http://127.0.0.1:5011"
+]
+```
+
+连接桌面版时，将 `--base-url` 和地址换为 `--desktop-root` 和 PPT 设置里显示的数据目录。例如客户端和桌面版都运行在 Windows 时，使用 uv 启动的参数可以这样填。
+
+```json
+["run", "--no-project", "--script", "D:/Work/EchoFlowAI-PPT/cli/echoflow_ppt_mcp.py", "--desktop-root", "D:/EchoFlow SlideMates"]
+```
+
+使用含本次代码的桌面后端并保持应用运行。它会在数据目录的 `data/ppt-backend.json` 发布端口和本次启动的实例标识。MCP 每次调用前会检查实例，应用重启后自动读取新端口。
+
+如果后端启用了访问码，在运行 MCP 的环境中设置 `BANANA_CLI_ACCESS_CODE`。通过 `wsl.exe` 启动时，也可以在 WSL 的 `~/.config/echoflow-slidemates/cli.toml` 里配置 `access_code`。模型密钥由 PPT 后端管理。省略两个地址参数时，沿用 `banana-cli` 的 `BANANA_CLI_BASE_URL` 和 `cli.toml` 配置。使用 `--base-url` 时填写后端根地址，路径里的 `/api` 由工具添加。
+
+## 在对话里试用
+
+连接后先说「调用 ppt_list_projects 和 ppt_list_templates，告诉我最近的项目和可用的模板」。这一步只读，能同时验证 MCP 和后端连接。
+
+接着试一份三页汇报。
+
+> 帮我把这段项目进展整理成概览、风险、下一步三页。先给我看大纲。确认后使用简洁商务风创建项目，把三页都写进去，先生成第 1 页给我预览。
+
+> 按这个风格生成第 2、3 页。把第 3 页的截止日期加粗。检查任务和页面状态后，给我 PPTX 和 PDF 的下载链接。
+
+在 PPT 的「历史项目」里可以打开同一个项目继续编辑。生成、改图和可编辑导出可能调用后端配置的付费模型。
+
+## 工具调用约定
+
+| 工具 | 操作 |
+| --- | --- |
+| `ppt_list_projects` | 用 `limit`、`offset` 分页读取项目，取完整 `project_id`。 |
+| `ppt_get_project` | 读取项目大纲、页面描述、页码、状态和完整 `page_id`。 |
+| `ppt_list_templates` | 列出后端保存的图片模板和文字风格。 |
+| `ppt_create_project` | 提供 `title`，可选 `template_id` 或 `template_style`。画幅默认为 `16:9`。 |
+| `ppt_set_slides` | 一次写入空项目。重试相同内容会返回原页 ID，已有其他内容时需在编辑器中修改。 |
+| `ppt_generate_slides` | `page_ids` 指定要生成的页面 ID 数组。传字符串 `"all"` 会重新生成整份。 |
+| `ppt_get_task` | 用 `project_id`、`task_id` 查询进度。遇到 `PARTIAL`，只补做 `progress.failed_page_ids`。 |
+| `ppt_preview` | 传入项目 ID 和单页 ID，获取图片内容。 |
+| `ppt_edit_slide` | 用 `instruction` 修改一张已生成的图片，保留图片版本。 |
+| `ppt_export` | 默认导出全部页面，可传 `page_ids` 选择部分页面。格式为 `pptx`（图片版）、`pdf` 或 `editable-pptx`。 |
+
+以下为 `ppt_set_slides` 的参数示例。将 `project_id` 替换为创建结果，`description` 可填写完整页面文案与版式要求。省略时会使用标题和要点。
+
+```json
+{
+  "project_id": "project-id",
+  "slides": [
+    {"title": "进展概览", "points": ["试点已启动", "已完成首轮访谈"]},
+    {"title": "风险", "points": ["验收时间待确认"]},
+    {"title": "下一步", "description": "下一步：请项目负责人确认验收时间。突出待确认事项。"}
+  ]
+}
+```
+
+生成、改图和可编辑导出会返回 `task_id`。轮询 `ppt_get_task` 直至完成，导出成功后打开 `download_url` 下载文件。选择的页面缺图或生成失败时，先补齐再导出。普通 PPTX 和 PDF 直接返回下载地址。桌面版的链接使用本次运行的端口，重启后可从原项目打开导出记录。
+
+## 在仓库中扩展工具
+
+`cli/echoflow_ppt_mcp.py` 负责启动和声明独立依赖。在 `cli/banana_cli/mcp_server.py` 的 `create_server()` 中注册新工具，沿用 `ppt_` 前缀。只读查询用 `@tool(READ)`，本地写入用 `@tool(WRITE)`，可能调用模型的操作用 `@tool(GENERATE)`。通过 `client()` 调用后端已有的 HTTP 接口，长任务返回 `task_id` 供 `ppt_get_task` 查询。
+
+在 `backend/tests/integration/test_ppt_mcp.py` 中补充新工具的调用和结果断言。从仓库根目录运行以下测试，使用临时数据库、模拟模型和真实的 stdio 通信与文件导出。
+
+```bash
+uv run --extra test pytest backend/tests/integration/test_ppt_mcp.py -q
+```

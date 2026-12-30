@@ -25,7 +25,7 @@ from .commands.files import app as files_app
 
 app = typer.Typer(
     name="banana-cli",
-    help="Banana Slides API-driven CLI",
+    help="EchoFlow SlideMates API-driven CLI",
     no_args_is_help=True,
     pretty_exceptions_enable=False,
 )
@@ -56,7 +56,7 @@ def main_callback(
     json_output: bool = typer.Option(False, "--json", help="Output JSON"),
     verbose: bool = typer.Option(False, "--verbose", help="Verbose output"),
 ) -> None:
-    """Banana Slides API-driven CLI."""
+    """EchoFlow SlideMates API-driven CLI."""
     cfg = resolve_config(
         base_url=base_url,
         access_code=access_code,

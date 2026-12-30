@@ -75,7 +75,7 @@ if ($installerExitCode -ne 0) {
   Write-Step "Installer did not report success; checking whether the app was installed anyway"
 }
 
-$bootstrapPath = Join-Path $env:APPDATA "banana-slides-desktop\installer-data-root.txt"
+$bootstrapPath = Join-Path $env:APPDATA "echoflow-slidemates\installer-data-root.txt"
 if (!(Test-Path $bootstrapPath)) {
   Fail "Installer data-root bootstrap file was not created: $bootstrapPath"
 }
@@ -90,34 +90,19 @@ Write-Step "InstallerDataRootBootstrap=$bootstrapDataRoot"
 
 function Get-CandidateRoots {
   @(
-    "$env:LOCALAPPDATA\Programs\Banana Slides",
-    "$env:LOCALAPPDATA\Programs\banana-slides",
-    "$env:LOCALAPPDATA\Programs\BananaSlides",
-    "$env:LOCALAPPDATA\Programs",
-    "$env:ProgramFiles\Banana Slides",
-    "${env:ProgramFiles(x86)}\Banana Slides"
+    "$env:LOCALAPPDATA\Programs\EchoFlow SlideMates",
+    "$env:LOCALAPPDATA\Programs\echoflow-slidemates",
+    "$env:ProgramFiles\EchoFlow SlideMates",
+    "${env:ProgramFiles(x86)}\EchoFlow SlideMates"
   ) | Where-Object { $_ -and (Test-Path $_) } | Select-Object -Unique
 }
 
 function Find-InstalledApp {
-  $explicitCandidates = @(
-    "$env:LOCALAPPDATA\Programs\Banana Slides\Banana Slides.exe",
-    "$env:LOCALAPPDATA\Programs\banana-slides\Banana Slides.exe",
-    "$env:LOCALAPPDATA\Programs\BananaSlides\Banana Slides.exe",
-    "$env:ProgramFiles\Banana Slides\Banana Slides.exe",
-    "${env:ProgramFiles(x86)}\Banana Slides\Banana Slides.exe"
-  )
-  foreach ($candidate in $explicitCandidates) {
-    if ($candidate -and (Test-Path $candidate)) {
-      return Get-Item $candidate
-    }
-  }
-
   foreach ($root in (Get-CandidateRoots)) {
-    $found = Get-ChildItem -Path $root -Recurse -File -Filter "*.exe" -ErrorAction SilentlyContinue |
-      Where-Object { $_.Name -eq "Banana Slides.exe" -and $_.FullName -notmatch "\\resources\\backend\\" } |
-      Select-Object -First 1
-    if ($found) { return $found }
+    $candidate = Join-Path $root "EchoFlow SlideMates.exe"
+    if (Test-Path -LiteralPath $candidate -PathType Leaf) {
+      return Get-Item -LiteralPath $candidate
+    }
   }
   return $null
 }
@@ -136,11 +121,7 @@ if (!$appExe) {
 }
 
 if (!$appExe) {
-  Get-ChildItem -Path (Get-CandidateRoots) -Recurse -File -Filter "*Banana*.exe" -ErrorAction SilentlyContinue |
-    Select-Object FullName,Length,LastWriteTime |
-    Format-Table -AutoSize |
-    Out-File -Encoding UTF8 (Join-Path $OutDir "banana-exe-candidates.txt")
-  Fail "Installed Banana Slides executable not found; installer exit code was $installerExitCode"
+  Fail "Installed EchoFlow SlideMates executable not found; installer exit code was $installerExitCode"
 }
 
 Write-Step "AppExe=$($appExe.FullName)"
@@ -195,7 +176,7 @@ if (![System.StringComparer]::OrdinalIgnoreCase.Equals($actualDataRoot, $DataRoo
 if (Test-Path $bootstrapPath) {
   Fail "Installer bootstrap was not consumed after app startup: $bootstrapPath"
 }
-$storageConfigPath = Join-Path $env:APPDATA "banana-slides-desktop\storage-config.json"
+$storageConfigPath = Join-Path $env:APPDATA "echoflow-slidemates\storage-config.json"
 if (!(Test-Path $storageConfigPath -PathType Leaf)) {
   Fail "Storage config was not created after consuming installer bootstrap: $storageConfigPath"
 }

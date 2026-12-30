@@ -19,6 +19,8 @@ from utils.pptx_math import latex_to_display_text, latex_to_omml
 
 logger = logging.getLogger(__name__)
 
+EXPORTER_NAME = "EchoFlow SlideMates"
+
 _nsmap.setdefault('a14', 'http://schemas.microsoft.com/office/drawing/2010/main')
 _nsmap.setdefault('mc', 'http://schemas.openxmlformats.org/markup-compatibility/2006')
 
@@ -165,8 +167,8 @@ class PPTXBuilder:
         try:
             core = prs.core_properties
             now = datetime.now(timezone.utc)
-            core.author = "echoflowai-ppt"
-            core.last_modified_by = "echoflowai-ppt"
+            core.author = EXPORTER_NAME
+            core.last_modified_by = EXPORTER_NAME
             core.created = now
             core.modified = now
             core.last_printed = None

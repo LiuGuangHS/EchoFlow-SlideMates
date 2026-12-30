@@ -9,12 +9,28 @@ const builderConfig = fs.readFileSync(path.join(desktopRoot, 'electron-builder.y
 const smokeScript = fs.readFileSync(path.join(desktopRoot, 'scripts', 'smoke-windows.ps1'), 'utf8');
 const desktopPackage = JSON.parse(fs.readFileSync(path.join(desktopRoot, 'package.json'), 'utf8'));
 
+test('SlideMates installs separately from Banana Slides at the same version', () => {
+  const config = require('js-yaml').load(builderConfig);
+  const main = fs.readFileSync(path.join(desktopRoot, 'main.js'), 'utf8');
+  assert.equal(config.appId, 'com.echoflow.slidemates.desktop');
+  assert.ok(main.includes(`app.setAppUserModelId('${config.appId}')`));
+  assert.equal(config.productName, 'EchoFlow SlideMates');
+  assert.equal(config.nsis.shortcutName, config.productName);
+  assert.equal(desktopPackage.name, 'echoflow-slidemates');
+  assert.equal(desktopPackage.productName || desktopPackage.name, desktopPackage.name);
+  assert.ok(smokeScript.includes(`${config.productName}.exe`));
+  for (const platform of ['win', 'mac', 'linux']) {
+    assert.ok(config[platform].artifactName.startsWith('EchoFlow-SlideMates-${version}-'));
+  }
+});
+
 test('electron-builder includes the custom bilingual NSIS installer', () => {
   assert.match(builderConfig, /include: resources\/installer\.nsh/);
   assert.match(builderConfig, /installerLanguages:\s*\n\s*- en_US\s*\n\s*- zh_CN/);
   assert.match(installerScript, /LangString DataStorageTitle 1033/);
   assert.match(installerScript, /LangString DataStorageTitle 2052/);
-  assert.ok(installerScript.includes(`$APPDATA\\${desktopPackage.name}\\installer-data-root.txt`));
+  assert.ok(installerScript.includes('StrCpy $DataStorageRoot "$APPDATA\\${APP_PACKAGE_NAME}"'));
+  assert.ok(installerScript.includes('$APPDATA\\${APP_PACKAGE_NAME}\\installer-data-root.txt'));
 });
 
 test('data storage page follows the installation-directory page and skips upgrades', () => {

@@ -1,6 +1,6 @@
-# Banana Slides Backend
+# EchoFlow SlideMates Backend
 
-蕉幻（Banana Slides）后端服务 - AI驱动的PPT生成系统
+EchoFlow SlideMates 后端服务 - AI 驱动的 PPT 生成系统
 
 ## 技术栈
 

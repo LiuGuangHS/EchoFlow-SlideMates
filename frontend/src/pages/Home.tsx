@@ -35,7 +35,7 @@ const homeI18n = {
       theme: { label: '主题模式', light: '浅色', dark: '深色', system: '跟随系统' }
     },
     home: {
-      title: 'EchoFlow AI PPT',
+      title: 'EchoFlow SlideMates',
       subtitle: 'Vibe your slides like vibe coding',
       tagline: '基于 nano banana pro 的原生 AI PPT 生成器',
       features: {
@@ -118,7 +118,7 @@ const homeI18n = {
       theme: { label: 'Theme', light: 'Light', dark: 'Dark', system: 'System' }
     },
     home: {
-      title: 'EchoFlow AI PPT',
+      title: 'EchoFlow SlideMates',
       subtitle: 'Vibe your slides like vibe coding',
       tagline: 'AI-native PPT generator powered by nano banana pro',
       features: {
@@ -777,8 +777,8 @@ export const Home: React.FC = () => {
           {/* Logo */}
           <div className="flex items-center gap-3 px-5 h-16 border-b border-gray-100 dark:border-border-primary shrink-0">
             <img src={logoUrl} alt="logo" className="h-9 w-9 rounded-2xl object-contain" />
-            <span className="text-base font-black bg-gradient-to-r from-indigo-600 to-violet-600 bg-clip-text text-transparent tracking-tight">
-              EchoFlow AI PPT
+            <span className="text-base font-black leading-tight bg-gradient-to-r from-indigo-600 to-violet-600 bg-clip-text text-transparent tracking-tight">
+              EchoFlow SlideMates
             </span>
           </div>
 

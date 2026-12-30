@@ -17,8 +17,6 @@ from pathlib import Path
 from typing import List, Dict, Any, Optional, Tuple
 from textwrap import dedent
 from dataclasses import dataclass, field
-from pptx import Presentation
-from pptx.util import Inches
 from pptx.oxml.xmlchemy import OxmlElement
 from pptx.oxml.ns import qn
 from PIL import Image
@@ -26,6 +24,7 @@ import io
 import tempfile
 import img2pdf
 import fitz  # PyMuPDF
+from utils.pptx_builder import EXPORTER_NAME, PPTXBuilder
 from utils.pptx_math import latex_to_display_text, looks_like_latex_math
 from export_runtime.control import operation, current as current_export, check as check_export, ExportAborted, StageFailure, sleep as export_sleep, permanent_error
 from export_runtime.checkpoints import cached
@@ -586,25 +585,8 @@ class ExportService:
         Returns:
             PPTX file as bytes if output_file is None
         """
-        # Create presentation
-        prs = Presentation()
-        
-        # Set author/date metadata for exported PPTX
-        try:
-            core = prs.core_properties
-            now = datetime.now(timezone.utc)
-            core.author = "echoflowai-ppt"
-            core.last_modified_by = "echoflowai-ppt"
-            core.created = now
-            core.modified = now
-            core.last_printed = None
-        except Exception as e:
-            logger.warning(f"Failed to set core properties: {e}")
-        
-        # Set slide dimensions based on aspect ratio
         page_w, page_h = _get_page_size_inches(aspect_ratio)
-        prs.slide_width = Inches(page_w)
-        prs.slide_height = Inches(page_h)
+        prs = PPTXBuilder(page_w, page_h).create_presentation()
         
         valid_transition_effects = [
             effect for effect in (transition_effects or [])
@@ -706,9 +688,9 @@ class ExportService:
             doc = fitz.open(stream=pdf_bytes, filetype="pdf")
 
             doc.set_metadata({
-                "author": "echoflowai-ppt",
-                "producer": "echoflowai-ppt",
-                "creator": "echoflowai-ppt"
+                "author": EXPORTER_NAME,
+                "producer": EXPORTER_NAME,
+                "creator": EXPORTER_NAME
             })
 
             now = datetime.now(timezone.utc)
@@ -721,13 +703,13 @@ class ExportService:
                 <x:xmpmeta xmlns:x="adobe:ns:meta/">
                   <rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
                     <rdf:Description rdf:about="" xmlns:dc="http://purl.org/dc/elements/1.1/">
-                      <dc:creator><rdf:Seq><rdf:li>echoflowai-ppt</rdf:li></rdf:Seq></dc:creator>
+                      <dc:creator><rdf:Seq><rdf:li>{EXPORTER_NAME}</rdf:li></rdf:Seq></dc:creator>
                     </rdf:Description>
                     <rdf:Description rdf:about="" xmlns:pdf="http://ns.adobe.com/pdf/1.3/">
-                      <pdf:Producer>echoflowai-ppt</pdf:Producer>
+                      <pdf:Producer>{EXPORTER_NAME}</pdf:Producer>
                     </rdf:Description>
                     <rdf:Description rdf:about="" xmlns:xmp="http://ns.adobe.com/xap/1.0/">
-                      <xmp:CreatorTool>echoflowai-ppt</xmp:CreatorTool>
+                      <xmp:CreatorTool>{EXPORTER_NAME}</xmp:CreatorTool>
                       <xmp:CreateDate>{iso_time}</xmp:CreateDate>
                       <xmp:MetadataDate>{iso_time}</xmp:MetadataDate>
                     </rdf:Description>
@@ -1663,7 +1645,6 @@ class ExportService:
             - warnings: ExportWarnings 对象，包含所有警告信息
         """
         from services.image_editability import ServiceConfig, ImageEditabilityService
-        from utils.pptx_builder import PPTXBuilder
 
         if export_mode not in ('full', 'simple'):
             raise ValueError("export_mode must be 'full' or 'simple'")

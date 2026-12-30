@@ -237,7 +237,8 @@ def create_project():
     
     Request body:
     {
-        "creation_type": "idea|outline|descriptions",
+        "creation_type": "idea|outline|descriptions|blank",
+        "project_title": "optional project title",
         "idea_prompt": "...",  # required for idea type
         "outline_text": "...",  # required for outline type
         "description_text": "...",  # required for descriptions type
@@ -263,6 +264,12 @@ def create_project():
         if content_error:
             return bad_request(content_error)
 
+        title = data.get('project_title')
+        if title is not None:
+            if not isinstance(title, str) or len(title.strip()) > 255:
+                return bad_request("project_title must be a string of at most 255 characters")
+            title = title.strip() or None
+
         template_style = data.get('template_style')
         if template_style is not None:
             if not isinstance(template_style, str):
@@ -280,6 +287,7 @@ def create_project():
         # Create project
         project = Project(
             creation_type=creation_type,
+            project_title=title,
             idea_prompt=content if creation_type == 'idea' else None,
             outline_text=content if creation_type == 'outline' else None,
             description_text=content if creation_type == 'descriptions' else None,
@@ -1072,6 +1080,8 @@ def generate_images(project_id):
         # Get page_ids from request body and fetch filtered pages
         selected_page_ids = parse_page_ids_from_body(data)
         pages = get_filtered_pages(project_id, selected_page_ids if selected_page_ids else None)
+        if data.get('if_idle') is True and selected_page_ids != [page.id for page in pages]:
+            return error_response('PAGE_STATE_CHANGED', 'Selected pages changed', 409)
         
         if not pages:
             return bad_request("No pages found for project")
@@ -1097,7 +1107,7 @@ def generate_images(project_id):
         
         # Reconstruct outline from pages with part structure
         outline = _reconstruct_outline_from_pages(pages)
-        
+
         # 从配置中读取默认并发数，如果请求中提供了则使用请求的值
         max_workers = data.get('max_workers', current_app.config.get('MAX_IMAGE_WORKERS', 8))
         use_template = data.get('use_template', True)
@@ -1115,9 +1125,6 @@ def generate_images(project_id):
             'failed': 0
         })
         
-        db.session.add(task)
-        db.session.commit()
-        
         # Get singleton AI service instance
         ai_service = get_ai_service()
         
@@ -1127,19 +1134,14 @@ def generate_images(project_id):
             style_requirement = f"\n\nppt页面风格描述：\n\n{project.template_style}"
             combined_requirements = combined_requirements + style_requirement
         
-        # Set all target pages to QUEUED before submitting background task
-        # This ensures the status is visible to frontend immediately after API returns
-        for page in pages:
-            page.status = 'QUEUED'
-        db.session.commit()
-
         # Get app instance for background task
         app = current_app._get_current_object()
         image_prompt_field_names = get_image_prompt_field_names()
 
         # Submit background task
-        task_manager.submit_task(
-            task.id,
+        submitted = task_manager.submit_image_task(
+            task,
+            pages,
             generate_images_task,
             project_id,
             ai_service,
@@ -1153,12 +1155,11 @@ def generate_images(project_id):
             combined_requirements if combined_requirements.strip() else None,
             language,
             selected_page_ids if selected_page_ids else None,
-            image_prompt_field_names
+            image_prompt_field_names,
+            if_idle=data.get('if_idle') is True,
         )
-        
-        # Update project status
-        project.status = 'GENERATING_IMAGES'
-        db.session.commit()
+        if not submitted:
+            return error_response('PAGE_STATE_CHANGED', 'Selected pages are busy', 409)
         
         return success_response({
             'task_id': task.id,

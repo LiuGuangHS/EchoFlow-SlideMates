@@ -29,7 +29,7 @@ import type { Task, TemplateAsset } from '@/types';
 
 const i18n = {
   zh: {
-    home: { title: 'EchoFlow AI PPT' },
+    home: { title: 'EchoFlow SlideMates' },
     ts: {
       title: '模板配置',
       back: '返回',
@@ -95,7 +95,7 @@ const i18n = {
     },
   },
   en: {
-    home: { title: 'EchoFlow AI PPT' },
+    home: { title: 'EchoFlow SlideMates' },
     ts: {
       title: 'Template Setup',
       back: 'Back',

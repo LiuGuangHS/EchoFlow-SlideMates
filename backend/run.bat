@@ -1,8 +1,8 @@
 @echo off
-REM Banana Slides Backend Startup Script for Windows
+REM EchoFlow SlideMates Backend Startup Script for Windows
 
 echo ╔══════════════════════════════════════╗
-echo ║   🍌 Banana Slides API Server 🍌   ║
+echo ║    EchoFlow SlideMates API Server    ║
 echo ╚══════════════════════════════════════╝
 echo.
 

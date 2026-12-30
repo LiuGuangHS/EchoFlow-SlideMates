@@ -16,7 +16,7 @@ const landingI18n = {
         title_start: "让创意",
         title_highlight: "瞬间落地",
         title_end: "无需繁琐排版",
-        subtitle: "专注于您的内容与想法，剩下的交给 EchoFlow AI PPT。从大纲到精美幻灯片，只需几分钟。",
+        subtitle: "专注于您的内容与想法，剩下的交给 EchoFlow SlideMates。从大纲到精美幻灯片，只需几分钟。",
         cta_primary: "免费开始使用"
       }
     }
@@ -29,7 +29,7 @@ const landingI18n = {
         title_start: "Turn Ideas into",
         title_highlight: "Reality Instantly",
         title_end: "No Formatting Hassle",
-        subtitle: "Focus on your content and ideas, leave the rest to EchoFlow AI PPT. From outline to beautiful slides in minutes.",
+        subtitle: "Focus on your content and ideas, leave the rest to EchoFlow SlideMates. From outline to beautiful slides in minutes.",
         cta_primary: "Get Started for Free"
       }
     }
@@ -97,7 +97,7 @@ export const Landing: React.FC = () => {
         <div className="flex items-center gap-2">
           <img src={logoUrl} alt="Logo" className="w-8 h-8 md:w-10 md:h-10 object-contain rounded-lg shadow-sm" />
           <span className="text-xl md:text-2xl font-bold bg-gradient-to-r from-blue-600 to-violet-500 dark:from-blue-400 dark:to-violet-400 bg-clip-text text-transparent">
-            EchoFlow AI PPT
+            EchoFlow SlideMates
           </span>
         </div>
         <div className="flex items-center gap-4">

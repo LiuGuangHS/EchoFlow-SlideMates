@@ -4,7 +4,7 @@ function fetchGitHubJson(requestPath, options = {}) {
   const {
     token = '',
     timeoutMs = 10000,
-    userAgent = 'BananaSlides',
+    userAgent = 'EchoFlow-SlideMates',
   } = options;
 
   return new Promise((resolve, reject) => {

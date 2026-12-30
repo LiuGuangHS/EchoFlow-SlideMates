@@ -249,8 +249,8 @@ job_id,job_type,creation_type,idea_prompt,outline_text,description_text,project_
 
 默认路径：
 
-1. macOS/Linux：`${XDG_CONFIG_HOME:-~/.config}/banana-slides/cli.toml`
-2. Windows：`%APPDATA%/banana-slides/cli.toml`
+1. macOS/Linux：`${XDG_CONFIG_HOME:-~/.config}/echoflow-slidemates/cli.toml`
+2. Windows：`%APPDATA%/echoflow-slidemates/cli.toml`
 
 TOML 字段：
 

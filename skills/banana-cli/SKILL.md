@@ -1,7 +1,7 @@
 ---
 name: banana-cli
 description: >
-  CLI tool for creating, managing, and exporting AI-generated presentations via the Banana Slides API.
+  CLI tool for creating, managing, and exporting AI-generated presentations via the EchoFlow SlideMates API.
   Use when the user asks to: (1) generate a PPT/presentation/slides from an idea, outline, or description,
   (2) export a project to PPTX, PDF, or images, (3) batch-generate multiple presentations,
   (4) manage projects, pages, materials, or templates programmatically,
@@ -119,7 +119,7 @@ banana-cli --json projects list | jq '.data.projects[].project_id'
 - `--wait` / `tasks wait` can be interrupted (Ctrl+C) and resumed anytime — backend tasks are unaffected
 - Progress lines go to stderr (format: `[PROGRESS] STAGE STATUS completed/total`), keeping stdout JSON clean
 - `--help` output is plain text when piped (non-TTY) — safe for agent consumption
-- Config priority: CLI args > env vars (`BANANA_CLI_*`) > TOML config (`~/.config/banana-slides/cli.toml`) > defaults
+- Config priority: CLI args > env vars (`BANANA_CLI_*`) > TOML config (`~/.config/echoflow-slidemates/cli.toml`) > defaults
 
 ## Discovering Commands
 

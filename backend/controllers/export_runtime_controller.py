@@ -102,6 +102,11 @@ def create_export(project_id):
             if original:
                 by_id = {p.id: p for p in pages}
                 pages = [by_id[page_id] for page_id in selected_ids]
+            elif data.get('require_complete') is True:
+                if ((selected_ids and selected_ids != [page.id for page in pages])
+                        or any(page.status != 'COMPLETED' for page in pages)):
+                    return error_response('PAGE_STATE_CHANGED', 'Selected pages changed or are incomplete', 409)
+                options['allow_partial'] = False
             from services.file_service import FileService
             files = FileService(app.config['UPLOAD_FOLDER'])
             inputs = []

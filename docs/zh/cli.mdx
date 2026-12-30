@@ -1,11 +1,11 @@
 ---
 title: "命令行工具"
-description: "使用 banana-cli 通过命令行操作 Banana Slides"
+description: "使用 banana-cli 通过命令行操作 EchoFlow SlideMates"
 ---
 
 ## 概述
 
-`banana-cli` 是 Banana Slides 的命令行工具，通过调用后端 REST API 实现所有功能。适合：
+`banana-cli` 是 EchoFlow SlideMates 的命令行工具，通过调用后端 REST API 实现所有功能。适合：
 
 - **批量生成**：从 JSONL/CSV 文件批量创建 PPT
 - **自动化流水线**：集成到 CI/CD 或脚本中
@@ -48,9 +48,11 @@ banana-cli [全局选项] <命令组> <子命令> [选项]
 | `--access-code` | 访问码（注入 `X-Access-Code` 请求头） | 无 |
 | `--poll-interval` | 任务轮询间隔（秒） | `3` |
 | `--request-timeout` | 请求超时（秒） | `60` |
-| `--config` | 配置文件路径（TOML） | `~/.config/banana-slides/cli.toml` |
+| `--config` | 配置文件路径（TOML） | `~/.config/echoflow-slidemates/cli.toml` |
 | `--json` | 输出 JSON 格式 | 关闭 |
 | `--verbose` | 详细输出 | 关闭 |
+
+Windows 默认使用 `%APPDATA%\echoflow-slidemates\cli.toml`。CLI 与 MCP 共用这份配置，工作项目保存在同目录的 `context.json`。如需沿用旧配置，可用 `--config` 指定原文件。
 
 ### 配置优先级
 
@@ -90,7 +92,7 @@ banana-cli projects use           # 查看当前工作项目
 banana-cli projects unuse         # 清除
 ```
 
-工作项目保存在 `~/.config/banana-slides/context.json`，跨会话持久化。
+工作项目保存在 `~/.config/echoflow-slidemates/context.json`，跨会话持久化。
 
 ---
 

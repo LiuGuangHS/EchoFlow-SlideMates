@@ -6,6 +6,7 @@ const {
   fetchGitHubReleases,
 } = require('./github-release-client');
 const {
+  isSlideMatesArtifact,
   isVersionLess,
   normalizeReleaseVersion,
   resolveCurrentBuildTimestamp,
@@ -70,6 +71,8 @@ function createReleaseUrl(version) {
 function updateInfoToPublicUpdate(updateInfo) {
   const version = normalizeReleaseVersion(updateInfo?.version);
   if (!version) return null;
+  const files = updateInfo.files?.length ? updateInfo.files : [{ url: updateInfo.path }];
+  if (!files.every((file) => isSlideMatesArtifact(path.basename(file.url || '')))) return null;
   return {
     version,
     notes: releaseNotesToText(updateInfo.releaseNotes),
@@ -102,7 +105,7 @@ async function checkGitHubReleaseFallback({ app, logger = console }) {
     releases = await fetchGitHubReleases(
       REPO_OWNER,
       REPO_NAME,
-      { userAgent: `BananaSlides/${app.getVersion()}` },
+      { userAgent: `EchoFlow-SlideMates/${app.getVersion()}` },
     );
   } catch (error) {
     logger.warn('[auto-updater] Failed to fetch releases:', error.message);
@@ -157,7 +160,7 @@ async function checkGitHubReleaseFallback({ app, logger = console }) {
   try {
     releaseCommit = await fetchGitHubJson(
       `/repos/${REPO_OWNER}/${REPO_NAME}/commits/${encodeURIComponent(release.tag_name)}`,
-      { userAgent: `BananaSlides/${app.getVersion()}` },
+      { userAgent: `EchoFlow-SlideMates/${app.getVersion()}` },
     );
   } catch (error) {
     logger.warn('[auto-updater] Failed to fetch release commit:', error.message);
@@ -270,9 +273,10 @@ class DesktopAutoUpdateManager {
     this.updater.on('update-available', (info) => {
       if (this._shouldIgnoreUpdaterCheckEvent()) return;
       const update = updateInfoToPublicUpdate(info);
+      if (!update) return;
       this._setState({
         status: 'update_available',
-        latestVersion: update?.version || this.state.latestVersion,
+        latestVersion: update.version,
         update,
         progress: null,
         error: null,

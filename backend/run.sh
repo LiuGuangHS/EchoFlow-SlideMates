@@ -1,9 +1,9 @@
 #!/bin/bash
 
-# Banana Slides Backend Startup Script
+# EchoFlow SlideMates Backend Startup Script
 
 echo "╔══════════════════════════════════════╗"
-echo "║   🍌 Banana Slides API Server 🍌   ║"
+echo "║    EchoFlow SlideMates API Server    ║"
 echo "╚══════════════════════════════════════╝"
 echo ""
 

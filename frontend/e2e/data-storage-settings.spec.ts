@@ -21,12 +21,12 @@ test.beforeEach(async ({ page }) => {
         openExternal: () => undefined,
         downloadFile: async () => ({ success: true }),
         getDataStorageInfo: async () => ({
-          dataRoot: 'C:\\Users\\Test\\AppData\\Roaming\\banana-slides-desktop',
+          dataRoot: 'C:\\Users\\Test\\AppData\\Roaming\\echoflow-slidemates',
           isDefault: true,
           hasDatabase: true,
           configurable: true,
         }),
-        chooseDataStorageDirectory: async () => 'D:\\Banana Slides Data',
+        chooseDataStorageDirectory: async () => 'D:\\SlideMates Data',
         inspectDataStorageDirectory: async (path: string) => ({
           dataRoot: path,
           exists: true,
@@ -54,13 +54,13 @@ test('desktop settings requires explicit confirmation before using an empty cust
   await page.getByRole('button', { name: /高级设置|Advanced Settings/ }).click();
   await expect(page.getByRole('heading', { name: /数据存储位置|Data storage location/ })).toBeVisible();
   const storagePath = page.getByLabel(/存储路径|Storage path/);
-  await expect(storagePath).toHaveValue('C:\\Users\\Test\\AppData\\Roaming\\banana-slides-desktop');
+  await expect(storagePath).toHaveValue('C:\\Users\\Test\\AppData\\Roaming\\echoflow-slidemates');
   await expect(page.getByText(/不会自动移动或删除已有数据|does not move or delete existing data automatically/)).toBeVisible();
 
   const browse = page.getByRole('button', { name: /浏览|Browse/ });
   await expect(browse).toHaveCSS('white-space', 'nowrap');
   await browse.click();
-  await expect(storagePath).toHaveValue('D:\\Banana Slides Data');
+  await expect(storagePath).toHaveValue('D:\\SlideMates Data');
   await page.getByRole('button', { name: /保存并重启|Save and restart/ }).click();
 
   const confirm = page.getByRole('button', { name: /确认并重启|Confirm and restart/ });
@@ -72,6 +72,6 @@ test('desktop settings requires explicit confirmation before using an empty cust
   await expect.poll(() => page.evaluate(() => (
     window as typeof window & { __dataStorageApplyCalls?: unknown[] }
   ).__dataStorageApplyCalls)).toEqual([
-    { path: 'D:\\Banana Slides Data', allowInitialize: true },
+    { path: 'D:\\SlideMates Data', allowInitialize: true },
   ]);
 });

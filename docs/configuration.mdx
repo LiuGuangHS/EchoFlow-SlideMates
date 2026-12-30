@@ -65,7 +65,7 @@ Notes:
 
 ## SenseNova / SenseTime (OpenAI-Compatible)
 
-The legacy `SenseNova (商汤)` LazyLLM provider remains available, and the default provider is unchanged. SenseNova U1 image models should use the OpenAI-compatible path: Banana Slides recognizes `sensenova-u1*` model names and switches to SenseNova's native JSON endpoints (`/images/generations` and `/images/edits`) instead of the OpenAI SDK's multipart `images.edit` request.
+The legacy `SenseNova (商汤)` LazyLLM provider remains available, and the default provider is unchanged. SenseNova U1 image models should use the OpenAI-compatible path: EchoFlow SlideMates recognizes `sensenova-u1*` model names and switches to SenseNova's native JSON endpoints (`/images/generations` and `/images/edits`) instead of the OpenAI SDK's multipart `images.edit` request.
 
 Keep Gemini for text and route only image generation through SenseNova:
 
@@ -150,11 +150,11 @@ PPIO_API_KEY=your-key         # PPIO
 AIPING_API_KEY=your-key       # AIPing
 ```
 
-Banana Slides explicitly packages the LazyLLM online provider SDKs for domestic vendors:
+EchoFlow SlideMates explicitly packages the LazyLLM online provider SDKs for domestic vendors:
 `volcengine-python-sdk[ark]` for Doubao/Volcengine, `dashscope` for Qwen/Wanxiang, and `zhipuai` for GLM/Zhipu.
 LazyLLM source provides `lazyllm install online-advanced`, but the current PyPI wheel may not publish that group as a standard extra; this project keeps those SDKs as explicit dependencies.
 
-Desktop builds (PyInstaller) explicitly collect and register every LazyLLM online vendor (qwen, doubao, deepseek, glm, kimi, minimax, sensenova, siliconflow, ppio, aiping, openai). LazyLLM discovers suppliers dynamically via `pkgutil.iter_modules`, which can fail inside a packaged runtime and cause `Unsupported source: xxx`; Banana Slides imports every supplier module explicitly when a provider is constructed and validates the configured vendor name (bundling the vendor SDKs - dashscope, zhipuai, volcenginesdkarkruntime, PyJWT - as well), so no extra configuration is needed.
+Desktop builds (PyInstaller) explicitly collect and register every LazyLLM online vendor (qwen, doubao, deepseek, glm, kimi, minimax, sensenova, siliconflow, ppio, aiping, openai). LazyLLM discovers suppliers dynamically via `pkgutil.iter_modules`, which can fail inside a packaged runtime and cause `Unsupported source: xxx`; EchoFlow SlideMates imports every supplier module explicitly when a provider is constructed and validates the configured vendor name (bundling the vendor SDKs - dashscope, zhipuai, volcenginesdkarkruntime, PyJWT - as well), so no extra configuration is needed.
 
 ## EchoFlowAPI (Recommended)
 

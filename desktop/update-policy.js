@@ -53,6 +53,11 @@ function getDesktopAssetPatterns(platform, arch) {
   return [];
 }
 
+// Earlier releases in this repository share Banana Slides' installer identity.
+function isSlideMatesArtifact(name) {
+  return typeof name === 'string' && name.startsWith('EchoFlow-SlideMates-');
+}
+
 function releaseHasDesktopAsset(release, platform, arch) {
   const patterns = getDesktopAssetPatterns(platform, arch);
   if (patterns.length === 0 || !Array.isArray(release?.assets)) {
@@ -60,8 +65,8 @@ function releaseHasDesktopAsset(release, platform, arch) {
   }
 
   return release.assets.some((asset) => {
-    const name = typeof asset?.name === 'string' ? asset.name : '';
-    return patterns.some((pattern) => pattern.test(name));
+    const name = asset?.name;
+    return isSlideMatesArtifact(name) && patterns.some((pattern) => pattern.test(name));
   });
 }
 
@@ -137,6 +142,7 @@ module.exports = {
   normalizeReleaseVersion,
   isVersionGreater,
   isVersionLess,
+  isSlideMatesArtifact,
   releaseHasDesktopAsset,
   selectLatestDesktopRelease,
   resolveCurrentBuildTimestamp,

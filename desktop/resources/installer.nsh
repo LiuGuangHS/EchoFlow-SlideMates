@@ -14,12 +14,12 @@ LangString DataStorageTitle 1033 "Data storage location"
 LangString DataStorageTitle 2052 "数据存储位置"
 LangString DataStorageSubtitle 1033 "Choose where projects and generated files are stored."
 LangString DataStorageSubtitle 2052 "选择项目和生成文件的存储位置。"
-LangString DataStorageDescription 1033 "Banana Slides stores projects, generated images, uploaded files, and export cache in this folder. You can change it later in Settings."
-LangString DataStorageDescription 2052 "Banana Slides 会在此文件夹保存项目、生成图片、上传文件和导出缓存。安装后也可在设置中修改。"
+LangString DataStorageDescription 1033 "${PRODUCT_NAME} stores projects, generated images, uploaded files, and export cache in this folder. You can change it later in Settings."
+LangString DataStorageDescription 2052 "${PRODUCT_NAME} 会在此文件夹保存项目、生成图片、上传文件和导出缓存。安装后也可在设置中修改。"
 LangString DataStorageBrowse 1033 "Browse..."
 LangString DataStorageBrowse 2052 "浏览..."
-LangString DataStorageBrowsePrompt 1033 "Select the Banana Slides data storage location"
-LangString DataStorageBrowsePrompt 2052 "选择 Banana Slides 数据存储位置"
+LangString DataStorageBrowsePrompt 1033 "Select the ${PRODUCT_NAME} data storage location"
+LangString DataStorageBrowsePrompt 2052 "选择 ${PRODUCT_NAME} 数据存储位置"
 LangString DataStorageInvalid 1033 "The selected folder could not be created or is not writable. Choose another data storage location."
 LangString DataStorageInvalid 2052 "无法创建所选文件夹或该文件夹不可写。请选择其他数据存储位置。"
 
@@ -29,7 +29,7 @@ LangString DataStorageInvalid 2052 "无法创建所选文件夹或该文件夹�
 !macroend
 
 !macro customInit
-  StrCpy $DataStorageRoot "$APPDATA\banana-slides-desktop"
+  StrCpy $DataStorageRoot "$APPDATA\${APP_PACKAGE_NAME}"
 
   ${GetParameters} $R0
   ClearErrors
@@ -115,9 +115,9 @@ Function ValidateDataStorageRoot
 FunctionEnd
 
 Function WriteDataStorageBootstrap
-  CreateDirectory "$APPDATA\banana-slides-desktop"
+  CreateDirectory "$APPDATA\${APP_PACKAGE_NAME}"
   ClearErrors
-  FileOpen $R0 "$APPDATA\banana-slides-desktop\installer-data-root.txt" w
+  FileOpen $R0 "$APPDATA\${APP_PACKAGE_NAME}\installer-data-root.txt" w
   ${If} ${Errors}
     Push "0"
     Return

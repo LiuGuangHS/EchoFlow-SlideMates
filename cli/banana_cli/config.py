@@ -32,15 +32,9 @@ ENV_MAP = {
 
 def default_config_path() -> Path:
     """Return platform-default config path."""
-    appdata = os.getenv("APPDATA")
-    if appdata:
-        return Path(appdata) / "banana-slides" / "cli.toml"
-
-    xdg_home = os.getenv("XDG_CONFIG_HOME")
-    if xdg_home:
-        return Path(xdg_home) / "banana-slides" / "cli.toml"
-
-    return Path.home() / ".config" / "banana-slides" / "cli.toml"
+    config_home = os.getenv("APPDATA") or os.getenv("XDG_CONFIG_HOME")
+    root = Path(config_home) if config_home else Path.home() / ".config"
+    return root / "echoflow-slidemates" / "cli.toml"
 
 
 def _parse_bool(value: str | bool | None) -> bool | None:

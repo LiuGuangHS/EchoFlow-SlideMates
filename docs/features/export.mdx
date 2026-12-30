@@ -40,7 +40,7 @@ Export task history is scoped by project. Clicking **Clear** in one project remo
 
 Narration video export now includes a final-step configuration panel so you can tune narration generation without changing the slide content itself.
 
-After you click **Export as Narration Video**, the menu shows a loading state while Banana Slides reads the saved output language and ElevenLabs configuration. The export panel opens only after those settings load successfully. If loading fails, the app asks you to retry instead of continuing with uncertain defaults.
+After you click **Export as Narration Video**, the menu shows a loading state while EchoFlow SlideMates reads the saved output language and ElevenLabs configuration. The export panel opens only after those settings load successfully. If loading fails, the app asks you to retry instead of continuing with uncertain defaults.
 
 - Configure the speaker persona, target audience, speech tone, and core topic
 - Set the per-slide narration length to fit either shorter clips or deeper walkthroughs
@@ -71,7 +71,7 @@ The panel shows **Export Failed** only after the backend explicitly reports fail
 
 ### Interrupted and Stalled Tasks
 
-Background export tasks live only inside the app process, so they do not survive a process exit (closing or restarting the app, installing an update, or a crash). To keep the UI from showing the last known progress forever (for example "88% building page 17/24"), Banana Slides reconciles tasks in two ways:
+Background export tasks live only inside the app process, so they do not survive a process exit (closing or restarting the app, installing an update, or a crash). To keep the UI from showing the last known progress forever (for example "88% building page 17/24"), EchoFlow SlideMates reconciles tasks in two ways:
 
 - On startup, any task left "in progress" by a previous run is marked failed with error code `TASK_INTERRUPTED`, keeping the real progress it had reached.
 - When a task status is polled, the task is also marked failed if no background thread is handling it anymore, or if this process has written no progress for more than 30 minutes. The latter uses error code `TASK_STALLED` and names the stage where it stopped.
@@ -104,7 +104,7 @@ Only elements classified as icons qualify (an OpenCV flood-fill heuristic runs o
 
 You can select specific pages to export rather than exporting the entire presentation. Enable **Multi-select** on the Slide Preview page, check the pages you want, then click **Export**.
 
-The export menu checks image readiness for the current export range. PPTX, PDF, Images, and Editable PPTX require every selected page to have a generated image; unfinished draft pages outside the selection no longer block exporting finished pages. For Narration Video, if the range still includes pages without images, you must explicitly enable **Include pages without images** in the video export dialog before Banana Slides exports placeholder frames.
+The export menu checks image readiness for the current export range. PPTX, PDF, Images, and Editable PPTX require every selected page to have a generated image; unfinished draft pages outside the selection no longer block exporting finished pages. For Narration Video, if the range still includes pages without images, you must explicitly enable **Include pages without images** in the video export dialog before EchoFlow SlideMates exports placeholder frames.
 
 ## Narration Video
 

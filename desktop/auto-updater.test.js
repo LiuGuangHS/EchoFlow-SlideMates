@@ -17,7 +17,10 @@ class FakeCancellationToken {
 class FakeUpdater extends EventEmitter {
   constructor(updateInfo = null, isUpdateAvailable = Boolean(updateInfo)) {
     super();
-    this.updateInfo = updateInfo;
+    this.updateInfo = updateInfo && {
+      files: [{ url: `EchoFlow-SlideMates-${updateInfo.version}-win-x64-Setup.exe` }],
+      ...updateInfo,
+    };
     this.isUpdateAvailable = isUpdateAvailable;
     this.checkCalls = 0;
     this.downloadCalls = 0;
@@ -112,6 +115,26 @@ test('automatic checks wait for the user before downloading an available update'
   assert.equal(state.checkSource, 'automatic');
   assert.equal(state.update.notes, 'Automatic update test');
   assert.equal(manager.shouldInstallOnQuit(), false);
+});
+
+test('never offers the previous Banana Slides installer as an in-place update', async () => {
+  const { manager, updater } = createManager({
+    currentVersion: '0.9.0-rc.9',
+    updateInfo: {
+      version: '0.9.0-ui',
+      files: [{ url: 'BananaSlides-0.9.0-ui-win-x64-Setup.exe' }],
+    },
+  });
+  await manager.initialize();
+  const offers = [];
+  manager.subscribe((state) => {
+    if (state.status === 'update_available') offers.push(state.update);
+  });
+  const state = await manager.checkForUpdates();
+  assert.equal(state.status, 'up_to_date');
+  assert.deepEqual(offers, []);
+  await manager.downloadUpdate();
+  assert.equal(updater.downloadCalls, 0);
 });
 
 test('does not automatically check or install when automatic updates are disabled', async () => {

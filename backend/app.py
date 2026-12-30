@@ -215,7 +215,10 @@ def create_app():
     # Health check endpoint
     @app.route('/health')
     def health_check():
-        return {'status': 'ok', 'message': 'EchoFlow AI PPT API is running'}
+        health = {'status': 'ok', 'message': 'EchoFlow SlideMates API is running'}
+        if app.config.get('DESKTOP_INSTANCE_ID'):
+            health['instance_id'] = app.config['DESKTOP_INSTANCE_ID']
+        return health
 
     # Access code verification
     @app.route('/api/access-code/check', methods=['GET'])
@@ -255,7 +258,7 @@ def create_app():
     @app.route('/')
     def index():
         return {
-            'name': 'EchoFlow AI PPT API',
+            'name': 'EchoFlow SlideMates API',
             'version': '1.0.0',
             'description': 'AI-powered PPT generation service',
             'endpoints': {
@@ -568,6 +571,9 @@ if __name__ == '__main__':
         print(f"LISTENING_ON:{port}", flush=True)
 
         if _acquire_instance_lock(app):
+            if os.getenv('DATABASE_PATH'):
+                from desktop_bootstrap import publish_desktop_endpoint
+                publish_desktop_endpoint(app, os.environ['DATABASE_PATH'], port)
             _reconcile_orphaned_tasks_on_startup()
             _cleanup_expired_template_pdfs_on_startup()
         else:
@@ -578,7 +584,7 @@ if __name__ == '__main__':
         logging.info(
             "\n"
             "╔══════════════════════════════════════╗\n"
-            "║   EchoFlow AI PPT API Server   ║\n"
+            "║    EchoFlow SlideMates API Server    ║\n"
             "╚══════════════════════════════════════╝\n"
             f"Server starting on: http://localhost:{port}\n"
             f"Output Language: {Config.OUTPUT_LANGUAGE}\n"
@@ -600,7 +606,7 @@ if __name__ == '__main__':
     logging.info(
         "\n"
         "╔══════════════════════════════════════╗\n"
-        "║   EchoFlow AI PPT API Server   ║\n"
+        "║    EchoFlow SlideMates API Server    ║\n"
         "╚══════════════════════════════════════╝\n"
         f"Server starting on: http://localhost:{port}\n"
         f"Output Language: {Config.OUTPUT_LANGUAGE}\n"

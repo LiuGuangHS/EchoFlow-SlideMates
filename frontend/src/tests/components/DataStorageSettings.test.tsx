@@ -15,14 +15,14 @@ describe('DataStorageSettings', () => {
   beforeEach(() => {
     Object.assign(electronApi, {
       getDataStorageInfo: vi.fn().mockResolvedValue({
-        dataRoot: 'C:\\Users\\Test\\AppData\\Roaming\\banana-slides-desktop',
+        dataRoot: 'C:\\Users\\Test\\AppData\\Roaming\\echoflow-slidemates',
         isDefault: true,
         hasDatabase: true,
         configurable: true,
       }),
-      chooseDataStorageDirectory: vi.fn().mockResolvedValue('D:\\Banana Slides Data'),
+      chooseDataStorageDirectory: vi.fn().mockResolvedValue('D:\\SlideMates Data'),
       inspectDataStorageDirectory: vi.fn().mockResolvedValue({
-        dataRoot: 'D:\\Banana Slides Data',
+        dataRoot: 'D:\\SlideMates Data',
         exists: true,
         writable: true,
         hasDatabase: true,
@@ -64,13 +64,13 @@ describe('DataStorageSettings', () => {
     expect(loadingSection).toHaveClass('min-h-[220px]');
 
     resolveInfo({
-      dataRoot: 'C:\\Users\\Test\\AppData\\Roaming\\banana-slides-desktop',
+      dataRoot: 'C:\\Users\\Test\\AppData\\Roaming\\echoflow-slidemates',
       isDefault: true,
       hasDatabase: true,
       configurable: true,
     });
 
-    expect(await screen.findByDisplayValue('C:\\Users\\Test\\AppData\\Roaming\\banana-slides-desktop')).toBeInTheDocument();
+    expect(await screen.findByDisplayValue('C:\\Users\\Test\\AppData\\Roaming\\echoflow-slidemates')).toBeInTheDocument();
     expect(screen.queryByRole('status')).not.toBeInTheDocument();
   });
 
@@ -90,7 +90,7 @@ describe('DataStorageSettings', () => {
   it('shows the current path and makes manual migration explicit', async () => {
     render(<DataStorageSettings />);
 
-    expect(await screen.findByDisplayValue('C:\\Users\\Test\\AppData\\Roaming\\banana-slides-desktop')).toBeInTheDocument();
+    expect(await screen.findByDisplayValue('C:\\Users\\Test\\AppData\\Roaming\\echoflow-slidemates')).toBeInTheDocument();
     expect(screen.getByText(/does not move or delete existing data automatically|不会自动移动或删除已有数据/)).toBeInTheDocument();
     expect(screen.getByText(/data, uploads, and exports|data、uploads、exports/)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Browse|浏览/ })).toHaveClass('shrink-0', 'whitespace-nowrap', 'text-sm');
@@ -101,15 +101,15 @@ describe('DataStorageSettings', () => {
   it('browses, validates an existing data directory, and applies it without initialization', async () => {
     const user = userEvent.setup();
     render(<DataStorageSettings />);
-    await screen.findByDisplayValue('C:\\Users\\Test\\AppData\\Roaming\\banana-slides-desktop');
+    await screen.findByDisplayValue('C:\\Users\\Test\\AppData\\Roaming\\echoflow-slidemates');
 
     await user.click(screen.getByRole('button', { name: /Browse|浏览/ }));
-    expect(screen.getByDisplayValue('D:\\Banana Slides Data')).toBeInTheDocument();
+    expect(screen.getByDisplayValue('D:\\SlideMates Data')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: /Save and restart|保存并重启/ }));
 
     await waitFor(() => {
-      expect(electronApi.inspectDataStorageDirectory).toHaveBeenCalledWith('D:\\Banana Slides Data');
-      expect(electronApi.applyDataStorageDirectory).toHaveBeenCalledWith('D:\\Banana Slides Data', false);
+      expect(electronApi.inspectDataStorageDirectory).toHaveBeenCalledWith('D:\\SlideMates Data');
+      expect(electronApi.applyDataStorageDirectory).toHaveBeenCalledWith('D:\\SlideMates Data', false);
     });
   });
 
@@ -124,7 +124,7 @@ describe('DataStorageSettings', () => {
     electronApi.chooseDataStorageDirectory.mockResolvedValue('D:\\Empty');
     const user = userEvent.setup();
     render(<DataStorageSettings />);
-    await screen.findByDisplayValue('C:\\Users\\Test\\AppData\\Roaming\\banana-slides-desktop');
+    await screen.findByDisplayValue('C:\\Users\\Test\\AppData\\Roaming\\echoflow-slidemates');
 
     await user.click(screen.getByRole('button', { name: /Browse|浏览/ }));
     await user.click(screen.getByRole('button', { name: /Save and restart|保存并重启/ }));
@@ -146,7 +146,7 @@ describe('DataStorageSettings', () => {
     electronApi.applyDataStorageDirectory.mockResolvedValue({ success: false, restarting: false });
     const user = userEvent.setup();
     render(<DataStorageSettings />);
-    await screen.findByDisplayValue('C:\\Users\\Test\\AppData\\Roaming\\banana-slides-desktop');
+    await screen.findByDisplayValue('C:\\Users\\Test\\AppData\\Roaming\\echoflow-slidemates');
 
     await user.click(screen.getByRole('button', { name: /Browse|浏览/ }));
     await user.click(screen.getByRole('button', { name: /Save and restart|保存并重启/ }));
@@ -160,7 +160,7 @@ describe('DataStorageSettings', () => {
     electronApi.applyDataStorageDirectory.mockRejectedValue({ message: 'Serialized IPC failure' });
     const user = userEvent.setup();
     render(<DataStorageSettings />);
-    await screen.findByDisplayValue('C:\\Users\\Test\\AppData\\Roaming\\banana-slides-desktop');
+    await screen.findByDisplayValue('C:\\Users\\Test\\AppData\\Roaming\\echoflow-slidemates');
 
     await user.click(screen.getByRole('button', { name: /Browse|浏览/ }));
     await user.click(screen.getByRole('button', { name: /Save and restart|保存并重启/ }));
@@ -173,7 +173,7 @@ describe('DataStorageSettings', () => {
     electronApi.applyDataStorageDirectory.mockRejectedValue('String IPC failure');
     const user = userEvent.setup();
     render(<DataStorageSettings />);
-    await screen.findByDisplayValue('C:\\Users\\Test\\AppData\\Roaming\\banana-slides-desktop');
+    await screen.findByDisplayValue('C:\\Users\\Test\\AppData\\Roaming\\echoflow-slidemates');
 
     await user.click(screen.getByRole('button', { name: /Browse|浏览/ }));
     await user.click(screen.getByRole('button', { name: /Save and restart|保存并重启/ }));
@@ -183,9 +183,9 @@ describe('DataStorageSettings', () => {
   });
 
   it('does not restart when inspection normalizes the edited path to the active path', async () => {
-    electronApi.chooseDataStorageDirectory.mockResolvedValue('C:\\Users\\Test\\AppData\\Roaming\\banana-slides-desktop\\.');
+    electronApi.chooseDataStorageDirectory.mockResolvedValue('C:\\Users\\Test\\AppData\\Roaming\\echoflow-slidemates\\.');
     electronApi.inspectDataStorageDirectory.mockResolvedValue({
-      dataRoot: 'C:\\Users\\Test\\AppData\\Roaming\\banana-slides-desktop',
+      dataRoot: 'C:\\Users\\Test\\AppData\\Roaming\\echoflow-slidemates',
       exists: true,
       writable: true,
       hasDatabase: true,
@@ -193,7 +193,7 @@ describe('DataStorageSettings', () => {
     });
     const user = userEvent.setup();
     render(<DataStorageSettings />);
-    await screen.findByDisplayValue('C:\\Users\\Test\\AppData\\Roaming\\banana-slides-desktop');
+    await screen.findByDisplayValue('C:\\Users\\Test\\AppData\\Roaming\\echoflow-slidemates');
 
     await user.click(screen.getByRole('button', { name: /Browse|浏览/ }));
     await user.click(screen.getByRole('button', { name: /Save and restart|保存并重启/ }));
@@ -205,7 +205,7 @@ describe('DataStorageSettings', () => {
   it('opens the active directory rather than an uncommitted edited path', async () => {
     const user = userEvent.setup();
     render(<DataStorageSettings />);
-    const input = await screen.findByDisplayValue('C:\\Users\\Test\\AppData\\Roaming\\banana-slides-desktop');
+    const input = await screen.findByDisplayValue('C:\\Users\\Test\\AppData\\Roaming\\echoflow-slidemates');
     await user.clear(input);
     await user.type(input, 'D:\\Uncommitted');
 

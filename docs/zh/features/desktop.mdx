@@ -15,20 +15,22 @@ description: "安装桌面应用、本地打包和发布验证"
 
 | 系统 | 产物 | 安装方式 |
 |------|------|----------|
-| Windows | `BananaSlides-<version>-Setup.exe` | 双击 NSIS 安装包，按向导安装 |
-| macOS | `BananaSlides-<version>.dmg` | 打开 DMG，将 Banana Slides 拖入 Applications |
-| Linux | `BananaSlides-<version>.AppImage` / `BananaSlides-<version>.deb` | AppImage 赋予执行权限后运行，或用系统包管理器安装 deb |
+| Windows | `EchoFlow-SlideMates-<version>-win-x64-Setup.exe` | 双击 NSIS 安装包，按向导安装 |
+| macOS | `EchoFlow-SlideMates-<version>-mac-arm64.dmg` | 打开 DMG，将 EchoFlow SlideMates 拖入 Applications |
+| Linux | `EchoFlow-SlideMates-<version>-linux-x86_64.AppImage` / `EchoFlow-SlideMates-<version>-linux-amd64.deb` | AppImage 赋予执行权限后运行，或用系统包管理器安装 deb |
 
 桌面版会把数据库、上传文件、素材和导出文件放在用户可写的数据存储目录，而不是安装包资源目录。升级应用前仍建议备份重要项目数据。
 
 ## 数据存储位置
+
+EchoFlow SlideMates 沿用 Banana Slides 的版本号，两款应用可以并排安装。Windows 默认按当前用户安装到 `%LOCALAPPDATA%\Programs\EchoFlow SlideMates`，数据保存在 `%APPDATA%\echoflow-slidemates`。自定义存储位置时，请为两款应用分别选择独立的目录。
 
 Windows 首次安装时，安装向导会分别显示“程序安装位置”和“数据存储位置”。程序安装位置只保存应用本身；数据存储位置保存项目数据库、生成图片、上传素材和导出缓存。macOS 和 Linux 首次启动时使用系统默认应用数据目录。
 
 所有桌面平台都可以在完整的「系统设置」页面查看和修改数据存储位置。新路径通过校验后，点击“保存并重启”才会生效。浏览器版和项目内的“全局设置”弹窗不显示此选项。
 
 <Warning>
-  Banana Slides 只负责校验和切换路径，不会自动复制或删除数据。选择不包含现有数据库的目录时，应用会明确提示该位置将作为全新数据目录使用。
+  EchoFlow SlideMates 只负责校验和切换路径，不会自动复制或删除数据。选择不包含现有数据库的目录时，应用会明确提示该位置将作为全新数据目录使用。
 </Warning>
 
 ### 手动迁移到其他磁盘
@@ -36,7 +38,7 @@ Windows 首次安装时，安装向导会分别显示“程序安装位置”和
 1. 在「设置 → 数据存储位置」点击“打开当前目录”，记下旧路径。
 2. 从系统托盘菜单选择“退出”。只关闭窗口会将应用隐藏到托盘，后端仍可能写入数据库。
 3. 将旧目录中的 `data/`、`uploads/`、`exports/` 完整复制到新目录；先复制，不要直接剪切或删除旧数据。
-4. 重新打开 Banana Slides，在系统设置中填写或选择新目录，然后点击“保存并重启”。
+4. 重新打开 EchoFlow SlideMates，在系统设置中填写或选择新目录，然后点击“保存并重启”。
 5. 确认历史项目、图片和素材均可正常打开后，再自行删除旧目录中的副本。
 
 数据存储位置不包含 Chromium 缓存、应用日志及少量启动配置，因此修改后系统默认应用数据目录仍会保留少量文件。v1 仅支持本地文件系统目录，不支持 Windows UNC 或其他网络共享路径。如果自定义磁盘在启动时不可访问，应用会要求选择其他目录或退出，不会静默切回默认目录。
@@ -137,7 +139,7 @@ npm run build:linux
 
 Windows 验证至少覆盖：
 
-1. 使用 GitHub Actions Windows runner 或本机 Windows 环境生成 `BananaSlides-<version>-Setup.exe`。
+1. 使用 GitHub Actions Windows runner 或本机 Windows 环境生成 `EchoFlow-SlideMates-<version>-win-x64-Setup.exe`。
 2. 安装包可打开，安装路径可选择，桌面/开始菜单快捷方式按配置创建。
 3. 启动应用后能看到桌面窗口和启动页，内置后端正常启动。
 4. 在应用内打开「设置」，保存一组模型配置后刷新仍能回显。
@@ -150,7 +152,7 @@ Windows 验证至少覆盖：
 
 macOS 验证至少覆盖：
 
-1. 在 macOS runner 或本机执行 `npm run build:mac`，生成 `BananaSlides-<version>.dmg`。
+1. 在 macOS runner 或本机执行 `npm run build:mac`，生成 `EchoFlow-SlideMates-<version>-mac-arm64.dmg`。
 2. 挂载 DMG 后应用图标和名称正确，可拖入 Applications。
 3. 从 Applications 启动应用；若系统提示未验证开发者，仅按单应用允许流程继续。
 4. 桌面窗口加载完成后，内置后端 `/health` 正常，前端请求使用桌面端实际后端端口。

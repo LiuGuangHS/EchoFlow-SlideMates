@@ -148,11 +148,11 @@ PPIO_API_KEY=your-key         # PPIO 派欧云
 AIPING_API_KEY=your-key       # AIPing 爱拼
 ```
 
-Banana Slides 会在运行时依赖中显式打包 LazyLLM 国内在线厂商 SDK：
+EchoFlow SlideMates 会在运行时依赖中显式打包 LazyLLM 国内在线厂商 SDK：
 `volcengine-python-sdk[ark]`（豆包/火山）、`dashscope`（通义千问/万相）、`zhipuai`（智谱 GLM）。
 LazyLLM 源码提供了 `lazyllm install online-advanced`，但当前 PyPI wheel 不一定把该组发布为标准 extra；本项目因此保留这些 SDK 的显式依赖。
 
-桌面版（PyInstaller 打包）会显式收集并注册 LazyLLM 的全部在线厂商（qwen、doubao、deepseek、glm、kimi、minimax、sensenova、siliconflow、ppio、aiping、openai）。LazyLLM 通过 `pkgutil.iter_modules` 动态发现供应商，在打包环境中该机制可能失效导致 `Unsupported source: xxx`；Banana Slides 会在 provider 初始化时显式导入全部供应商模块并校验配置的厂商名（同时打包各厂商 SDK：dashscope、zhipuai、volcenginesdkarkruntime、PyJWT），无需额外配置。
+桌面版（PyInstaller 打包）会显式收集并注册 LazyLLM 的全部在线厂商（qwen、doubao、deepseek、glm、kimi、minimax、sensenova、siliconflow、ppio、aiping、openai）。LazyLLM 通过 `pkgutil.iter_modules` 动态发现供应商，在打包环境中该机制可能失效导致 `Unsupported source: xxx`；EchoFlow SlideMates 会在 provider 初始化时显式导入全部供应商模块并校验配置的厂商名（同时打包各厂商 SDK：dashscope、zhipuai、volcenginesdkarkruntime、PyJWT），无需额外配置。
 
 ## EchoFlowAPI（推荐）
 

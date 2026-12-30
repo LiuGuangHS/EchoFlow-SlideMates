@@ -16,7 +16,7 @@ import logoUrl from '@/assets/logo.png';
 // 页面特有翻译 - AI 可以直接看到所有文案
 const historyI18n = {
   zh: {
-    home: { title: 'EchoFlow AI PPT', actions: { createProject: '创建新项目' }, tabs: { idea: '一句话生成' } },
+    home: { title: 'EchoFlow SlideMates', actions: { createProject: '创建新项目' }, tabs: { idea: '一句话生成' } },
     nav: {
       materialGenerate: '素材生成', materialCenter: '素材中心',
       history: '历史项目', settings: '设置', help: '帮助'
@@ -47,7 +47,7 @@ const historyI18n = {
     },
   },
   en: {
-    home: { title: 'EchoFlow AI PPT', actions: { createProject: 'Create New Project' }, tabs: { idea: 'One-click PPT' } },
+    home: { title: 'EchoFlow SlideMates', actions: { createProject: 'Create New Project' }, tabs: { idea: 'One-click PPT' } },
     nav: {
       materialGenerate: 'Generate Material', materialCenter: 'Material Center',
       history: 'History', settings: 'Settings', help: 'Help'
@@ -396,8 +396,8 @@ export const History: React.FC = () => {
       <aside className="hidden md:flex flex-col w-56 shrink-0 bg-white/72 dark:bg-background-secondary/90 border-r border-white/70 dark:border-border-primary backdrop-blur-2xl">
         <div className="flex items-center gap-3 px-5 h-16 border-b border-gray-100 dark:border-border-primary shrink-0">
           <img src={logoUrl} alt="logo" className="h-9 w-9 rounded-2xl object-contain" />
-          <span className="text-base font-black bg-gradient-to-r from-indigo-600 to-violet-600 bg-clip-text text-transparent tracking-tight">
-            EchoFlow AI PPT
+          <span className="text-base font-black leading-tight bg-gradient-to-r from-indigo-600 to-violet-600 bg-clip-text text-transparent tracking-tight">
+            EchoFlow SlideMates
           </span>
         </div>
 

@@ -105,6 +105,8 @@ def create_pages_batch(project_id):
     """
     POST /api/projects/{project_id}/pages/batch - Add multiple pages atomically
 
+    Set if_empty to true to initialize a draft without inserting duplicate pages on retry.
+
     Request body:
     {
         "pages": [
@@ -148,6 +150,15 @@ def create_pages_batch(project_id):
                 and not isinstance(page_data['description_content'], dict)
             ):
                 return bad_request(f"pages[{index}].description_content must be an object")
+
+        if data.get('if_empty') is True:
+            # Claim the empty draft in the same write transaction as the insertion.
+            claimed = Project.query.filter(
+                Project.id == project_id, ~Project.pages.any()
+            ).update({Project.updated_at: datetime.utcnow()}, synchronize_session=False)
+            if not claimed:
+                db.session.rollback()
+                return error_response('PROJECT_NOT_EMPTY', 'Project already has pages', 409)
 
         ordered_pages = sorted(
             enumerate(pages_data),
@@ -743,15 +754,13 @@ def edit_page_image(project_id, page_id):
             'completed': 0,
             'failed': 0
         })
-        db.session.add(task)
-        db.session.commit()
-        
         # Get app instance for background task
         app = current_app._get_current_object()
         
         # Submit background task
-        task_manager.submit_task(
-            task.id,
+        submitted = task_manager.submit_image_task(
+            task,
+            [page],
             edit_page_image_task,
             project_id,
             page_id,
@@ -763,8 +772,11 @@ def edit_page_image(project_id, page_id):
             original_description,
             additional_ref_images if additional_ref_images else None,
             str(temp_dir) if temp_dir else None,
-            app
+            app,
+            if_idle=data.get('if_idle') is True,
         )
+        if not submitted:
+            return error_response('PAGE_STATE_CHANGED', 'Selected page is busy', 409)
         
         # Return task_id immediately
         return success_response({
