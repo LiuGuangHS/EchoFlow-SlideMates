@@ -1,12 +1,12 @@
 # EchoFlow SlideMates Setup
 
-See the [EchoFlow SlideMates quickstart](https://github.com/LiuGuangHS/EchoFlowAI-PPT/blob/main/docs/quickstart.mdx).
+See the [EchoFlow SlideMates quickstart](https://github.com/LiuGuangHS/EchoFlow-SlideMates/blob/main/docs/quickstart.mdx).
 
 ## Install and Start Backend
 
 ```bash
-git clone https://github.com/LiuGuangHS/EchoFlowAI-PPT
-cd EchoFlowAI-PPT
+git clone https://github.com/LiuGuangHS/EchoFlow-SlideMates
+cd EchoFlow-SlideMates
 cp .env.example .env
 # Edit .env — at minimum set an AI provider key (see below)
 cd backend

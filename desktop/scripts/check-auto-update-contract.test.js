@@ -27,7 +27,7 @@ test('desktop packaging publishes the artifacts required by electron-updater', (
   assert.deepEqual(builderConfig.publish, {
     provider: 'github',
     owner: 'LiuGuangHS',
-    repo: 'EchoFlowAI-PPT',
+    repo: 'EchoFlow-SlideMates',
   });
   assert.ok(macTargets.includes('dmg'), 'macOS releases must keep the user-facing DMG');
   assert.ok(macTargets.includes('zip'), 'macOS auto-update requires a ZIP payload');

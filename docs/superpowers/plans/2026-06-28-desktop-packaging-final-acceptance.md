@@ -28,7 +28,7 @@ The work is complete only when every criterion below is satisfied.
 9. Desktop frontend API calls, image URL resolution, SSE or long-running task calls, and export/download calls target the bundled backend correctly when the frontend is loaded from a desktop file context.
 10. The desktop app stores database, upload, and export data in user-writable locations rather than read-only packaged resource directories.
 11. Existing desktop user databases from older builds are handled safely: startup must either run compatible migrations or repair required columns without destroying existing projects, templates, settings, pages, tasks, materials, and reference-file data.
-12. The auto-update check points to `LiuGuangHS/EchoFlowAI-PPT`, compares the current build to GitHub Releases safely, and does not show false updates for newer local builds.
+12. The auto-update check points to `LiuGuangHS/EchoFlow-SlideMates`, compares the current build to GitHub Releases safely, and does not show false updates for newer local builds.
 13. Electron security review items are addressed: renderer windows use context isolation, Node integration is disabled unless a narrowly justified exception is documented, and external URLs are validated before opening.
 14. The Windows packaging path can produce an installer artifact suitable for Windows users, such as an NSIS `.exe` setup file.
 15. The macOS packaging path can produce a `.dmg` artifact suitable for macOS users.

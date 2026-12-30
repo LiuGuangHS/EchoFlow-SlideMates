@@ -23,7 +23,7 @@ When you open a Pull Request, the PR template includes a CLA checkbox. Simply ch
 
 ### Reporting Bugs
 
-1. Check if the bug has already been reported in [Issues](https://github.com/LiuGuangHS/EchoFlowAI-PPT/issues)
+1. Check if the bug has already been reported in [Issues](https://github.com/LiuGuangHS/EchoFlow-SlideMates/issues)
 2. If not, create a new issue with:
    - A clear, descriptive title
    - Steps to reproduce the bug
@@ -63,8 +63,8 @@ When you open a Pull Request, the PR template includes a CLA checkbox. Simply ch
 
 ```bash
 # 克隆代码仓库
-git clone https://github.com/LiuGuangHS/EchoFlowAI-PPT.git
-cd banana-slides
+git clone https://github.com/LiuGuangHS/EchoFlow-SlideMates.git
+cd EchoFlow-SlideMates
 
 # 安装 uv（如果尚未安装）
 curl -LsSf https://astral.sh/uv/install.sh | sh

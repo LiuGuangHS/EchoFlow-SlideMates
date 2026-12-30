@@ -107,4 +107,4 @@ compression: normal
 publish:
   provider: github
   owner: LiuGuangHS
-  repo: EchoFlowAI-PPT
+  repo: EchoFlow-SlideMates

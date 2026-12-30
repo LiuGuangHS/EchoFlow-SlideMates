@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Github, Star, GitFork } from 'lucide-react';
 
-const GITHUB_REPO = 'LiuGuangHS/EchoFlowAI-PPT';
+const GITHUB_REPO = 'LiuGuangHS/EchoFlow-SlideMates';
 const GITHUB_URL = `https://github.com/${GITHUB_REPO}`;
 
 interface GithubStats {

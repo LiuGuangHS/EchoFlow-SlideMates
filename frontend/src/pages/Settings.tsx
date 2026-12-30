@@ -458,7 +458,7 @@ export const SettingsAbout: React.FC<{ t: SettingsTranslator }> = ({ t }) => {
               {t('settings.about.version')}: {appVersion.display}
             </div>
             <a
-              href="https://github.com/LiuGuangHS/EchoFlowAI-PPT"
+              href="https://github.com/LiuGuangHS/EchoFlow-SlideMates"
               target="_blank"
               rel="noopener noreferrer"
               className="inline-flex items-center gap-1 text-banana-700 dark:text-banana hover:underline"

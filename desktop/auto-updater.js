@@ -19,7 +19,7 @@ const {
 } = require('./update-settings');
 
 const REPO_OWNER = 'LiuGuangHS';
-const REPO_NAME = 'EchoFlowAI-PPT';
+const REPO_NAME = 'EchoFlow-SlideMates';
 const BUILD_META_PATH = path.join(__dirname, 'build-meta.json');
 const DEFAULT_INITIAL_CHECK_DELAY_MS = 5000;
 const DEFAULT_CHECK_INTERVAL_MS = 6 * 60 * 60 * 1000;

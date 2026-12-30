@@ -193,14 +193,30 @@ if (!(Test-Path $databasePath -PathType Leaf)) { Fail "Database was not created 
 if (!(Test-Path $uploadsPath -PathType Container)) { Fail "Uploads directory was not created in custom data root: $uploadsPath" }
 if (!(Test-Path $exportsPath -PathType Container)) { Fail "Exports directory was not created in custom data root: $exportsPath" }
 Write-Step "CustomDataDirectories=PASS"
+# A per-user install can hide writes that fail under Program Files.
+$backendDir = Join-Path $appExe.Directory.FullName "resources\backend"
+foreach ($relativePath in @("_internal\instance", "uploads")) {
+  $unexpectedPath = Join-Path $backendDir $relativePath
+  if (Test-Path -LiteralPath $unexpectedPath) {
+    Fail "Backend used the installation directory for data: $unexpectedPath"
+  }
+}
+Write-Step "InstallDirectoryClean=PASS"
 if (!(Test-Path $screenshotPath)) { Fail "Screenshot missing" }
 if ((Get-Item $screenshotPath).Length -lt 10000) { Fail "Screenshot is unexpectedly small" }
 
 try {
-  Invoke-WebRequest -UseBasicParsing -TimeoutSec 10 -Uri "http://127.0.0.1:$($result.backendPort)/health" |
+  $response = Invoke-WebRequest -UseBasicParsing -TimeoutSec 10 -Uri "http://127.0.0.1:$($result.backendPort)/health"
+  $response |
     Select-Object StatusCode,Content |
     Format-List |
     Out-File -Encoding UTF8 (Join-Path $OutDir "backend-health.txt")
+  $health = $response.Content | ConvertFrom-Json
+  $endpoint = Get-Content -Raw -Path (Join-Path $DataRoot "data\ppt-backend.json") | ConvertFrom-Json
+  if ($health.status -ne "ok" -or !$health.instance_id -or $endpoint.port -ne $result.backendPort -or $endpoint.instance_id -ne $health.instance_id) {
+    Fail "Desktop MCP endpoint does not match the running backend"
+  }
+  Write-Step "DesktopEndpoint=PASS"
 } catch {
   Fail "Backend health check failed: $($_.Exception.Message)"
 }

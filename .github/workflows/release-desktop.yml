@@ -11,7 +11,7 @@ on:
         required: false
         type: string
       version:
-        description: 'Desktop package version override, for example 0.3.0. Defaults to tag_name/current tag without v.'
+        description: 'Desktop package version override, for example 0.3.0. Defaults to the tag without v or the +build.N suffix.'
         required: false
         type: string
 
@@ -57,11 +57,14 @@ jobs:
           INPUT_VERSION: ${{ inputs.version }}
         run: |
           VERSION="${INPUT_VERSION:-}"
-          if [ -z "$VERSION" ] && [ -n "$INPUT_TAG_NAME" ]; then
-            VERSION="${INPUT_TAG_NAME#v}"
-          fi
-          if [ -z "$VERSION" ] && [ "$GITHUB_REF_TYPE" = "tag" ]; then
-            VERSION="${GITHUB_REF_NAME#v}"
+          if [ -z "$VERSION" ]; then
+            TAG_NAME="$INPUT_TAG_NAME"
+            if [ -z "$TAG_NAME" ] && [ "$GITHUB_REF_TYPE" = "tag" ]; then
+              TAG_NAME="$GITHUB_REF_NAME"
+            fi
+            # Same-version rebuilds have distinct Git tags and the upstream app version.
+            VERSION="${TAG_NAME#v}"
+            VERSION="${VERSION%%+build.*}"
           fi
           if [ -z "$VERSION" ]; then
             echo "No version override supplied; keeping desktop/package.json version."

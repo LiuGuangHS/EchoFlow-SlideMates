@@ -115,7 +115,7 @@ describe('DesktopTitleBar', () => {
 });
 
 describe('UpdateChecker', () => {
-  const releaseUrl = 'https://github.com/LiuGuangHS/EchoFlowAI-PPT/releases/tag/v1.0.0';
+  const releaseUrl = 'https://github.com/LiuGuangHS/EchoFlow-SlideMates/releases/tag/v1.0.0';
   const availableState = {
     status: 'update_available',
     currentVersion: '0.9.0',

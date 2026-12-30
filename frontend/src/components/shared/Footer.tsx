@@ -2,7 +2,7 @@ import React from 'react';
 import { BookOpen, Github } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
-const GITHUB_REPO = 'LiuGuangHS/EchoFlowAI-PPT';
+const GITHUB_REPO = 'LiuGuangHS/EchoFlow-SlideMates';
 const GITHUB_URL = `https://github.com/${GITHUB_REPO}`;
 const DOCS_URL = '';
 

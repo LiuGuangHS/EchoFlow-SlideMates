@@ -4,7 +4,7 @@
 
 - 分支：`feat/electron-desktop`
 - Worktree：`/home/aa/banana-slides-electron`
-- PR：https://github.com/LiuGuangHS/EchoFlowAI-PPT/pull/377
+- PR：https://github.com/LiuGuangHS/EchoFlow-SlideMates/pull/377
 
 ---
 

@@ -74,7 +74,7 @@ Each item is all-or-nothing.
    - Platform-specific dependencies are correct and large binary dependencies are justified or replaced.
 
 6. Security and auto-update correctness: 1.0 point
-   - Auto-update checks `LiuGuangHS/EchoFlowAI-PPT`.
+   - Auto-update checks `LiuGuangHS/EchoFlow-SlideMates`.
    - Update comparison avoids false updates for newer local builds.
    - Electron renderer security settings follow context isolation and disabled Node integration unless narrowly justified.
    - External URL opening is protocol-validated.

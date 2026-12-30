@@ -66,42 +66,27 @@ def set_sqlite_pragma(dbapi_conn, connection_record):
 
 def create_app():
     """Application factory"""
-    app = Flask(__name__)
-    
-    # Load configuration from Config class
+    # Resolve Electron's paths before creating directories. The packaged
+    # backend may live in a read-only installation such as Program Files.
+    db_path_env = os.getenv('DATABASE_PATH', '').strip()
+    if db_path_env:
+        db_path_env = os.path.abspath(db_path_env)
+    instance_dir = os.path.dirname(db_path_env or Config.db_path)
+    app = Flask(__name__, instance_path=instance_dir)
     app.config.from_object(Config)
 
     # Desktop DATABASE_PATH must win over any DATABASE_URL left in .env.
-    db_path_env = os.environ.get('DATABASE_PATH')
-    if db_path_env:
-        db_path_env = os.path.abspath(db_path_env.strip())
-
-    # Allow DATABASE_URL env var to override config at runtime (supports test isolation)
     database_url_env = os.getenv('DATABASE_URL')
-    if database_url_env and not db_path_env:
-        app.config['SQLALCHEMY_DATABASE_URI'] = database_url_env
-
-    # Ensure instance directory exists for the default SQLite path in Config
-    backend_dir = os.path.dirname(os.path.abspath(__file__))
-    instance_dir = os.path.join(backend_dir, 'instance')
-    os.makedirs(instance_dir, exist_ok=True)
-
-    # Ensure upload folder exists
-    project_root = os.path.dirname(backend_dir)
-    upload_folder = os.path.join(project_root, 'uploads')
-    os.makedirs(upload_folder, exist_ok=True)
-    app.config['UPLOAD_FOLDER'] = upload_folder
-    
-    # Desktop environment overrides (set by Electron python-manager)
-    upload_folder_env = os.environ.get('UPLOAD_FOLDER')
-    export_folder_env = os.environ.get('EXPORT_FOLDER')
-
     if db_path_env:
-        os.makedirs(os.path.dirname(db_path_env), exist_ok=True)
         app.config['SQLALCHEMY_DATABASE_URI'] = f'sqlite:///{Path(db_path_env).as_posix()}'
-    if upload_folder_env:
-        os.makedirs(upload_folder_env, exist_ok=True)
-        app.config['UPLOAD_FOLDER'] = upload_folder_env
+    elif database_url_env:
+        app.config['SQLALCHEMY_DATABASE_URI'] = database_url_env
+    os.makedirs(app.instance_path, exist_ok=True)
+
+    app.config['UPLOAD_FOLDER'] = os.getenv('UPLOAD_FOLDER') or app.config['UPLOAD_FOLDER']
+    os.makedirs(app.config['UPLOAD_FOLDER'], exist_ok=True)
+
+    export_folder_env = os.environ.get('EXPORT_FOLDER')
     if export_folder_env:
         os.makedirs(export_folder_env, exist_ok=True)
         app.config['EXPORT_FOLDER'] = export_folder_env

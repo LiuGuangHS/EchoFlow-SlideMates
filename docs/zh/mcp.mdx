@@ -40,7 +40,7 @@ uv pip install --python cli/.venv/bin/python -r cli/echoflow_ppt_mcp.py
       "command": "uv",
       "args": [
         "run", "--no-project", "--script",
-        "/path/to/EchoFlowAI-PPT/cli/echoflow_ppt_mcp.py",
+        "/path/to/EchoFlow-SlideMates/cli/echoflow_ppt_mcp.py",
         "--base-url", "http://127.0.0.1:5011"
       ]
     }
@@ -48,15 +48,15 @@ uv pip install --python cli/.venv/bin/python -r cli/echoflow_ppt_mcp.py
 }
 ```
 
-使用提前安装的独立环境时，`command` 改成 `/path/to/EchoFlowAI-PPT/cli/.venv/bin/python`，从 `args` 中移除开头的 `run`、`--no-project` 和 `--script`，保留脚本绝对路径和后端参数。
+使用提前安装的独立环境时，`command` 改成 `/path/to/EchoFlow-SlideMates/cli/.venv/bin/python`，从 `args` 中移除开头的 `run`、`--no-project` 和 `--script`，保留脚本绝对路径和后端参数。
 
 如果 AgentMates 运行在 Windows，而仓库和后端都在 WSL 中，先在 WSL 里装好上述独立环境。将配置中的 `command` 改为 `wsl.exe`，将 `args` 替换为下面的数组。将 `Ubuntu` 和两个绝对路径换成实际值。
 
 ```json
 [
   "-d", "Ubuntu", "--exec",
-  "/path/to/EchoFlowAI-PPT/cli/.venv/bin/python",
-  "/path/to/EchoFlowAI-PPT/cli/echoflow_ppt_mcp.py",
+  "/path/to/EchoFlow-SlideMates/cli/.venv/bin/python",
+  "/path/to/EchoFlow-SlideMates/cli/echoflow_ppt_mcp.py",
   "--base-url", "http://127.0.0.1:5011"
 ]
 ```
@@ -64,7 +64,7 @@ uv pip install --python cli/.venv/bin/python -r cli/echoflow_ppt_mcp.py
 连接桌面版时，将 `--base-url` 和地址换为 `--desktop-root` 和 PPT 设置里显示的数据目录。例如客户端和桌面版都运行在 Windows 时，使用 uv 启动的参数可以这样填。
 
 ```json
-["run", "--no-project", "--script", "D:/Work/EchoFlowAI-PPT/cli/echoflow_ppt_mcp.py", "--desktop-root", "D:/EchoFlow SlideMates"]
+["run", "--no-project", "--script", "D:/Work/EchoFlow-SlideMates/cli/echoflow_ppt_mcp.py", "--desktop-root", "D:/EchoFlow SlideMates"]
 ```
 
 使用含本次代码的桌面后端并保持应用运行。它会在数据目录的 `data/ppt-backend.json` 发布端口和本次启动的实例标识。MCP 每次调用前会检查实例，应用重启后自动读取新端口。

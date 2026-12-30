@@ -227,7 +227,7 @@ const renderSetupPage: PageRenderer = ({ t, lang, navigate, onClose }) => {
           <h4 className="font-semibold text-gray-800 dark:text-foreground-primary">{t('guide.s4')}</h4>
           <p className="text-sm text-gray-600 dark:text-foreground-tertiary">{t('guide.s4d')}</p>
         </div>
-        <a href="https://github.com/LiuGuangHS/EchoFlowAI-PPT/issues" target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 text-sm text-banana-600 hover:text-banana-700 font-medium">
+        <a href="https://github.com/LiuGuangHS/EchoFlow-SlideMates/issues" target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 text-sm text-banana-600 hover:text-banana-700 font-medium">
           <ExternalLink size={14} />
           {t('guide.issueLink')}
         </a>
@@ -347,7 +347,7 @@ const renderGalleryPage: PageRenderer = ({ t, showcaseIdx, setShowcaseIdx }) => 
       </div>
 
       <div className="text-center pt-4">
-        <a href="https://github.com/LiuGuangHS/EchoFlowAI-PPT/issues/2" target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 text-sm text-banana-600 hover:text-banana-700 font-medium">
+        <a href="https://github.com/LiuGuangHS/EchoFlow-SlideMates/issues/2" target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 text-sm text-banana-600 hover:text-banana-700 font-medium">
           <ExternalLink size={14} />
           {t('guide.galleryMore')}
         </a>
@@ -430,7 +430,7 @@ export const HelpModal: React.FC<HelpModalProps> = ({ isOpen, onClose }) => {
             )}
           </div>
 
-          <a href="https://github.com/LiuGuangHS/EchoFlowAI-PPT" target="_blank" rel="noopener noreferrer" className="text-sm text-gray-500 dark:text-foreground-tertiary hover:text-gray-700 dark:hover:text-gray-200 flex items-center gap-1">
+          <a href="https://github.com/LiuGuangHS/EchoFlow-SlideMates" target="_blank" rel="noopener noreferrer" className="text-sm text-gray-500 dark:text-foreground-tertiary hover:text-gray-700 dark:hover:text-gray-200 flex items-center gap-1">
             <ExternalLink size={14} />
             GitHub
           </a>
