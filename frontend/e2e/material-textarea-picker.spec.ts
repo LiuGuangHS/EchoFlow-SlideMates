@@ -100,8 +100,7 @@ test.describe('MarkdownTextarea upload dropdown - Home (mock)', () => {
     await imageBtn.click()
     await expect(page.getByText(/Local upload|本地上传/)).toBeVisible()
 
-    // Click on the backdrop to dismiss
-    await page.locator('.fixed.inset-0').first().click()
+    await page.mouse.click(12, 100)
     await expect(page.getByText(/Local upload|本地上传/)).not.toBeVisible()
   })
 
@@ -115,10 +114,51 @@ test.describe('MarkdownTextarea upload dropdown - Home (mock)', () => {
     // MaterialSelector modal should appear
     await expect(page.getByText(/Select Material|选择素材/)).toBeVisible()
 
-    // Materials should be displayed in the modal's grid (max-h-96 distinguishes it)
-    const materialGrid = page.locator('.grid.grid-cols-4.max-h-96')
+    const materialGrid = page.getByRole('group', { name: /素材列表|Materials/ })
     await expect(materialGrid).toBeVisible()
-    await expect(materialGrid.locator('> div')).toHaveCount(2)
+    await expect(materialGrid.getByRole('img')).toHaveCount(2)
+  })
+
+  test('preserves a multi-selection across project filters and drops a deleted material', async ({ page }) => {
+    const first = { ...mockMaterials[0], caption: 'sunset.png' }
+    const second = { ...mockMaterials[1], caption: 'mountain.jpg' }
+    let removed = false
+    await page.route('**/api/projects?*', route => route.fulfill({ json: {
+      data: { projects: [{ id: 'a', project_title: 'A' }, { project_id: 'b', project_title: 'B' }] },
+    } }))
+    await page.route('**/api/materials?*', route => route.fulfill({ json: {
+      data: { materials: removed ? [second] : [first, second] },
+    } }))
+    await page.route('**/api/projects/a/materials', route => route.fulfill({ json: {
+      data: { materials: removed ? [] : [first] },
+    } }))
+    await page.route('**/api/projects/b/materials', route => route.fulfill({ json: {
+      data: { materials: [second] },
+    } }))
+    await page.route('**/api/materials/mat-1', route => {
+      removed = route.request().method() === 'DELETE'
+      return route.fulfill({ json: { success: removed } })
+    })
+
+    await page.locator('[title="上传图片"], [title="Upload image"]').first().click()
+    await page.getByText(/Select from library|从素材库选择/).click()
+    const dialog = page.getByRole('dialog')
+    const filter = dialog.getByRole('combobox')
+    const confirm = dialog.getByRole('button', { name: /确认|Confirm/ })
+    await filter.selectOption('a')
+    await dialog.getByRole('button', { name: 'sunset.png' }).click()
+    await filter.selectOption('b')
+    await dialog.getByRole('button', { name: 'mountain.jpg' }).click()
+    await expect(confirm).toContainText('(2)')
+    await filter.selectOption('a')
+    await expect(dialog.getByRole('button', { name: 'sunset.png' })).toHaveAttribute('aria-pressed', 'true')
+    await dialog.getByRole('button', { name: /删除素材|Delete material/ }).click()
+    await expect(confirm).toContainText('(1)')
+    await expect(dialog.getByRole('button', { name: 'sunset.png' })).toHaveCount(0)
+    await confirm.click()
+    const chips = page.locator('[contenteditable="true"]').first().locator('.md-chip')
+    await expect(chips).toHaveCount(1)
+    await expect(chips).toContainText('mountain')
   })
 
   test('selecting material inserts image chip into textarea', async ({ page }) => {
@@ -130,9 +170,9 @@ test.describe('MarkdownTextarea upload dropdown - Home (mock)', () => {
     await page.getByText(/Select from library|从素材库选择/).click()
 
     // Wait for modal and select first material
-    const materialGrid = page.locator('.grid.grid-cols-4.max-h-96')
+    const materialGrid = page.getByRole('group', { name: /素材列表|Materials/ })
     await expect(materialGrid).toBeVisible()
-    await materialGrid.locator('> div').first().click()
+    await materialGrid.getByRole('button', { name: 'sunset.png' }).click()
 
     // Confirm selection
     await page.getByRole('button', { name: /Confirm|确认/ }).click()
@@ -171,10 +211,7 @@ test.describe('MarkdownTextarea upload dropdown - OutlineEditor (mock)', () => {
   })
 
   test('outline card edit mode shows upload dropdown with library option', async ({ page }) => {
-    // Find the outline card's edit button (p-1.5 text-gray-500 with Edit2 icon)
-    // The card contains "Page One" title text
-    // Use the edit button that is inside the flex-shrink-0 container
-    const editBtn = page.locator('.flex-shrink-0.flex.gap-2 button').first()
+    const editBtn = page.getByRole('button', { name: /^(编辑|Edit)$/ }).first()
     await editBtn.click()
 
     // Now in edit mode - MarkdownTextarea should be visible
@@ -185,8 +222,7 @@ test.describe('MarkdownTextarea upload dropdown - OutlineEditor (mock)', () => {
     const imageBtn = page.locator('[title="上传图片"], [title="Upload image"]').first()
     await imageBtn.click()
 
-    // Dropdown menu should appear (positioned above the button)
-    const dropdownMenu = page.locator('.absolute.bottom-full')
+    const dropdownMenu = page.getByRole('menu')
     await expect(dropdownMenu).toBeVisible()
     await expect(dropdownMenu.getByText(/Local upload|本地上传/)).toBeVisible()
     await expect(dropdownMenu.getByText(/Select from library|从素材库选择/)).toBeVisible()

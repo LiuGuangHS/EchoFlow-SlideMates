@@ -1,11 +1,13 @@
-import { useEffect, useState } from 'react';
-import { ArrowUpRight, Download, RefreshCw, Rocket } from 'lucide-react';
+import { useState } from 'react';
+import { Download, RefreshCw, Rocket } from 'lucide-react';
+import { availableUpdate, useDesktopUpdates } from '@/hooks/useDesktopUpdates';
 import { useT } from '@/hooks/useT';
-import { DESKTOP_TITLEBAR_HEIGHT, isDesktop } from '@/utils';
-import type { DesktopUpdateCheckResult, DesktopUpdateElectronApi } from '@/types/desktopUpdate';
+import { DESKTOP_TITLEBAR_HEIGHT } from '@/utils';
+import type { DesktopUpdateCheckResult } from '@/types/desktopUpdate';
 import { Button } from './Button';
-import { Markdown } from './Markdown';
 import { Modal } from './Modal';
+import { ProgressBar } from './ProgressBar';
+import { ReleaseNotes } from './ReleaseNotes';
 
 const updateI18n = {
   zh: {
@@ -49,55 +51,14 @@ export function UpdateChecker() {
   const [actionError, setActionError] = useState('');
   const t = useT(updateI18n);
 
-  useEffect(() => {
-    if (!isDesktop) return;
-    const electronApi = (window as typeof window & { electronAPI?: DesktopUpdateElectronApi }).electronAPI;
-    if (!electronApi) return;
-    let disposed = false;
-    const applyState = (state: DesktopUpdateCheckResult) => {
-      if (!disposed) setUpdateState(state);
-    };
-    const unsubscribe = electronApi.onUpdateStatus?.(applyState);
-
-    if (electronApi.getUpdateState) {
-      electronApi.getUpdateState().then(applyState).catch(() => undefined);
-    } else {
-      const timer = window.setTimeout(() => {
-        electronApi.checkForUpdates().then(applyState).catch(() => undefined);
-      }, 5000);
-      return () => {
-        disposed = true;
-        window.clearTimeout(timer);
-        unsubscribe?.();
-      };
-    }
-
-    return () => {
-      disposed = true;
-      unsubscribe?.();
-    };
-  }, []);
-
-  if (!isDesktop) return null;
-
-  const update = updateState?.update;
-  const isAutomaticPrompt = updateState?.checkSource === 'automatic';
-  const isActionable = updateState?.status === 'update_available'
-    || updateState?.status === 'downloading'
-    || updateState?.status === 'update_downloaded'
-    || updateState?.status === 'error';
-  const isOpen = !!update
-    && isAutomaticPrompt
-    && isActionable
-    && deferredVersion !== update.version;
-
+  const { api, run } = useDesktopUpdates('automatic', setUpdateState);
+  const update = availableUpdate(updateState);
   if (!update) return null;
 
-  const electronApi = (window as typeof window & { electronAPI?: DesktopUpdateElectronApi }).electronAPI;
+  const isOpen = updateState?.checkSource === 'automatic' && deferredVersion !== update.version;
   const isDownloading = updateState?.status === 'downloading';
   const isDownloaded = updateState?.status === 'update_downloaded';
   const progress = Math.max(0, Math.min(100, updateState?.progress?.percent || 0));
-  const releaseNotes = update.notes.trim();
 
   const handleLater = () => {
     setDeferredVersion(update.version);
@@ -106,26 +67,19 @@ export function UpdateChecker() {
 
   const handleChangelog = async () => {
     try {
-      await electronApi?.openExternal(update.url);
+      await api?.openExternal(update.url);
     } catch {
       setActionError(t('failed'));
     }
   };
 
   const handlePrimaryAction = async () => {
-    if (!electronApi || actionPending || isDownloading) return;
+    if (actionPending || !updateState) return;
     setActionPending(true);
     setActionError('');
     try {
-      if (isDownloaded && electronApi.installUpdate) {
-        const result = await electronApi.installUpdate();
-        if (!result.success) throw new Error(result.error || 'UPDATE_INSTALL_FAILED');
-      } else if (updateState?.canAutoUpdate && electronApi.downloadUpdate) {
-        setUpdateState(await electronApi.downloadUpdate());
-      } else {
-        await electronApi.openExternal(update.url);
-        setDeferredVersion(update.version);
-      }
+      const result = await run({ ...updateState, downloadUrl: update.url });
+      if (result === 'external') setDeferredVersion(update.version);
     } catch {
       setActionError(t('failed'));
     } finally {
@@ -142,54 +96,33 @@ export function UpdateChecker() {
   return (
     <Modal isOpen={isOpen} onClose={handleLater} title={t('title')} size="md">
       <div className="space-y-5">
-        <div className="flex items-start gap-4 rounded-2xl bg-banana-50 p-4 dark:bg-banana-950/20">
-          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-banana-500 text-white shadow-sm">
+        <div className="flex items-start gap-4 rounded-2xl bg-action-tint p-4">
+          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-action text-white shadow-sm">
             <Rocket size={22} aria-hidden="true" />
           </div>
           <div className="min-w-0 pt-0.5">
-            <p className="text-base font-semibold text-gray-900 dark:text-foreground-primary">
+            <p className="text-base font-semibold text-foreground">
               {isDownloaded ? t('ready') : t('versionAvailable', { version: update.version })}
             </p>
             {isDownloaded && (
-              <p className="mt-1 text-sm text-gray-600 dark:text-foreground-secondary">
+              <p className="mt-1 text-sm text-foreground-secondary">
                 {t('readyDescription')}
               </p>
             )}
           </div>
         </div>
 
-        {releaseNotes && (
-          <section aria-label={t('summary')} className="space-y-2">
-            <h3 className="text-sm font-semibold text-gray-900 dark:text-foreground-primary">
-              {t('summary')}
-            </h3>
-            <div className="max-h-52 overflow-y-auto rounded-2xl border border-gray-200 bg-gray-50 px-4 py-3 text-sm text-gray-700 dark:border-border-primary dark:bg-background-secondary dark:text-foreground-secondary">
-              <Markdown>{releaseNotes}</Markdown>
-            </div>
-          </section>
-        )}
-
-        <button
-          type="button"
-          onClick={handleChangelog}
-          className="inline-flex items-center gap-1.5 text-sm font-medium text-banana-700 hover:text-banana-800 hover:underline dark:text-banana-300 dark:hover:text-banana-200"
-        >
-          {t('changelog')}
-          <ArrowUpRight size={15} aria-hidden="true" />
-        </button>
+        <ReleaseNotes
+          notes={update.notes} title={t('summary')} changelogLabel={t('changelog')} onChangelog={handleChangelog}
+        />
 
         {isDownloading && (
           <div className="space-y-2" aria-live="polite">
-            <div className="flex items-center justify-between text-sm text-gray-600 dark:text-foreground-secondary">
+            <div className="flex items-center justify-between text-sm text-foreground-secondary">
               <span>{t('downloading')}</span>
               <span>{t('downloadProgress', { progress: String(Math.round(progress)) })}</span>
             </div>
-            <div className="h-2 overflow-hidden rounded-full bg-gray-200 dark:bg-gray-700">
-              <div
-                className="h-full rounded-full bg-banana-500 transition-[width] duration-300"
-                style={{ width: `${progress}%` }}
-              />
-            </div>
+            <ProgressBar label={t('downloading')} value={progress} />
           </div>
         )}
 

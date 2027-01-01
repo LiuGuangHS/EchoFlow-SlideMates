@@ -83,6 +83,8 @@ export function useT<T extends Translations>(translations: T) {
     }
     
     // 组件内没找到，fallback 到全局翻译（保持原始参数传递）
-    return globalT(key, defaultOrParams as any);
+    return typeof defaultOrParams === 'string'
+      ? globalT(key, { defaultValue: defaultOrParams })
+      : globalT(key, params ?? {});
   };
 }

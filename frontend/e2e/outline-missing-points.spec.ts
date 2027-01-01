@@ -35,6 +35,6 @@ test('outline page renders when a page has no points field', async ({ page }) =>
   await page.waitForLoadState('networkidle')
 
   // The card must render its title (proves no blank-screen crash).
-  await expect(page.getByText('Pointless Cover')).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Pointless Cover', exact: true })).toBeVisible()
   expect(pageErrors, `unexpected page errors: ${pageErrors.join(' | ')}`).toEqual([])
 })

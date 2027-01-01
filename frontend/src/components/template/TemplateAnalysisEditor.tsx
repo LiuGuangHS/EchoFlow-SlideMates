@@ -2,7 +2,8 @@ import React, { useState } from 'react';
 import { RefreshCw, Save, AlertTriangle } from 'lucide-react';
 import { Button } from '@/components/shared/Button';
 import { useT } from '@/hooks/useT';
-import { cn } from '@/utils';
+import { Input } from '@/components/shared/Input';
+import { Textarea } from '@/components/shared/Textarea';
 import type { TemplateAsset, TemplateAnalysis, TemplateRegion } from '@/types';
 
 const i18n = {
@@ -78,6 +79,8 @@ const emptyAnalysis: TemplateAnalysis = {
 const withDefaults = (a?: TemplateAnalysis | null): TemplateAnalysis => ({
   ...emptyAnalysis,
   ...(a ?? {}),
+  text_regions: a?.text_regions ?? [],
+  image_regions: a?.image_regions ?? [],
 });
 
 export interface TemplateAnalysisEditorProps {
@@ -149,8 +152,8 @@ export const TemplateAnalysisEditor: React.FC<TemplateAnalysisEditorProps> = ({
     try {
       const finalDraft: TemplateAnalysis = {
         ...draft,
-        style_keywords: keywordsText.split(',').map((s) => s.trim()).filter(Boolean),
-        color_palette: paletteText.split(',').map((s) => s.trim()).filter(Boolean),
+        style_keywords: keywordsText.split(/[,，]/).map((s) => s.trim()).filter(Boolean),
+        color_palette: paletteText.split(/[,，]/).map((s) => s.trim()).filter(Boolean),
       };
       await onSave(finalDraft, notes);
     } finally {
@@ -167,177 +170,85 @@ export const TemplateAnalysisEditor: React.FC<TemplateAnalysisEditorProps> = ({
     }
   };
 
-  const labelCls = 'mb-1 block text-xs font-medium text-gray-600 dark:text-gray-300';
-  const inputCls =
-    'w-full rounded-lg border border-gray-200 bg-white px-2.5 py-1.5 text-sm text-gray-800 outline-none focus:border-banana-500 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100';
-
-  const renderRegions = (field: 'text_regions' | 'image_regions') => (
-    <div className="space-y-2">
-      {draft[field].map((region, idx) => (
-        <div key={idx} className="flex items-center gap-2">
-          <input
-            className={inputCls}
-            placeholder={t('tae.regionName')}
-            value={region.name}
-            onChange={(e) => updateRegion(field, idx, 'name', e.target.value)}
-          />
-          <input
-            className={inputCls}
-            placeholder={t('tae.regionPosition')}
-            value={region.position}
-            onChange={(e) => updateRegion(field, idx, 'position', e.target.value)}
-          />
-          <input
-            className={inputCls}
-            placeholder={t('tae.regionSize')}
-            value={region.size}
-            onChange={(e) => updateRegion(field, idx, 'size', e.target.value)}
-          />
-          <button
-            type="button"
-            onClick={() => removeRegion(field, idx)}
-            className="shrink-0 text-xs text-red-500 hover:text-red-600"
-          >
-            {t('tae.remove')}
-          </button>
-        </div>
-      ))}
-      <button
-        type="button"
-        onClick={() => addRegion(field)}
-        className="text-xs text-banana-600 hover:text-banana-700"
-      >
-        + {t('tae.addRegion')}
-      </button>
-    </div>
-  );
+  const analyzing = reanalyzing || asset.analysis_status === 'pending' || asset.analysis_status === 'processing';
+  const regionFields = [
+    ['name', 'tae.regionName'], ['position', 'tae.regionPosition'], ['size', 'tae.regionSize'],
+  ] as const;
 
   return (
-    <div
-      className={cn(
-        'space-y-3 rounded-xl border p-4',
-        failed
-          ? 'border-red-400 bg-red-50/50 dark:border-red-700 dark:bg-red-900/10'
-          : 'border-gray-200 dark:border-gray-700'
-      )}
-    >
+    <div className="space-y-4 p-1">
       {failed && (
-        <div className="flex items-center gap-2 text-sm text-red-600 dark:text-red-400">
-          <AlertTriangle size={16} />
-          <span>{t('tae.failedHint')}</span>
+        <div className="flex items-center gap-2 text-sm text-error">
+          <AlertTriangle size={16} /><span>{t('tae.failedHint')}</span>
         </div>
       )}
-
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-        <div>
-          <label className={labelCls}>{t('tae.role')}</label>
-          <input
-            className={inputCls}
-            value={draft.template_role}
-            onChange={(e) => updateField('template_role', e.target.value)}
-          />
-        </div>
-        <div>
-          <label className={labelCls}>{t('tae.layout')}</label>
-          <input
-            className={inputCls}
-            value={draft.layout_structure}
-            onChange={(e) => updateField('layout_structure', e.target.value)}
-          />
-        </div>
-        <div>
-          <label className={labelCls}>{t('tae.capacity')}</label>
-          <select
-            className={inputCls}
-            value={draft.content_capacity}
-            onChange={(e) =>
-              updateField('content_capacity', e.target.value as TemplateAnalysis['content_capacity'])
-            }
-          >
-            {levelOptions.map((lv) => (
-              <option key={lv} value={lv}>
-                {t(`tae.${lv}`)}
-              </option>
-            ))}
-          </select>
-        </div>
-        <div>
-          <label className={labelCls}>{t('tae.density')}</label>
-          <select
-            className={inputCls}
-            value={draft.visual_density}
-            onChange={(e) =>
-              updateField('visual_density', e.target.value as TemplateAnalysis['visual_density'])
-            }
-          >
-            {levelOptions.map((lv) => (
-              <option key={lv} value={lv}>
-                {t(`tae.${lv}`)}
-              </option>
-            ))}
-          </select>
-        </div>
+        <Input
+          label={t('tae.role')} value={draft.template_role}
+          onChange={event => updateField('template_role', event.target.value)}
+        />
+        <Input
+          label={t('tae.layout')} value={draft.layout_structure}
+          onChange={event => updateField('layout_structure', event.target.value)}
+        />
+        {(['content_capacity', 'visual_density'] as const).map(field => (
+          <label key={field} className="space-y-2 text-sm font-medium text-foreground-secondary">
+            <span>{t(field === 'content_capacity' ? 'tae.capacity' : 'tae.density')}</span>
+            <select
+              className="field block h-10 w-full" value={draft[field]}
+              onChange={event => updateField(field, event.target.value as TemplateAnalysis[typeof field])}
+            >
+              {levelOptions.map(level => <option key={level} value={level}>{t('tae.' + level)}</option>)}
+            </select>
+          </label>
+        ))}
       </div>
-
-      <div>
-        <label className={labelCls}>{t('tae.textRegions')}</label>
-        {renderRegions('text_regions')}
-      </div>
-      <div>
-        <label className={labelCls}>{t('tae.imageRegions')}</label>
-        {renderRegions('image_regions')}
-      </div>
-
+      {(['text_regions', 'image_regions'] as const).map(field => (
+        <fieldset key={field} className="min-w-0 space-y-2 border-t border-border-secondary">
+          <legend className="pr-3 text-sm font-medium text-foreground-secondary">
+            {t(field === 'text_regions' ? 'tae.textRegions' : 'tae.imageRegions')}
+          </legend>
+          {draft[field].map((region, index) => (
+            <div key={index} className="grid grid-cols-[repeat(3,minmax(0,1fr))_auto] items-center gap-2">
+              {regionFields.map(([key, label]) => (
+                <input
+                  key={key} className="field w-full px-2 text-xs" placeholder={t(label)} aria-label={t(label)}
+                  value={region[key]} onChange={event => updateRegion(field, index, key, event.target.value)}
+                />
+              ))}
+              <button type="button" className="text-xs text-error" onClick={() => removeRegion(field, index)}>
+                {t('tae.remove')}
+              </button>
+            </div>
+          ))}
+          <button type="button" className="min-h-8 text-sm text-action hover:underline" onClick={() => addRegion(field)}>
+            + {t('tae.addRegion')}
+          </button>
+        </fieldset>
+      ))}
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-        <div>
-          <label className={labelCls}>
-            {t('tae.keywords')} <span className="text-gray-400">({t('tae.commaHint')})</span>
-          </label>
-          <input
-            className={inputCls}
-            value={keywordsText}
-            onChange={(e) => setKeywordsText(e.target.value)}
-          />
-        </div>
-        <div>
-          <label className={labelCls}>
-            {t('tae.palette')} <span className="text-gray-400">({t('tae.commaHint')})</span>
-          </label>
-          <input
-            className={inputCls}
-            value={paletteText}
-            onChange={(e) => setPaletteText(e.target.value)}
-          />
-        </div>
-      </div>
-
-      <div>
-        <label className={labelCls}>{t('tae.notes')}</label>
-        <textarea
-          className={cn(inputCls, 'min-h-[64px] resize-y')}
-          value={notes}
-          onChange={(e) => setNotes(e.target.value)}
+        <Input
+          label={t('tae.keywords') + ' (' + t('tae.commaHint') + ')'}
+          value={keywordsText} onChange={event => setKeywordsText(event.target.value)}
+        />
+        <Input
+          label={t('tae.palette') + ' (' + t('tae.commaHint') + ')'}
+          value={paletteText} onChange={event => setPaletteText(event.target.value)}
         />
       </div>
-
-      <div className="flex items-center justify-end gap-2 pt-1">
+      <Textarea
+        label={t('tae.notes')} className="min-h-16" rows={2}
+        value={notes} onChange={event => setNotes(event.target.value)}
+      />
+      <div className="flex flex-wrap justify-end gap-2">
         <Button
-          variant="secondary"
-          size="sm"
-          icon={<RefreshCw size={14} />}
-          loading={reanalyzing}
-          onClick={handleReanalyze}
+          variant="secondary" size="sm" icon={<RefreshCw size={14} />}
+          loading={analyzing} disabled={saving} onClick={handleReanalyze}
         >
           {t('tae.reanalyze')}
         </Button>
-        <Button
-          variant="primary"
-          size="sm"
-          icon={<Save size={14} />}
-          loading={saving}
-          onClick={handleSave}
-        >
-          {saving ? t('tae.saving') : t('tae.save')}
+        <Button size="sm" icon={<Save size={14} />} loading={saving} onClick={handleSave}>
+          {t(saving ? 'tae.saving' : 'tae.save')}
         </Button>
       </div>
     </div>

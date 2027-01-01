@@ -507,6 +507,74 @@ test.describe('Page properties drawer - UI (mock)', () => {
     await expect(drawer(page)).toBeVisible()
   })
 
+  test('finishes a delayed paste in the original field and page after switching slides', async ({ page }) => {
+    const project = mockProject()
+    await mockPreview(page, project)
+    await openDrawerByDefault(page)
+    await page.route('**/api/settings', route => route.fulfill({
+      json: { success: true, data: { description_extra_fields: ['配图与素材'] } },
+    }))
+
+    let release!: () => void
+    const waiting = new Promise<void>(resolve => { release = resolve })
+    const upload = page.waitForRequest('**/materials/upload**')
+    await page.route('**/materials/upload**', async route => {
+      await waiting
+      await route.fulfill({ json: { success: true, data: { url: '/files/materials/city.jpg', caption: '街景' } } })
+    })
+    const saved = new Map<string, { text: string; extra_fields?: Record<string, string> }>()
+    await page.route('**/pages/*/description', async route => {
+      const pageId = route.request().url().split('/').at(-2)!
+      saved.set(pageId, route.request().postDataJSON().description_content)
+      await route.fulfill({ json: { success: true, data: {} } })
+    })
+
+    await page.goto(`/project/${MOCK_PROJECT_ID}/preview`)
+    const field = extraFieldBox(page, '配图与素材')
+    await field.focus()
+    await field.evaluate(editor => {
+      const clipboardData = new DataTransfer()
+      clipboardData.items.add(new File(['image'], 'street.png', { type: 'image/png' }))
+      editor.dispatchEvent(new ClipboardEvent('paste', { clipboardData, bubbles: true, cancelable: true }))
+    })
+    await upload
+    await clearAndType(descriptionBox(page), '第一页新正文')
+    await page.getByRole('button', { name: '下一页' }).click()
+    await clearAndType(descriptionBox(page), '第二页新正文')
+    await expect.poll(() => saved.size).toBe(2)
+    expect(JSON.stringify([...saved])).not.toContain('uploading:')
+    release()
+    await expect.poll(() => saved.get('page-1')?.extra_fields?.['配图与素材']).toContain('![街景](/files/materials/city.jpg)')
+    expect(saved.get('page-1')?.text).toBe('第一页新正文')
+    expect(saved.get('page-2')).toEqual({ text: '第二页新正文' })
+    await expect(descriptionBox(page)).toHaveText('第二页新正文')
+  })
+
+  test('retains a failed edit for retry and waits for the latest write before showing saved', async ({ page }) => {
+    await mockPreview(page)
+    await openDrawerByDefault(page)
+    const titles: string[] = []
+    let release!: () => void
+    const delayed = new Promise<void>(resolve => { release = resolve })
+    await page.route('**/pages/page-1/outline', async route => {
+      titles.push(route.request().postDataJSON().outline_content.title)
+      if (titles.length === 1) return route.fulfill({ status: 503, json: { success: false } })
+      if (titles.length === 2) await delayed
+      await route.fulfill({ json: { success: true, data: {} } })
+    })
+    await page.goto(`/project/${MOCK_PROJECT_ID}/preview`)
+    const title = page.getByTestId('drawer-title-input')
+    const indicator = page.getByTestId('drawer-save-state')
+    await title.fill('保留这次输入')
+    await indicator.getByRole('button', { name: '重试' }).click()
+    await expect.poll(() => titles.length).toBe(2)
+    await title.fill('继续修改标题')
+    await expect(indicator).toContainText('保存中')
+    release()
+    await expect(indicator).toContainText('已保存')
+    expect(titles).toEqual(['保留这次输入', '保留这次输入', '继续修改标题'])
+  })
+
   test('shows the saving indicator then settles on saved', async ({ page }) => {
     await mockPreview(page)
     await openDrawerByDefault(page)

@@ -113,8 +113,8 @@ test.describe('Home outline SSE handoff', () => {
     await page.getByRole('button', { name: /下一步|Next/ }).click()
 
     await expect(page).toHaveURL(/\/project\/project-1\/outline/)
-    await expect(page.locator('.animate-pulse').first()).toBeVisible()
-    await expect(page.getByText('SSE 大纲页')).toBeVisible({ timeout: 5000 })
+    await expect(page.getByTestId('outline-skeleton')).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'SSE 大纲页', exact: true })).toBeVisible({ timeout: 5000 })
     expect(streamCalled).toBe(true)
     expect(syncCalled).toBe(false)
   })
@@ -152,7 +152,7 @@ test.describe('Home outline SSE handoff', () => {
     await page.getByRole('button', { name: /下一步|Next/ }).click()
 
     await expect(page).toHaveURL(/\/project\/project-1\/outline/)
-    await expect(page.getByText('描述拆分页')).toBeVisible({ timeout: 5000 })
+    await expect(page.getByRole('heading', { name: '描述拆分页', exact: true })).toBeVisible({ timeout: 5000 })
     expect(streamCalled).toBe(true)
     expect(syncDescriptionCalled).toBe(false)
   })

@@ -38,9 +38,9 @@ test.describe('OutlineCard null outline_content', () => {
     await page.goto(`/project/${PROJECT_ID}/outline`)
 
     // The normal page should render its title
-    await expect(page.getByText('Normal Page')).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Normal Page', exact: true })).toBeVisible()
 
     // Page 2 (null outline) should render without crashing — check page number label
-    await expect(page.getByText(/Page 2|第 2 页/)).toBeVisible()
+    await expect(page.getByTestId('outline-card').nth(1).getByText(/Page 2|第 2 页/)).toBeVisible()
   })
 })

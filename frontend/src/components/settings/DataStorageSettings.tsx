@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { FolderOpen, HardDrive, RefreshCw } from 'lucide-react';
 import { Button, Input, Modal, Skeleton } from '@/components/shared';
+import { Checkbox } from '@/components/shared/Checkbox';
 import { useT } from '@/hooks/useT';
 import {
   getDataStorageElectronApi,
@@ -265,15 +266,10 @@ export const DataStorageSettings: React.FC = () => {
         title={t('dataStorage.confirmTitle')}
         size="md"
       >
-        <div className="space-y-5 px-7 pb-7">
+        <div className="space-y-5">
           <p className="text-sm leading-6 text-gray-700 dark:text-foreground-secondary">{t('dataStorage.confirmBody')}</p>
           <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900 dark:border-amber-800 dark:bg-amber-900/20 dark:text-amber-200">
-            <input
-              type="checkbox"
-              checked={acknowledged}
-              onChange={(event) => setAcknowledged(event.target.checked)}
-              className="mt-1 h-4 w-4 accent-banana-500"
-            />
+            <Checkbox checked={acknowledged} onChange={event => setAcknowledged(event.target.checked)} />
             <span>{t('dataStorage.confirmCheck')}</span>
           </label>
           <div className="flex justify-end gap-3">

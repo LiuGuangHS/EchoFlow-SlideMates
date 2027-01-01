@@ -1,4 +1,5 @@
-import { apiClient, getBaseURL } from './client';
+import { apiClient } from './client';
+import { streamGeneration } from './generationStream';
 import type { Project, Task, ApiResponse, CreateProjectRequest, Page, Material, TemplateAsset, RetainedTemplatePdf } from '@/types';
 import type { Settings } from '../types/index';
 
@@ -77,8 +78,8 @@ export const listProjects = async (limit?: number, offset?: number): Promise<Api
 /**
  * 获取项目详情
  */
-export const getProject = async (projectId: string): Promise<ApiResponse<Project>> => {
-  const response = await apiClient.get<ApiResponse<Project>>(`/api/projects/${projectId}`);
+export const getProject = async (projectId: string, signal?: AbortSignal): Promise<ApiResponse<Project>> => {
+  const response = await apiClient.get<ApiResponse<Project>>(`/api/projects/${projectId}`, { signal });
   return response.data;
 };
 
@@ -133,7 +134,7 @@ export const generateOutline = async (projectId: string, language?: OutputLangua
 
 /**
  * 流式生成大纲（SSE）
- * 返回 ReadableStream，每个 page 事件包含一个页面对象
+ * 每个 page 事件包含一个页面对象
  */
 export interface OutlineStreamPage {
   index: number;
@@ -146,7 +147,7 @@ export interface OutlineStreamPage {
 
 export interface OutlineStreamCallbacks {
   onPage: (page: OutlineStreamPage) => void;
-  onDone: (data: { total: number; pages: Page[] }) => void;
+  onDone: (data: { total: number; pages: Page[]; complete?: boolean }) => void;
   onError: (message: string) => void;
 }
 
@@ -157,60 +158,10 @@ export const generateOutlineStream = async (
   lockPageCount?: boolean,
 ): Promise<void> => {
   const lang = language || await getStoredOutputLanguage();
-  const accessCode = localStorage.getItem('banana-access-code');
-
-  const response = await fetch(`${getBaseURL()}/api/projects/${projectId}/generate/outline/stream`, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      ...(accessCode ? { 'X-Access-Code': accessCode } : {}),
-    },
-    body: JSON.stringify({ language: lang, lock_page_count: lockPageCount }),
-  });
-
-  if (!response.ok || !response.body) {
-    callbacks.onError(`HTTP ${response.status}`);
-    return;
-  }
-
-  const reader = response.body.getReader();
-  const decoder = new TextDecoder();
-  let buffer = '';
-
-  let readResult = await reader.read();
-  while (!readResult.done) {
-    const { value } = readResult;
-
-    buffer += decoder.decode(value, { stream: true });
-
-    // Parse SSE events from buffer
-    const parts = buffer.split('\n\n');
-    buffer = parts.pop() || '';
-
-    for (const part of parts) {
-      const lines = part.split('\n');
-      let eventType = '';
-      let eventData = '';
-
-      for (const line of lines) {
-        if (line.startsWith('event: ')) eventType = line.slice(7);
-        else if (line.startsWith('data: ')) eventData = line.slice(6);
-      }
-
-      if (!eventType || !eventData) continue;
-
-      try {
-        const parsed = JSON.parse(eventData);
-        if (eventType === 'page') callbacks.onPage(parsed);
-        else if (eventType === 'done') callbacks.onDone(parsed);
-        else if (eventType === 'error') callbacks.onError(parsed.message);
-      } catch {
-        // Skip malformed events
-      }
-    }
-
-    readResult = await reader.read();
-  }
+  return streamGeneration(projectId, 'outline',
+    { language: lang, lock_page_count: lockPageCount },
+    { ...callbacks, onItem: callbacks.onPage },
+  );
 };
 
 // ===== 描述生成 =====
@@ -259,7 +210,7 @@ export interface DescriptionStreamEvent {
 
 export interface DescriptionStreamCallbacks {
   onDescription: (data: DescriptionStreamEvent) => void;
-  onDone: (data: { total: number; pages: Page[] }) => void;
+  onDone: (data: { total: number; pages: Page[]; warning?: string }) => void;
   onError: (message: string) => void;
 }
 
@@ -270,59 +221,10 @@ export const generateDescriptionsStream = async (
   detailLevel?: string,
 ): Promise<void> => {
   const lang = language || await getStoredOutputLanguage();
-  const accessCode = localStorage.getItem('banana-access-code');
-
-  const response = await fetch(`${getBaseURL()}/api/projects/${projectId}/generate/descriptions/stream`, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      ...(accessCode ? { 'X-Access-Code': accessCode } : {}),
-    },
-    body: JSON.stringify({ language: lang, detail_level: detailLevel || 'default' }),
-  });
-
-  if (!response.ok || !response.body) {
-    callbacks.onError(`HTTP ${response.status}`);
-    return;
-  }
-
-  const reader = response.body.getReader();
-  const decoder = new TextDecoder();
-  let buffer = '';
-
-  let readResult = await reader.read();
-  while (!readResult.done) {
-    const { value } = readResult;
-
-    buffer += decoder.decode(value, { stream: true });
-
-    const parts = buffer.split('\n\n');
-    buffer = parts.pop() || '';
-
-    for (const part of parts) {
-      const lines = part.split('\n');
-      let eventType = '';
-      let eventData = '';
-
-      for (const line of lines) {
-        if (line.startsWith('event: ')) eventType = line.slice(7);
-        else if (line.startsWith('data: ')) eventData = line.slice(6);
-      }
-
-      if (!eventType || !eventData) continue;
-
-      try {
-        const parsed = JSON.parse(eventData);
-        if (eventType === 'description') callbacks.onDescription(parsed);
-        else if (eventType === 'done') callbacks.onDone(parsed);
-        else if (eventType === 'error') callbacks.onError(parsed.message);
-      } catch {
-        // Skip malformed events
-      }
-    }
-
-    readResult = await reader.read();
-  }
+  return streamGeneration(projectId, 'descriptions',
+    { language: lang, detail_level: detailLevel || 'default' },
+    { ...callbacks, onItem: callbacks.onDescription },
+  );
 };
 
 /**
@@ -768,15 +670,17 @@ export const exportEditablePPTX = async (
 /**
  * 列出项目已导出的文件
  */
-export const listExports = async (
-  projectId: string,
-): Promise<ApiResponse<{ files: Array<{
+export interface ExportedFile {
   filename: string;
   type: string;
   size: number;
   modified_at: string;
   download_url: string;
-}> }>> => {
+}
+
+export const listExports = async (
+  projectId: string,
+): Promise<ApiResponse<{ files: ExportedFile[] }>> => {
   const response = await apiClient.get(`/api/projects/${projectId}/exports`);
   return response.data;
 };
@@ -1410,7 +1314,16 @@ export interface TestSettingsOverride {
   text_model?: string;
   image_model?: string;
   image_caption_model?: string;
+  text_model_source?: string;
+  image_model_source?: string;
   image_caption_model_source?: string;
+  text_api_key?: string;
+  image_api_key?: string;
+  image_caption_api_key?: string;
+  text_api_base_url?: string;
+  image_api_base_url?: string;
+  image_caption_api_base_url?: string;
+  openai_image_api_protocol?: string;
   mineru_api_base?: string;
   mineru_token?: string;
   baidu_api_key?: string;
@@ -1418,6 +1331,7 @@ export interface TestSettingsOverride {
   image_resolution?: string;
   image_quality?: string;
   enable_text_reasoning?: boolean;
+  text_max_output_tokens?: number;
   text_thinking_budget?: number;
   enable_image_reasoning?: boolean;
   image_thinking_budget?: number;
@@ -1490,7 +1404,14 @@ export const testMineruPdf = async (settings?: TestSettingsOverride): Promise<Ap
  */
 export const getTestStatus = async (taskId: string): Promise<ApiResponse<{
   status: 'PENDING' | 'PROCESSING' | 'COMPLETED' | 'FAILED';
-  result?: any;
+  result?: {
+    recognized_text?: string;
+    reply?: string;
+    caption?: string;
+    image_size?: [number, number];
+    content_preview?: string;
+    message?: string;
+  };
   error?: string;
   message?: string;
   openai_oauth_disconnected?: boolean;

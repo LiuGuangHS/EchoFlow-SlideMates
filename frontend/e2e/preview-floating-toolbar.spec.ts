@@ -186,7 +186,7 @@ test.describe('Floating toolbar - desktop (mock)', () => {
 
     // Anchored to its trigger (centered on it), not right-aligned — otherwise a
     // w-64 menu on a mid-pill button spills leftward off the pill.
-    const menuBox = (await pill.getByTestId('version-history-menu').boundingBox())!
+    const menuBox = (await page.getByTestId('version-history-menu').boundingBox())!
     const btnBox = (await historyButton.boundingBox())!
     const menuCenter = menuBox.x + menuBox.width / 2
     const btnCenter = btnBox.x + btnBox.width / 2

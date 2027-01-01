@@ -1,165 +1,138 @@
-import React, { useState, useEffect } from 'react';
-import { Clock, FileText, ChevronRight, Trash2 } from 'lucide-react';
+import { Checkbox } from '@/components/shared/Checkbox';
+import { useState } from 'react';
+import { FileText, Pencil, Trash2 } from 'lucide-react';
 import { useT } from '@/hooks/useT';
-import { Card } from '@/components/shared';
-import { getProjectTitle, getFirstPageImage, formatDate, getStatusText, getStatusColor } from '@/utils/projectUtils';
+import { cn } from '@/utils';
+import { getProjectTitle, getFirstPageImage, formatDate, getStatusText } from '@/utils/projectUtils';
 import type { Project } from '@/types';
 
-// ProjectCard 组件自包含翻译
-const projectCardI18n = {
-  zh: {
-    projectCard: { pages: "{{count}} 页", page: "第 {{num}} 页" }
-  },
-  en: {
-    projectCard: { pages: "{{count}} pages", page: "Page {{num}}" }
-  }
+const copy = {
+  zh: { pages: '{{count}} 页', select: '选择「{{title}}」', edit: '修改项目名称', open: '打开「{{title}}」' },
+  en: { pages: '{{count}} slides', select: 'Select {{title}}', edit: 'Rename project', open: 'Open {{title}}' },
 };
 
-export interface ProjectCardProps {
+interface ProjectCardProps {
   project: Project;
-  isSelected: boolean;
-  isEditing: boolean;
-  editingTitle: string;
-  onSelect: (project: Project) => void;
-  onToggleSelect: (projectId: string) => void;
-  onDelete: (e: React.MouseEvent, project: Project) => void;
-  onStartEdit: (e: React.MouseEvent, project: Project) => void;
-  onTitleChange: (title: string) => void;
-  onTitleKeyDown: (e: React.KeyboardEvent, projectId: string) => void;
-  onSaveEdit: (projectId: string) => void;
-  isBatchMode: boolean;
+  selected: boolean;
+  selecting: boolean;
+  disabled: boolean;
+  onOpen: () => void;
+  onToggle: () => void;
+  onDelete: () => void;
+  onRename: (title: string) => Promise<boolean>;
 }
 
-export const ProjectCard: React.FC<ProjectCardProps> = ({
-  project,
-  isSelected,
-  isEditing,
-  editingTitle,
-  onSelect,
-  onToggleSelect,
-  onDelete,
-  onStartEdit,
-  onTitleChange,
-  onTitleKeyDown,
-  onSaveEdit,
-  isBatchMode,
-}) => {
-  const t = useT(projectCardI18n);
-  // 检测屏幕尺寸，只在非手机端加载图片（必须在早期返回之前声明hooks）
-  const [shouldLoadImage, setShouldLoadImage] = useState(false);
-  
-  useEffect(() => {
-    const checkScreenSize = () => {
-      // sm breakpoint is 640px
-      setShouldLoadImage(window.innerWidth >= 640);
-    };
-    
-    checkScreenSize();
-    window.addEventListener('resize', checkScreenSize);
-    
-    return () => window.removeEventListener('resize', checkScreenSize);
-  }, []);
-
-  const projectId = project.id || project.project_id;
-  if (!projectId) return null;
-
+export function ProjectCard({
+  project, selected, selecting, disabled, onOpen, onToggle, onDelete, onRename,
+}: ProjectCardProps) {
+  const t = useT(copy);
+  const [editing, setEditing] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [failedImage, setFailedImage] = useState('');
   const title = getProjectTitle(project);
-  const pageCount = project.pages?.length || 0;
-  const statusText = getStatusText(project);
-  const statusColor = getStatusColor(project);
-  
-  const firstPageImage = shouldLoadImage ? getFirstPageImage(project) : null;
+  const cover = getFirstPageImage(project);
+  const firstPage = project.pages?.[0]?.outline_content;
+  const points = firstPage?.points?.slice(0, 3) ?? [];
+
+  async function save(value: string) {
+    if (saving) return;
+    if (value.trim() === title) {
+      setEditing(false);
+      return;
+    }
+    setSaving(true);
+    const saved = await onRename(value.trim());
+    setSaving(false);
+    if (saved) setEditing(false);
+  }
 
   return (
-    <Card
-      className={`group overflow-hidden rounded-3xl p-3 md:p-5 transition-all duration-200 bg-white/85 dark:bg-background-secondary/90 backdrop-blur-sm ${
-        isSelected
-          ? 'border-2 border-indigo-400 bg-indigo-50/90 dark:bg-indigo-900/20 ring-4 ring-indigo-100/80 dark:ring-indigo-900/20 shadow-[0_22px_52px_rgba(79,70,229,0.18)]'
-          : 'border border-white/80 dark:border-border-primary hover:-translate-y-1 hover:border-indigo-200 hover:shadow-[0_24px_58px_rgba(40,45,80,0.14)]'
-      } ${isBatchMode ? 'cursor-default' : 'cursor-pointer'}`}
-      onClick={() => onSelect(project)}
-    >
-      <div className="flex items-start gap-3 md:gap-4">
-        {/* 复选框 */}
-        <div className="pt-1 flex-shrink-0" onClick={(e) => e.stopPropagation()}>
-          <input
-            type="checkbox"
-            checked={isSelected}
-            onChange={() => onToggleSelect(projectId)}
-            className="w-4 h-4 text-indigo-600 border-indigo-200 dark:border-border-primary rounded focus:ring-indigo-500 cursor-pointer"
-          />
-        </div>
-        
-        {/* 中间：项目信息 */}
-        <div className="flex-1 min-w-0">
-          <div className="flex items-center gap-2 md:gap-3 mb-2 flex-wrap">
-            {isEditing ? (
-              <input
-                type="text"
-                value={editingTitle}
-                onChange={(e) => onTitleChange(e.target.value)}
-                onKeyDown={(e) => onTitleKeyDown(e, projectId)}
-                onBlur={() => onSaveEdit(projectId)}
-                autoFocus
-                className="text-base md:text-lg font-semibold text-gray-900 dark:text-foreground-primary px-3 py-1.5 border border-indigo-300 rounded-xl bg-white dark:bg-background-primary focus:outline-none focus:ring-2 focus:ring-indigo-100 dark:focus:ring-indigo-900/30 flex-1 min-w-0"
-                onClick={(e) => e.stopPropagation()}
-              />
-            ) : (
-              <h3 
-                className={`text-base md:text-lg font-semibold text-gray-900 dark:text-foreground-primary truncate flex-1 min-w-0 ${
-                  isBatchMode 
-                    ? 'cursor-default' 
-                    : 'cursor-pointer hover:text-indigo-600 transition-colors'
-                }`}
-                onClick={(e) => onStartEdit(e, project)}
-                title={isBatchMode ? undefined : t('common.edit')}
-              >
-                {title}
-              </h3>
-            )}
-            <span className={`px-2.5 py-1 rounded-full text-xs font-semibold whitespace-nowrap flex-shrink-0 ${statusColor}`}>
-              {statusText}
-            </span>
-          </div>
-          <div className="flex items-center gap-3 md:gap-4 text-xs md:text-sm text-gray-500 dark:text-foreground-tertiary flex-wrap">
-            <span className="flex items-center gap-1">
-              <FileText size={14} />
-              {t('projectCard.pages', { count: pageCount })}
-            </span>
-            <span className="flex items-center gap-1">
-              <Clock size={14} />
-              {formatDate(project.updated_at || project.created_at)}
-            </span>
-          </div>
-        </div>
-        
-        {/* 右侧：图片预览 */}
-        <div className="hidden sm:block w-40 h-24 md:w-64 md:h-36 rounded-2xl overflow-hidden bg-gradient-to-br from-indigo-50 to-violet-50 dark:bg-background-secondary border border-indigo-100 dark:border-border-primary flex-shrink-0 shadow-inner">
-          {firstPageImage ? (
+    <article data-project-id={project.id || project.project_id} className="group min-w-0">
+      <div className="relative">
+        <button
+          type="button"
+          onClick={selecting ? onToggle : onOpen}
+          disabled={disabled || editing}
+          aria-label={t(selecting ? 'select' : 'open', { title })}
+          className={cn(
+            'block aspect-video w-full overflow-hidden rounded-xl border bg-background-secondary text-left shadow-sm transition-shadow',
+            selected ? 'border-accent ring-2 ring-accent' : 'border-border hover:shadow-md'
+          )}
+        >
+          {cover && cover !== failedImage ? (
             <img
-              src={firstPageImage}
-              alt={t('projectCard.page', { num: 1 })}
-              className="w-full h-full object-cover"
+              src={cover}
+              alt=""
+              loading="lazy"
+              className="size-full object-contain"
+              onError={() => setFailedImage(cover)}
             />
           ) : (
-            <div className="w-full h-full flex items-center justify-center text-gray-400">
-              <FileText size={20} className="md:w-6 md:h-6" />
-            </div>
+            <span className="flex h-full flex-col justify-center gap-2 px-[11%]">
+              <span className="mb-1 h-1 w-9 bg-accent" />
+              <span className="line-clamp-2 break-words text-lg font-semibold leading-tight">{firstPage?.title || title}</span>
+              {points.map((point, index) => (
+                <span key={index} className="truncate text-xs text-foreground-tertiary">{point}</span>
+              ))}
+            </span>
           )}
-        </div>
-        
-        {/* 右侧：操作按钮 */}
-        <div className="flex flex-col sm:flex-row items-center gap-2 sm:gap-3 flex-shrink-0">
-          <button
-            onClick={(e) => onDelete(e, project)}
-            className="p-2 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors"
-            title={t('common.delete')}
-          >
-            <Trash2 size={16} className="md:w-[18px] md:h-[18px]" />
-          </button>
-          <ChevronRight size={18} className="text-gray-300 group-hover:text-indigo-400 transition-colors md:w-5 md:h-5" />
-        </div>
+        </button>
+        <label className={cn(
+          'absolute left-2 top-2 grid size-8 cursor-pointer place-items-center rounded-lg bg-background-elevated shadow transition-opacity',
+          !selecting && 'focus-within:opacity-100 group-hover:opacity-100 [@media(hover:hover)]:opacity-0'
+        )}>
+          <Checkbox checked={selected} disabled={disabled} onChange={onToggle} aria-label={t('select', { title })} />
+        </label>
+        <span className="pointer-events-none absolute bottom-2 right-2 flex items-center gap-1 rounded-md bg-slate-950/75 px-2 py-1 text-xs text-white">
+          <FileText size={12} />
+          {t('pages', { count: project.pages?.length || 0 })}
+        </span>
       </div>
-    </Card>
+      <div className="mt-2 flex min-h-9 items-center gap-2">
+        {editing ? (
+          <input
+            type="text"
+            aria-label={t('edit')}
+            autoFocus
+            defaultValue={title}
+            onFocus={event => event.target.select()}
+            onKeyDown={event => {
+              if (event.nativeEvent.isComposing) return;
+              if (event.key === 'Enter') event.currentTarget.blur();
+              if (event.key === 'Escape') setEditing(false);
+            }}
+            onBlur={event => save(event.currentTarget.value)}
+            readOnly={saving}
+            className="h-9 min-w-0 flex-1 rounded-lg border border-accent bg-background-primary px-2 text-base"
+          />
+        ) : (
+          <h2 className="min-w-0 flex-1 text-base font-semibold">
+            <button
+              className="flex w-full items-center gap-2 text-left hover:text-action"
+              disabled={disabled || selecting}
+              onClick={() => setEditing(true)}
+              title={t('edit')}
+            >
+              <span className="truncate">{title}</span>
+              <Pencil size={14} className="shrink-0 opacity-0 group-focus-within:opacity-100 group-hover:opacity-100" />
+            </button>
+          </h2>
+        )}
+        <button
+          type="button"
+          onClick={onDelete}
+          disabled={disabled || selecting || editing}
+          className="control-square size-8 text-foreground-tertiary hover:text-red-500"
+          title={t('common.delete')}
+          aria-label={t('common.delete')}
+        >
+          <Trash2 size={16} />
+        </button>
+      </div>
+      <p className="flex flex-wrap gap-x-3 text-[13px] text-foreground-tertiary">
+        <span>{getStatusText(project)}</span>
+        <time>{formatDate(project.updated_at || project.created_at)}</time>
+      </p>
+    </article>
   );
-};
+}

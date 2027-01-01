@@ -26,7 +26,7 @@ const BACKEND_URL = BASE_URL.replace(/:\d+$/, (m) => `:${parseInt(m.slice(1)) + 
 const CWD = process.cwd()
 const FRONTEND_DIR = CWD.endsWith('frontend') ? CWD : path.join(CWD, 'frontend')
 const PDF_FIXTURE = path.join(FRONTEND_DIR, 'e2e', 'fixtures', 'test-3-page.pdf')
-const UPLOADS_ROOT = path.join(FRONTEND_DIR, '..', 'uploads')
+const UPLOADS_ROOT = process.env.UPLOAD_FOLDER || path.join(FRONTEND_DIR, '..', 'uploads')
 
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('hasSeenHelpModal', 'true'))

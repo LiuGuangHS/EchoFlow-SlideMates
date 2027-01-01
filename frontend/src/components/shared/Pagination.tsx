@@ -48,7 +48,7 @@ export const Pagination: React.FC<PaginationProps> = ({
   const btnSize = 'w-9 h-9 text-sm';
 
   return (
-    <nav className="flex items-center justify-center gap-1.5" aria-label="Pagination">
+    <nav className="flex flex-wrap items-center justify-center gap-1.5" aria-label="Pagination">
       {/* Previous */}
       <button
         className={cn(buttonBase, btnSize, 'text-gray-500 dark:text-foreground-tertiary', {
@@ -75,7 +75,7 @@ export const Pagination: React.FC<PaginationProps> = ({
           <button
             key={page}
             className={cn(buttonBase, btnSize, 'font-medium', {
-              'bg-banana-500 text-black shadow-sm': page === currentPage,
+              'bg-accent-600 text-white shadow-sm': page === currentPage,
               'text-gray-700 dark:text-foreground-secondary hover:bg-gray-100 dark:hover:bg-background-hover':
                 page !== currentPage,
             })}

@@ -1,4 +1,5 @@
 import type { Page } from '@/types';
+import { isGeneratingImage } from '@/utils/projectUtils';
 
 /**
  * 判断页面描述是否处于生成状态
@@ -21,7 +22,7 @@ export const useImageGeneratingState = (
   page: Page,
   isGenerating: boolean
 ): boolean => {
-  return isGenerating || page.status === 'QUEUED' || page.status === 'GENERATING';
+  return isGenerating || isGeneratingImage(page);
 };
 
 /**
@@ -34,17 +35,12 @@ export const useGeneratingState = (
   isGenerating: boolean,
   isAiRefining: boolean
 ): boolean => {
-  return isGenerating || page.status === 'QUEUED' || page.status === 'GENERATING' || isAiRefining;
+  return useImageGeneratingState(page, isGenerating) || isAiRefining;
 };
 
 /**
  * 简单版本：只判断页面自身的生成状态
  */
-export const usePageGeneratingState = (
-  page: Page,
-  isGenerating: boolean
-): boolean => {
-  return isGenerating || page.status === 'QUEUED' || page.status === 'GENERATING';
-};
+export const usePageGeneratingState = useImageGeneratingState;
 
 

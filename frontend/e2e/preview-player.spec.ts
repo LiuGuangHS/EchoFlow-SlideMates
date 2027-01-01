@@ -450,18 +450,16 @@ test.describe('Slide player - near-fullscreen overlay (mock)', () => {
     }
   })
 
-  test('Tab from outside the overlay is pulled back inside (focus trap wrap-in)', async ({ page }) => {
+  test('background focus attempts and Tab both stay inside the modal player', async ({ page }) => {
     await mockPreview(page)
     await openPlayer(page)
 
-    // Put focus on a background element (as browsers do when leaving native
-    // fullscreen), then Tab must be pulled back into the player
-    await page.locator('header').getByRole('button').first().focus()
-    expect(
-      await page.evaluate(() =>
-        !!document.querySelector('[data-testid="slide-player"]')?.contains(document.activeElement)
-      )
-    ).toBe(false)
+    // Radix makes the rest of the app inert and returns focus immediately.
+    const background = floatingToolbar(page).locator('[data-play-trigger]')
+    await expect(background).toBeVisible()
+    await background.focus()
+    await expect(background).not.toBeFocused()
+    await expect(player(page).locator(':focus')).toHaveCount(1)
     await page.keyboard.press('Tab')
     expect(
       await page.evaluate(() =>

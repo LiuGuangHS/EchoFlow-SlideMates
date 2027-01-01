@@ -48,6 +48,10 @@ const utilsI18n = {
 };
 const t = getT(utilsI18n);
 
+export function isGeneratingImage(page?: Page) {
+  return page?.status === 'GENERATING' || page?.status === 'QUEUED';
+}
+
 /**
  * 获取项目标题
  */
@@ -162,27 +166,37 @@ export const getProjectRoute = (project: Project): string => {
   return `/project/${projectId}/outline`;
 };
 
-// ========== Markdown 导出/导入 ==========
-
-export const getDescriptionText = (descContent: DescriptionContent | undefined | null): string => {
-  if (!descContent) return '';
-  if ('text' in descContent) return (descContent.text as string) || '';
-  if ('text_content' in descContent && Array.isArray(descContent.text_content)) return descContent.text_content.join('\n');
+export function getDescriptionText(description?: DescriptionContent | null): string {
+  if (!description || typeof description !== 'object') return '';
+  if ('text' in description && typeof description.text === 'string') return description.text;
+  if ('text_content' in description && Array.isArray(description.text_content)) return description.text_content.join('\n');
   return '';
-};
+}
 
-const getExtraFields = (descContent: DescriptionContent | undefined | null): Record<string, string> | undefined => {
-  if (!descContent) return undefined;
-  // New format
-  if (descContent.extra_fields && typeof descContent.extra_fields === 'object') {
-    return descContent.extra_fields;
+export function getExtraFields(description?: DescriptionContent | null): Record<string, string> | undefined {
+  const fields = description?.extra_fields;
+  // Some older JSON rows contain numbers and null even though editors expect strings.
+  if (fields && typeof fields === 'object' && !Array.isArray(fields)) {
+    return Object.fromEntries(Object.entries(fields).map(([key, value]) => [key, String(value ?? '')]));
   }
-  // Backward compat
-  if (descContent.layout_suggestion) {
-    return { '排版建议': descContent.layout_suggestion };
-  }
-  return undefined;
-};
+  if (description?.layout_suggestion) return { '排版建议': String(description.layout_suggestion) };
+}
+
+export interface DescriptionDraft {
+  text: string;
+  fields: Record<string, string>;
+}
+
+export function readDescription(description?: DescriptionContent | null): DescriptionDraft {
+  return { text: getDescriptionText(description), fields: getExtraFields(description) ?? {} };
+}
+
+export function buildDescriptionContent({ text, fields }: DescriptionDraft): DescriptionContent {
+  const filled = Object.entries(fields).filter(([, value]) => value.trim());
+  return filled.length ? { text, extra_fields: Object.fromEntries(filled) } : { text };
+}
+
+// ========== Markdown 导出/导入 ==========
 
 export interface ExportOptions {
   outline?: boolean;

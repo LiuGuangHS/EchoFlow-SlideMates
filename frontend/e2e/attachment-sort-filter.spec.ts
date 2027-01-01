@@ -4,7 +4,7 @@ test.describe('Attachment Sorting and Filtering', () => {
   const BASE_URL = process.env.BASE_URL || 'http://localhost:3401';
 
   test('should sort attachments by newest first (default)', async ({ page }) => {
-    await page.route('**/api/reference-files?project_id=all', async (route) => {
+    await page.route('**/api/reference-files/project/all', async (route) => {
       await route.fulfill({
         status: 200,
         contentType: 'application/json',
@@ -21,16 +21,16 @@ test.describe('Attachment Sorting and Filtering', () => {
     });
 
     await page.goto(`${BASE_URL}`);
-    await page.click('button:has-text("上传文件")');
+    await page.getByRole('button', { name: /选择参考文件|Select reference file/ }).click();
 
-    const fileItems = page.locator('.divide-y > div');
+    const fileItems = page.getByRole('dialog').getByRole('listitem');
     await expect(fileItems.nth(0)).toContainText('new.pdf');
     await expect(fileItems.nth(1)).toContainText('middle.pdf');
     await expect(fileItems.nth(2)).toContainText('old.pdf');
   });
 
   test('should sort attachments by oldest first', async ({ page }) => {
-    await page.route('**/api/reference-files?project_id=all', async (route) => {
+    await page.route('**/api/reference-files/project/all', async (route) => {
       await route.fulfill({
         status: 200,
         contentType: 'application/json',
@@ -46,16 +46,16 @@ test.describe('Attachment Sorting and Filtering', () => {
     });
 
     await page.goto(`${BASE_URL}`);
-    await page.click('button:has-text("上传文件")');
-    await page.selectOption('select >> nth=1', 'oldest');
+    await page.getByRole('button', { name: /选择参考文件|Select reference file/ }).click();
+    await page.getByRole('combobox', { name: /排序|Sort/ }).selectOption('oldest');
 
-    const fileItems = page.locator('.divide-y > div');
+    const fileItems = page.getByRole('dialog').getByRole('listitem');
     await expect(fileItems.nth(0)).toContainText('old.pdf');
     await expect(fileItems.nth(1)).toContainText('new.pdf');
   });
 
   test('should sort attachments by name A-Z', async ({ page }) => {
-    await page.route('**/api/reference-files?project_id=all', async (route) => {
+    await page.route('**/api/reference-files/project/all', async (route) => {
       await route.fulfill({
         status: 200,
         contentType: 'application/json',
@@ -72,17 +72,17 @@ test.describe('Attachment Sorting and Filtering', () => {
     });
 
     await page.goto(`${BASE_URL}`);
-    await page.click('button:has-text("上传文件")');
-    await page.selectOption('select >> nth=1', 'name-asc');
+    await page.getByRole('button', { name: /选择参考文件|Select reference file/ }).click();
+    await page.getByRole('combobox', { name: /排序|Sort/ }).selectOption('name-asc');
 
-    const fileItems = page.locator('.divide-y > div');
+    const fileItems = page.getByRole('dialog').getByRole('listitem');
     await expect(fileItems.nth(0)).toContainText('apple.pdf');
     await expect(fileItems.nth(1)).toContainText('banana.pdf');
     await expect(fileItems.nth(2)).toContainText('zebra.pdf');
   });
 
   test('should sort attachments by name Z-A', async ({ page }) => {
-    await page.route('**/api/reference-files?project_id=all', async (route) => {
+    await page.route('**/api/reference-files/project/all', async (route) => {
       await route.fulfill({
         status: 200,
         contentType: 'application/json',
@@ -98,10 +98,10 @@ test.describe('Attachment Sorting and Filtering', () => {
     });
 
     await page.goto(`${BASE_URL}`);
-    await page.click('button:has-text("上传文件")');
-    await page.selectOption('select >> nth=1', 'name-desc');
+    await page.getByRole('button', { name: /选择参考文件|Select reference file/ }).click();
+    await page.getByRole('combobox', { name: /排序|Sort/ }).selectOption('name-desc');
 
-    const fileItems = page.locator('.divide-y > div');
+    const fileItems = page.getByRole('dialog').getByRole('listitem');
     await expect(fileItems.nth(0)).toContainText('zebra.pdf');
     await expect(fileItems.nth(1)).toContainText('apple.pdf');
   });
@@ -114,9 +114,9 @@ test.describe('Attachment Sorting and Filtering', () => {
         body: JSON.stringify({
           data: {
             projects: [
-              { id: 'proj1', title: 'Project Alpha' },
-              { id: 'proj2', title: 'Project Beta' },
-              { id: 'proj3', title: 'Project Gamma' }
+              { project_id: 'proj1', project_title: 'Project Alpha' },
+              { project_id: 'proj2', project_title: 'Project Beta' },
+              { project_id: 'proj3', project_title: 'Project Gamma' }
             ],
             total: 3
           }
@@ -124,7 +124,7 @@ test.describe('Attachment Sorting and Filtering', () => {
       });
     });
 
-    await page.route('**/api/reference-files?project_id=all', async (route) => {
+    await page.route('**/api/reference-files/project/all', async (route) => {
       await route.fulfill({
         status: 200,
         contentType: 'application/json',
@@ -133,9 +133,9 @@ test.describe('Attachment Sorting and Filtering', () => {
     });
 
     await page.goto(`${BASE_URL}`);
-    await page.click('button:has-text("上传文件")');
+    await page.getByRole('button', { name: /选择参考文件|Select reference file/ }).click();
 
-    const filterSelect = page.locator('select').first();
+    const filterSelect = page.getByRole('combobox', { name: /所有附件|All Attachments/ });
     await expect(filterSelect.locator('option')).toHaveCount(5);
     await expect(filterSelect).toContainText('Project Alpha');
     await expect(filterSelect).toContainText('Project Beta');
@@ -152,8 +152,8 @@ test.describe('Attachment Sorting and Filtering', () => {
         body: JSON.stringify({
           data: {
             projects: [
-              { id: 'proj1', title: 'Project Alpha' },
-              { id: 'proj2', title: 'Project Beta' }
+              { project_id: 'proj1', project_title: 'Project Alpha' },
+              { project_id: 'proj2', project_title: 'Project Beta' }
             ],
             total: 2
           }
@@ -163,8 +163,7 @@ test.describe('Attachment Sorting and Filtering', () => {
 
     await page.route('**/api/reference-files**', async (route) => {
       const url = route.request().url();
-      const match = url.match(/project_id=([^&]+)/);
-      requestedProjectId = match ? match[1] : '';
+      requestedProjectId = new URL(url).pathname.split('/').pop() || '';
 
       await route.fulfill({
         status: 200,
@@ -180,13 +179,12 @@ test.describe('Attachment Sorting and Filtering', () => {
     });
 
     await page.goto(`${BASE_URL}`);
-    await page.click('button:has-text("上传文件")');
+    await page.getByRole('button', { name: /选择参考文件|Select reference file/ }).click();
 
-    const filterSelect = page.locator('select').first();
+    const filterSelect = page.getByRole('combobox', { name: /所有附件|All Attachments/ });
     await filterSelect.selectOption('proj2');
 
-    await page.waitForTimeout(500);
-    expect(requestedProjectId).toBe('proj2');
-    await expect(page.locator('.divide-y > div')).toContainText('beta-file.pdf');
+    await expect.poll(() => requestedProjectId).toBe('proj2');
+    await expect(page.getByRole('dialog').getByRole('listitem')).toContainText('beta-file.pdf');
   });
 });

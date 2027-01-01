@@ -62,7 +62,8 @@ const mockDefaultSettings = {
 
 /** Helper: get the nth model config group (0=text, 1=image, 2=caption) */
 function getModelGroup(page: Page, index: number) {
-  return page.locator('.space-y-4 > div').filter({ has: page.locator('select') }).nth(index)
+  const source = ['text', 'image', 'image_caption'][index] + '_model_source-select'
+  return page.getByRole('group').filter({ has: page.getByTestId(source) })
 }
 
 test.describe('Settings: Per-model provider configuration', () => {

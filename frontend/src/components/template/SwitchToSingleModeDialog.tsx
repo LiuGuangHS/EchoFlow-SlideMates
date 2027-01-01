@@ -1,11 +1,11 @@
-import React, { useRef, useState } from 'react';
-import { Check, Upload } from 'lucide-react';
+import { useState } from 'react';
 import { Modal } from '@/components/shared/Modal';
 import { Button } from '@/components/shared/Button';
+import { Textarea } from '@/components/shared/Textarea';
 import { useT } from '@/hooks/useT';
-import { cn } from '@/utils';
-import { getImageUrl } from '@/api/client';
+import { useProjectStore } from '@/store/useProjectStore';
 import type { TemplateAsset } from '@/types';
+import { TemplateGallery, TemplateUploadButton } from './TemplateGallery';
 
 const i18n = {
   zh: {
@@ -15,12 +15,11 @@ const i18n = {
       styleLabel: '统一风格描述（可选）',
       stylePlaceholder: '为所有页面追加统一的风格说明…',
       uploadNew: '上传新模板',
-      uploading: '上传中…',
       empty: '模板库为空，请上传一张模板',
       confirm: '确认转换',
       converting: '转换中…',
       cancel: '取消',
-      pickFirst: '请先选择或上传一张模板',
+      failed: '切换模板失败，请重试',
     },
   },
   en: {
@@ -30,12 +29,11 @@ const i18n = {
       styleLabel: 'Unified style description (optional)',
       stylePlaceholder: 'Append a unified style note for all pages…',
       uploadNew: 'Upload new template',
-      uploading: 'Uploading…',
       empty: 'Template library is empty, please upload one',
       confirm: 'Confirm switch',
       converting: 'Switching…',
       cancel: 'Cancel',
-      pickFirst: 'Pick or upload a template first',
+      failed: 'Could not switch templates. Please retry.',
     },
   },
 };
@@ -50,160 +48,86 @@ export interface SwitchToSingleModeDialogProps {
   onConfirmUpload: (file: File, unifiedStyleText?: string) => Promise<void>;
 }
 
-export const SwitchToSingleModeDialog: React.FC<SwitchToSingleModeDialogProps> = ({
-  isOpen,
-  onClose,
-  assets,
-  onConfirmExisting,
-  onConfirmUpload,
-}) => {
+export function SwitchToSingleModeDialog({
+  isOpen, onClose, assets, onConfirmExisting, onConfirmUpload,
+}: SwitchToSingleModeDialogProps) {
   const t = useT(i18n);
-  const fileInputRef = useRef<HTMLInputElement>(null);
-  const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [pendingFile, setPendingFile] = useState<File | null>(null);
+  const [choice, setChoice] = useState<string | File>();
   const [styleText, setStyleText] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const selectedId = typeof choice === 'string' ? choice : undefined;
+  const pendingFile = choice instanceof File ? choice : undefined;
+  const canConfirm = pendingFile || assets.some(asset => asset.id === selectedId);
 
-  const reset = () => {
-    setSelectedId(null);
-    setPendingFile(null);
+  function close() {
+    setChoice(undefined);
     setStyleText('');
-  };
-
-  const handleClose = () => {
-    reset();
+    setFailed(false);
     onClose();
-  };
+  }
 
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    e.target.value = '';
-    if (!file) return;
-    setPendingFile(file);
-    setSelectedId(null);
-  };
-
-  const canConfirm = !!selectedId || !!pendingFile;
-
-  const handleConfirm = async () => {
-    if (!canConfirm) return;
+  async function confirm() {
+    if (!canConfirm || submitting) return;
     setSubmitting(true);
+    setFailed(false);
     try {
       const style = styleText.trim() || undefined;
-      if (pendingFile) {
-        await onConfirmUpload(pendingFile, style);
-      } else if (selectedId) {
-        await onConfirmExisting(selectedId, style);
-      }
-      reset();
-      onClose();
+      if (pendingFile) await onConfirmUpload(pendingFile, style);
+      else if (selectedId) await onConfirmExisting(selectedId, style);
+      close();
+    } catch {
+      setFailed(true);
     } finally {
       setSubmitting(false);
     }
-  };
+  }
 
   return (
-    <Modal isOpen={isOpen} onClose={handleClose} title={t('ssm.title')} size="wide">
-      <div className="space-y-4">
-        <p className="text-sm text-gray-500 dark:text-gray-400">{t('ssm.desc')}</p>
-
-        <div className="flex items-center justify-between gap-2">
-          <Button
-            variant="secondary"
-            size="sm"
-            icon={<Upload size={16} />}
-            onClick={() => fileInputRef.current?.click()}
-          >
-            {t('ssm.uploadNew')}
-          </Button>
-          {pendingFile && (
-            <span className="truncate text-xs text-gray-500 dark:text-gray-400">
-              {pendingFile.name}
-            </span>
-          )}
-          <input
-            ref={fileInputRef}
-            type="file"
-            accept="image/png,image/jpeg,image/jpg,image/gif,image/webp"
-            className="hidden"
-            onChange={handleFileChange}
-          />
+    <Modal
+      isOpen={isOpen} title={t('ssm.title')} size="wide" showCloseButton={!submitting}
+      onClose={() => { if (!submitting) close(); }}
+    >
+      <div className="space-y-5">
+        <p className="text-sm text-foreground-secondary">{t('ssm.desc')}</p>
+        <div className="flex items-center gap-3">
+          <TemplateUploadButton onFile={setChoice} disabled={submitting}>{t('ssm.uploadNew')}</TemplateUploadButton>
+          {pendingFile && <span className="truncate text-sm text-action">{pendingFile.name}</span>}
         </div>
-
-        {assets.length === 0 && !pendingFile && (
-          <p className="py-8 text-center text-sm text-gray-500 dark:text-gray-400">
-            {t('ssm.empty')}
-          </p>
+        {!assets.length && !pendingFile && (
+          <p className="py-6 text-center text-sm text-foreground-secondary">{t('ssm.empty')}</p>
         )}
-
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4">
-          {assets.map((asset) => {
-            const selected = asset.id === selectedId && !pendingFile;
-            const thumb = asset.thumb_url || asset.image_url;
-            return (
-              <button
-                key={asset.id}
-                type="button"
-                onClick={() => {
-                  setSelectedId(asset.id);
-                  setPendingFile(null);
-                }}
-                className={cn(
-                  'group relative flex aspect-[4/3] flex-col overflow-hidden rounded-xl border-2 transition-all',
-                  selected
-                    ? 'border-banana-500 ring-2 ring-banana-500/40'
-                    : 'border-gray-200 hover:border-gray-300 dark:border-gray-700'
-                )}
-              >
-                <img
-                  src={getImageUrl(thumb)}
-                  alt={asset.user_label || asset.id}
-                  className="h-full w-full object-cover"
-                />
-                {selected && (
-                  <span className="absolute right-1.5 top-1.5 flex h-6 w-6 items-center justify-center rounded-full bg-banana-500 text-black">
-                    <Check size={14} strokeWidth={3} />
-                  </span>
-                )}
-                {asset.user_label && (
-                  <span className="absolute inset-x-0 bottom-0 truncate bg-black/50 px-1.5 py-1 text-left text-[11px] text-white">
-                    {asset.user_label}
-                  </span>
-                )}
-              </button>
-            );
-          })}
-        </div>
-
-        <div>
-          <label className="mb-1 block text-xs font-medium text-gray-600 dark:text-gray-300">
-            {t('ssm.styleLabel')}
-          </label>
-          <textarea
-            className="min-h-[60px] w-full resize-y rounded-lg border border-gray-200 bg-white px-2.5 py-1.5 text-sm text-gray-800 outline-none focus:border-banana-500 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100"
-            placeholder={t('ssm.stylePlaceholder')}
-            value={styleText}
-            onChange={(e) => setStyleText(e.target.value)}
-          />
-        </div>
-
-        <div className="flex items-center justify-end gap-2">
-          <Button variant="ghost" size="sm" onClick={handleClose} disabled={submitting}>
-            {t('ssm.cancel')}
-          </Button>
-          <Button
-            variant="primary"
-            size="sm"
-            loading={submitting}
-            disabled={!canConfirm}
-            onClick={handleConfirm}
-          >
-            {submitting ? t('ssm.converting') : t('ssm.confirm')}
+        <TemplateGallery assets={assets} selectedId={selectedId} disabled={submitting} onPick={setChoice} />
+        <Textarea
+          className="min-h-20" rows={2} label={t('ssm.styleLabel')} placeholder={t('ssm.stylePlaceholder')}
+          value={styleText} disabled={submitting} onChange={event => setStyleText(event.target.value)}
+        />
+        {failed && <p role="alert" className="text-sm text-error">{t('ssm.failed')}</p>}
+        <div className="flex justify-end gap-2">
+          <Button variant="ghost" onClick={close} disabled={submitting}>{t('ssm.cancel')}</Button>
+          <Button loading={submitting} disabled={!canConfirm} onClick={confirm}>
+            {t(submitting ? 'ssm.converting' : 'ssm.confirm')}
           </Button>
         </div>
       </div>
     </Modal>
   );
-};
+}
+
+export function UnifyProjectTemplates({ projectId, onClose }: { projectId: string; onClose: () => void }) {
+  const assets = useProjectStore(state => state.templateAssets);
+  const switchMode = useProjectStore(state => state.switchTemplateMode);
+  const switchWithUpload = useProjectStore(state => state.switchTemplateModeWithUpload);
+
+  return (
+    <SwitchToSingleModeDialog
+      isOpen assets={assets} onClose={onClose}
+      onConfirmExisting={(assetId, style) => switchMode(projectId, {
+        mode: 'single', unified_asset_id: assetId, unified_style_text: style ?? null,
+      })}
+      onConfirmUpload={(file, style) => switchWithUpload(projectId, file, style)}
+    />
+  );
+}
 
 export default SwitchToSingleModeDialog;

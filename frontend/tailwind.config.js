@@ -1,3 +1,23 @@
+import defaultTheme from 'tailwindcss/defaultTheme';
+
+const accent = {
+  DEFAULT: 'var(--accent)',
+  light: '#78aaff',
+  dark: '#154bc1',
+  pale: 'var(--accent-tint)',
+  50: '#eff6ff',
+  100: '#dceaff',
+  200: '#bed9ff',
+  300: '#91bdff',
+  400: '#619aff',
+  500: '#3275f3',
+  600: '#225fda',
+  700: '#194db9',
+  800: '#193f90',
+  900: '#19366e',
+  950: '#12244a',
+};
+
 /** @type {import('tailwindcss').Config} */
 export default {
   darkMode: 'class',
@@ -6,23 +26,15 @@ export default {
     "./src/**/*.{js,ts,jsx,tsx}",
   ],
   theme: {
+    screens: { xs: '540px', ...defaultTheme.screens },
     extend: {
       colors: {
-        // 品牌色 - 使用 CSS 变量
-        'banana': {
-          DEFAULT: 'var(--banana-yellow)',
-          light: 'var(--banana-yellow-light)',
-          dark: 'var(--banana-yellow-dark)',
-          pale: 'var(--banana-yellow-pale)',
-          // 保留静态色用于渐变等特殊场景
-          50: '#FFF9E6',
-          100: '#FFE44D',
-          200: '#FFD93D',
-          300: '#FFD21F',
-          400: '#FFCA00',
-          500: '#FFD700',
-          600: '#FFC700',
-        },
+        accent,
+        // Compatibility for existing editor and plugin classes.
+        banana: accent,
+        canvas: 'var(--canvas)',
+        action: 'var(--action)',
+        'action-tint': 'var(--accent-tint)',
         // 背景色 - 语义化 token
         'background': {
           primary: 'var(--bg-primary)',
@@ -56,7 +68,7 @@ export default {
         'panel': '16px',
       },
       boxShadow: {
-        'yellow': '0 4px 12px rgba(255, 215, 0, 0.3)',
+        'panel': 'var(--shadow-panel)',
         'sm': '0 1px 2px rgba(0,0,0,0.05)',
         'md': '0 4px 6px rgba(0,0,0,0.07)',
         'lg': '0 10px 15px rgba(0,0,0,0.1)',

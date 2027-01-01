@@ -16,7 +16,7 @@ vi.mock('@/api/endpoints', () => ({
 // Mock MarkdownTextarea as a plain textarea so getByDisplayValue works
 vi.mock('@/components/shared/MarkdownTextarea', () => {
   // eslint-disable-next-line @typescript-eslint/no-var-requires
-  const React = require('react')
+  const React: typeof import('react') = require('react')
   return {
     MarkdownTextarea: React.forwardRef(
       ({ value, onChange, onPaste, onFocus, placeholder, label }: any, ref: any) => {
@@ -75,18 +75,17 @@ if (typeof URL.createObjectURL === 'undefined') {
 describe('DescriptionCard', () => {
   const mockPage: Page = {
     id: 'page-1',
-    project_id: 'proj-1',
+    page_id: 'page-1',
     order_index: 0,
     status: 'DESCRIPTION_GENERATED',
     description_content: { text: 'Test description content' },
     outline_content: { title: 'Test Page', points: ['point 1'] },
-  } as Page
+  }
 
   const defaultProps = {
     page: mockPage,
     index: 0,
     projectId: 'proj-1',
-    showToast: vi.fn(),
     onUpdate: vi.fn(),
     onRegenerate: vi.fn(),
   }

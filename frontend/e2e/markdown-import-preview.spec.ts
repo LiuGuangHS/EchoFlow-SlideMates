@@ -35,10 +35,10 @@ test.describe('Markdown import preview', () => {
 
       await page.addInitScript(() => localStorage.setItem('hasSeenHelpModal', 'true'))
       await page.goto(`/project/${projectId}/outline`)
-      await expect(page.getByText('原始页面')).toBeVisible()
+      await expect(page.getByRole('heading', { name: '原始页面', exact: true })).toBeVisible()
 
       await page.getByRole('button', { name: /导入\/导出|Import\/Export/ }).click()
-      await page.getByRole('button', { name: /^导入$|^Import$/ }).click()
+      await page.getByRole('menuitem', { name: /^导入$|^Import$/ }).click()
 
       const markdown = [
         '## 第 1 页: 新增第一页',
@@ -51,13 +51,13 @@ test.describe('Markdown import preview', () => {
         '',
         '这一页确认追加页数。',
       ].join('\n')
-      await page.getByPlaceholder(/把大纲|Paste outline/).fill(markdown)
+      await page.getByRole('textbox', { name: /粘贴内容|Paste Content/ }).fill(markdown)
 
       await expect(page.getByText(/将追加 2 页到当前项目|2 page\(s\) will be appended/)).toBeVisible()
       await page.getByRole('button', { name: /导入到项目|Import into Project/ }).click()
 
-      await expect(page.getByText('新增第一页')).toBeVisible()
-      await expect(page.getByText('新增第二页')).toBeVisible()
+      await expect(page.getByRole('heading', { name: '新增第一页', exact: true })).toBeVisible()
+      await expect(page.getByRole('heading', { name: '新增第二页', exact: true })).toBeVisible()
 
       const projectResponse = await fetch(`${backendUrl}/api/projects/${projectId}`)
       const project = await projectResponse.json()

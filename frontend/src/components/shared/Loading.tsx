@@ -1,20 +1,14 @@
 import React, { useEffect, useRef } from 'react';
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeft, Loader2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { cn } from '@/utils';
-
-interface ProgressData {
-  total: number;
-  completed: number;
-  percent?: number;
-  current_step?: string;
-  messages?: string[];
-}
+import { Button } from './Button';
+import { ProgressBar, taskPercent, type TaskProgressData } from './ProgressBar';
 
 interface LoadingProps {
   fullscreen?: boolean;
   message?: string;
-  progress?: ProgressData;
+  progress?: TaskProgressData;
   /** Callback when user clicks "Run in Background" button */
   onBackgroundClick?: () => void;
   /** Label for the background button */
@@ -32,71 +26,37 @@ export const Loading: React.FC<LoadingProps> = ({
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const defaultMessage = message || t('common.loading');
   const defaultBackgroundLabel = backgroundButtonLabel || t('common.runInBackground');
-  
+
   // 自动滚动到最新消息
   useEffect(() => {
     if (messagesEndRef.current) {
       messagesEndRef.current.scrollIntoView({ behavior: 'smooth' });
     }
   }, [progress?.messages]);
-  
-  // 计算进度百分比
-  const getPercent = () => {
-    if (!progress) return 0;
-    if (progress.percent !== undefined) return progress.percent;
-    if (progress.total > 0) return Math.round((progress.completed / progress.total) * 100);
-    return 0;
-  };
-  
-  const percent = getPercent();
-  const hasMessages = progress?.messages && progress.messages.length > 0;
-  
-  const content = (
-    <div className="flex flex-col items-center justify-center max-w-md w-full px-4">
-      {/* 加载图标 */}
-      <div className="relative w-12 h-12 mb-4">
-        <div className="absolute inset-0 border-4 border-banana-100 rounded-full" />
-        <div className="absolute inset-0 border-4 border-banana-500 rounded-full border-t-transparent animate-spin" />
-      </div>
-      
-      {/* 消息 */}
-      <p className="text-lg text-gray-700 dark:text-foreground-secondary mb-4 text-center">{defaultMessage}</p>
 
-      {/* 进度条 */}
+  const percent = taskPercent(progress);
+  const messages = progress?.messages ?? [];
+  const content = (
+    <div className="flex w-full max-w-md flex-col items-center justify-center gap-4 px-4">
+      <Loader2 size={36} className="animate-spin text-action" />
+      <p className="text-center font-medium text-foreground" role="status">{defaultMessage}</p>
       {progress && (
-        <div className="w-full">
-          <div className="flex justify-end text-sm text-gray-600 dark:text-foreground-tertiary mb-2">
-            <span className="font-medium">{percent}%</span>
-          </div>
-          <div className="h-2 bg-gray-200 dark:bg-background-hover rounded-full overflow-hidden">
-            <div
-              className="h-full bg-gradient-to-r from-banana-500 to-banana-600 transition-all duration-300"
-              style={{ width: `${percent}%` }}
-            />
-          </div>
+        <div className="flex w-full items-center gap-4">
+          <ProgressBar label={defaultMessage} value={percent} />
+          <span className="text-sm font-medium tabular-nums text-action">{percent}%</span>
         </div>
       )}
-
-      {/* 滚动消息日志 */}
-      {hasMessages && (
-        <div className="w-full mt-4">
-          <div className="bg-banana-50 dark:bg-background-secondary border border-banana-200 dark:border-border-primary rounded-lg p-3 h-32 overflow-y-auto text-xs">
-            {progress.messages!.map((msg, index) => (
-              <div
-                key={index}
-                className={cn(
-                  "py-0.5",
-                  index === progress.messages!.length - 1
-                    ? "text-banana-700 dark:text-banana-400 font-medium"
-                    : "text-gray-500 dark:text-foreground-tertiary"
-                )}
-              >
-                <span className="text-banana-400 mr-2">›</span>
-                {msg}
-              </div>
-            ))}
-            <div ref={messagesEndRef} />
-          </div>
+      {!!messages.length && (
+        <div role="log" className="max-h-32 w-full overflow-y-auto rounded-lg border border-border bg-background-secondary p-3 text-xs">
+          {messages.map((message, index) => (
+            <div
+              key={index}
+              className={cn('py-0.5', index === messages.length - 1 ? 'font-medium text-action' : 'text-foreground-secondary')}
+            >
+              {message}
+            </div>
+          ))}
+          <div ref={messagesEndRef} />
         </div>
       )}
     </div>
@@ -104,16 +64,14 @@ export const Loading: React.FC<LoadingProps> = ({
 
   if (fullscreen) {
     return (
-      <div className="fixed inset-0 bg-white/90 dark:bg-background-primary/90 backdrop-blur-sm flex items-center justify-center z-50">
-        {/* Background button - top left corner */}
+      <div className="fixed inset-0 z-50 flex items-center justify-center bg-[color-mix(in_srgb,var(--canvas)_90%,transparent)] backdrop-blur-sm">
         {onBackgroundClick && (
-          <button
-            onClick={onBackgroundClick}
-            className="absolute top-4 left-4 flex items-center gap-2 px-4 py-2 text-sm text-gray-600 dark:text-foreground-tertiary hover:text-banana-600 bg-white/80 dark:bg-background-secondary/80 hover:bg-banana-50 dark:hover:bg-background-hover rounded-lg border border-gray-200 dark:border-border-primary shadow-sm transition-colors"
+          <Button
+            variant="secondary" onClick={onBackgroundClick} icon={<ArrowLeft size={16} />}
+            className="absolute left-4 top-4 shadow-sm"
           >
-            <ArrowLeft size={16} />
             {defaultBackgroundLabel}
-          </button>
+          </Button>
         )}
         {content}
       </div>

@@ -1,204 +1,125 @@
-import { HelpCircle } from "lucide-react";
-import { Button } from "@/components/shared";
-import type { useT } from "@/hooks/useT";
-interface Props {
-  t: ReturnType<typeof useT>;
-  usesVolcengineCampaignPromo: boolean;
-  providerFormat: string;
-  volcengineAgentPlansUrl: string;
-  volcengineLogoUrl: string;
-  isZh: boolean;
-  activeVolcenginePromoKey: string;
-  activeApiKeyHelpKey: string;
-  activeApiKeyTipKey: string;
-  activeApiKeyHelpUrl: string;
-  copyToClipboard: (text: string) => void;
-  applyVolcengineRecommendedModels?: () => void;
-}
-const VOLCENGINE_AGENTPLANS_APIKEY_URL =
-  "https://ai.volcengine.com/console/apikey";
-export function SettingsApiGuidance({
-  t,
-  usesVolcengineCampaignPromo,
-  providerFormat,
-  volcengineAgentPlansUrl,
-  volcengineLogoUrl,
-  isZh,
-  activeVolcenginePromoKey,
-  activeApiKeyHelpKey,
-  activeApiKeyTipKey,
-  activeApiKeyHelpUrl,
-  copyToClipboard,
-  applyVolcengineRecommendedModels,
-}: Props) {
+import type { ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
+import { Copy, HelpCircle } from 'lucide-react';
+import { Button } from '@/components/shared/Button';
+import { useToast } from '@/components/shared/Toast';
+import { useT } from '@/hooks/useT';
+import { publicAssetPath } from '@/utils';
+import { getVolcengineUrl } from './providerConfig';
+import { settingsI18n } from './settingsI18n';
+
+const ECHOFLOW_API_URL = 'https://api.echoflow.cn/';
+const VOLCENGINE_APIKEY_URL = 'https://ai.volcengine.com/console/apikey';
+
+function GuideLink({ href, children, copyable }: { href: string; children: ReactNode; copyable?: boolean }) {
+  const t = useT(settingsI18n);
+  const { show } = useToast();
+
+  async function copy() {
+    try {
+      if (navigator.clipboard) {
+        await navigator.clipboard.writeText(href);
+      } else {
+        const field = document.createElement('textarea');
+        field.value = href;
+        field.className = 'sr-only';
+        document.body.appendChild(field);
+        field.select();
+        try {
+          if (!document.execCommand('copy')) throw new Error('Copy failed');
+        } finally {
+          field.remove();
+        }
+      }
+      show({ message: t('settings.apiKeyHelp.copied'), type: 'success' });
+    } catch {
+      show({ message: t('settings.apiKeyHelp.copyFailed'), type: 'error' });
+    }
+  }
+
   return (
     <>
-      {" "}
-      {usesVolcengineCampaignPromo ? (
-        <div
-          data-testid="volcengine-campaign-promo"
-          className="mt-3 pl-4 border-l-4 border-amber-300 dark:border-amber-600"
-        >
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-            <a
-              href={volcengineAgentPlansUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="shrink-0"
-            >
-              <img
-                src={volcengineLogoUrl}
-                alt={isZh ? "火山引擎" : "BytePlus"}
-                className="h-9 w-auto max-w-[160px] object-contain"
-              />
-            </a>
-            <div className="space-y-2">
-              <p className="text-sm font-medium text-gray-800 dark:text-foreground-primary">
-                {t(`${activeVolcenginePromoKey}.title`)}
-              </p>
-              <p className="text-sm text-gray-700 dark:text-foreground-secondary">
-                {t(`${activeVolcenginePromoKey}.body`)}{" "}
-                <a
-                  href={volcengineAgentPlansUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-amber-700 hover:text-amber-800 dark:text-amber-300 dark:hover:text-amber-200 underline font-medium"
-                >
-                  {t(`${activeVolcenginePromoKey}.cta`)}
-                </a>
-              </p>
-              <div className="pt-1">
-                <p className="text-sm font-medium text-gray-800 dark:text-foreground-primary flex items-center gap-1.5">
-                  <HelpCircle size={15} className="text-amber-500" />
-                  {t(`${activeApiKeyHelpKey}.title`)}
-                </p>
-                <ol className="mt-1 text-sm text-gray-700 dark:text-foreground-secondary space-y-1 list-decimal list-inside">
-                  <li>
-                    {t(`${activeApiKeyHelpKey}.step1`)}{" "}
-                    <span className="inline-flex items-center gap-2">
-                      <a
-                        href={volcengineAgentPlansUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="text-amber-700 hover:text-amber-800 dark:text-amber-300 dark:hover:text-amber-200 underline font-medium"
-                      >
-                        {t(`${activeVolcenginePromoKey}.guideLink`)}
-                      </a>
-                      <button
-                        onClick={() => copyToClipboard(volcengineAgentPlansUrl)}
-                        className="text-xs px-2 py-0.5 rounded transition-colors bg-amber-100 hover:bg-amber-200 dark:bg-amber-900/30 dark:hover:bg-amber-900/50 text-amber-800 dark:text-amber-300"
-                      >
-                        {t(`${activeVolcenginePromoKey}.copy`)}
-                      </button>
-                    </span>
-                  </li>
-                  <li>{t(`${activeApiKeyHelpKey}.step2`)}</li>
-                  <li>
-                    {t(`${activeApiKeyHelpKey}.step3`)}
-                    {providerFormat === "volcengine" && (
-                      <span className="inline-flex items-center gap-2">
-                        <a
-                          href={VOLCENGINE_AGENTPLANS_APIKEY_URL}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="text-amber-700 hover:text-amber-800 dark:text-amber-300 dark:hover:text-amber-200 underline font-medium"
-                        >
-                          {t(`${activeApiKeyHelpKey}.apikeyConsoleLabel`)}
-                        </a>
-                        <button
-                          onClick={() =>
-                            copyToClipboard(VOLCENGINE_AGENTPLANS_APIKEY_URL)
-                          }
-                          className="text-xs px-2 py-0.5 rounded transition-colors bg-amber-100 hover:bg-amber-200 dark:bg-amber-900/30 dark:hover:bg-amber-900/50 text-amber-800 dark:text-amber-300"
-                        >
-                          {t(`${activeVolcenginePromoKey}.copy`)}
-                        </button>
-                      </span>
-                    )}
-                  </li>
-                  <li>{t(`${activeApiKeyHelpKey}.step4`)}</li>
-                </ol>
-              </div>
-              {applyVolcengineRecommendedModels && (
-                <div className="pt-1">
-                  <Button
-                    variant="secondary"
-                    size="sm"
-                    onClick={applyVolcengineRecommendedModels}
-                  >
-                    {t(`${activeVolcenginePromoKey}.applyModels`)}
-                  </Button>
-                </div>
-              )}
-            </div>
-          </div>
-        </div>
-      ) : (
-        <div className="mt-3 pl-4 border-l-4 border-blue-300 dark:border-blue-600">
-          <p className="text-sm text-gray-700 dark:text-foreground-secondary">
-            {t(`${activeApiKeyTipKey}.before`)}
-            <a
-              href={activeApiKeyHelpUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="text-blue-600 hover:text-blue-800 underline font-medium"
-            >
-              {t(`${activeApiKeyTipKey}.linkLabel`)}
-            </a>
-            {t(`${activeApiKeyTipKey}.after`)}
-          </p>
-          <p className="mt-1 text-sm text-indigo-600 dark:text-indigo-300 font-medium">{t("settings.apiKeyContactTip")}</p>
-        </div>
-      )}
-      {/* API Key 获取指南 */}
-      {!usesVolcengineCampaignPromo && (
-        <div className="mt-2 pl-4 border-l-4 border-blue-300 dark:border-blue-600">
-          <p className="text-sm font-medium text-gray-800 dark:text-foreground-primary flex items-center gap-1.5 mb-2">
-            <HelpCircle size={15} className="text-blue-500" />
-            {t(`${activeApiKeyHelpKey}.title`)}
-          </p>
-          <ol className="text-sm text-gray-700 dark:text-foreground-secondary space-y-1 list-decimal list-inside ml-1">
-            <li>
-              {
-                t(`${activeApiKeyHelpKey}.step1`, { link: "{{link}}" }).split(
-                  "{{link}}",
-                )[0]
-              }
-              <span className="inline-flex items-center gap-2">
-                <a
-                  href={activeApiKeyHelpUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-blue-600 hover:text-blue-800 underline font-medium"
-                >
-                  {t(`${activeApiKeyHelpKey}.linkLabel`)}
-                </a>
-                <button
-                  onClick={() => copyToClipboard(activeApiKeyHelpUrl)}
-                  className="text-xs px-2 py-0.5 bg-blue-100 hover:bg-blue-200 dark:bg-blue-900/30 dark:hover:bg-blue-900/50 text-blue-700 dark:text-blue-300 rounded transition-colors"
-                >
-                  {t(`${activeApiKeyHelpKey}.copyLink`)}
-                </button>
-              </span>
-              {
-                t(`${activeApiKeyHelpKey}.step1`, { link: "{{link}}" }).split(
-                  "{{link}}",
-                )[1]
-              }
-            </li>
-            <li>
-              {t("settings.apiKeyHelp.step2Before")}
-              <a href="https://api.echoflow.cn/console/topup" target="_blank" rel="noopener noreferrer"
-                className="text-indigo-600 hover:text-indigo-800 underline font-medium">
-                {t("settings.apiKeyHelp.step2Wallet")}
-              </a>
-              {t("settings.apiKeyHelp.step2After")}
-            </li>
-            <li>{t(`${activeApiKeyHelpKey}.step3`)}</li>
-            <li>{t(`${activeApiKeyHelpKey}.step4`)}</li>
-          </ol>
-        </div>
+      <a href={href} target="_blank" rel="noopener noreferrer" className="font-medium text-action underline-offset-2 hover:underline">
+        {children}
+      </a>
+      {copyable && (
+        <button type="button" onClick={copy} className="control ml-1 h-6 px-1.5 text-xs text-action">
+          <Copy size={12} />{t('settings.apiKeyHelp.copyLink')}
+        </button>
       )}
     </>
+  );
+}
+
+function KeyGuide({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <div className="mt-4">
+      <p className="flex items-center gap-1.5 font-medium text-foreground">
+        <HelpCircle size={15} className="shrink-0 text-action" />{title}
+      </p>
+      <ol className="mt-1 list-decimal space-y-1 pl-5 marker:text-foreground-tertiary">{children}</ol>
+    </div>
+  );
+}
+
+export function SettingsApiGuidance({ provider, onApply }: { provider: string; onApply: () => void }) {
+  const t = useT(settingsI18n);
+  const { i18n } = useTranslation();
+  const zh = i18n.language.startsWith('zh');
+  const agentPlan = provider === 'volcengine';
+  const panel = 'rounded-xl bg-background-tertiary p-4 text-sm leading-relaxed text-foreground-secondary';
+
+  if (!agentPlan && provider !== 'doubao') {
+    const [before, after] = t('settings.apiKeyHelp.step1', { link: '{{link}}' }).split('{{link}}');
+    return (
+      <div className={panel}>
+        <p>
+          {t('settings.apiKeyTip.before')}
+          <GuideLink href={ECHOFLOW_API_URL}>{t('settings.apiKeyTip.linkLabel')}</GuideLink>
+          {t('settings.apiKeyTip.after')}
+        </p>
+        <p className="mt-1">{t('settings.apiKeyContactTip')}</p>
+        <KeyGuide title={t('settings.apiKeyHelp.title')}>
+          <li>
+            {before}<GuideLink href={ECHOFLOW_API_URL} copyable>{t('settings.apiKeyHelp.linkLabel')}</GuideLink>{after}
+          </li>
+          <li>
+            {t('settings.apiKeyHelp.step2Before')}
+            <GuideLink href="https://api.echoflow.cn/console/topup">{t('settings.apiKeyHelp.step2Wallet')}</GuideLink>
+            {t('settings.apiKeyHelp.step2After')}
+          </li>
+          <li>{t('settings.apiKeyHelp.step3')}</li>
+          <li>{t('settings.apiKeyHelp.step4')}</li>
+        </KeyGuide>
+      </div>
+    );
+  }
+
+  const promo = agentPlan ? 'settings.volcenginePromo' : 'settings.doubaoVolcenginePromo';
+  const guide = agentPlan ? 'settings.volcengineKeyHelp' : 'settings.doubaoKeyHelp';
+  const url = getVolcengineUrl(zh);
+  return (
+    <div data-testid="volcengine-campaign-promo" className={panel}>
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+        <a href={url} target="_blank" rel="noopener noreferrer" className="shrink-0">
+          <img
+            src={publicAssetPath(zh ? '/volcengine/huoshan.png' : '/volcengine/byteplus.png')}
+            alt={zh ? '火山引擎' : 'BytePlus'} className="h-9 w-auto max-w-[160px] object-contain"
+          />
+        </a>
+        <p className="font-medium text-foreground">{t(promo + '.title')}</p>
+      </div>
+      <p className="mt-2">{t(promo + '.body')} <GuideLink href={url}>{t(promo + '.cta')}</GuideLink></p>
+      <KeyGuide title={t(guide + '.title')}>
+        <li>{t(guide + '.step1')} <GuideLink href={url} copyable>{t(promo + '.guideLink')}</GuideLink></li>
+        <li>{t(guide + '.step2')}</li>
+        <li>
+          {t(guide + '.step3')}{' '}
+          {agentPlan && <GuideLink href={VOLCENGINE_APIKEY_URL} copyable>{t(guide + '.apikeyConsoleLabel')}</GuideLink>}
+        </li>
+        <li>{t(guide + '.step4')}</li>
+      </KeyGuide>
+      <Button variant="secondary" size="sm" className="mt-4" onClick={onApply}>{t(promo + '.applyModels')}</Button>
+    </div>
   );
 }

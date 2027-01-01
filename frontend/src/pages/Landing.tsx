@@ -1,8 +1,11 @@
-import React, { useState, useEffect } from 'react';
+import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { Sparkles, FileText, MessageSquare, Download, ChevronRight, Github, ChevronLeft } from 'lucide-react';
+import { Sparkles, FileText, MessageSquare, Download, ChevronRight, Github } from 'lucide-react';
 import { Button, Footer } from '@/components/shared';
+import { ShowcaseGallery } from '@/components/shared/ShowcaseGallery';
+import { productGuide } from '@/config/productGuide';
+import { repositoryUrl } from '@/hooks/useGithubStats';
 import { useT } from '@/hooks/useT';
 import logoUrl from '@/assets/logo.png';
 
@@ -36,49 +39,30 @@ const landingI18n = {
   }
 };
 
-// Feature keys consistent with HelpModal
-const _featureKeys = ['flexiblePaths', 'materialParsing', 'vibeEditing', 'easyExport'] as const;
-
-// Showcase data consistent with HelpModal
-const showcaseKeys = [
-  { image: 'https://github.com/user-attachments/assets/d58ce3f7-bcec-451d-a3b9-ca3c16223644', titleKey: 'softwareDev' },
-  { image: 'https://github.com/user-attachments/assets/c64cd952-2cdf-4a92-8c34-0322cbf3de4e', titleKey: 'deepseek' },
-  { image: 'https://github.com/user-attachments/assets/383eb011-a167-4343-99eb-e1d0568830c7', titleKey: 'prefabFood' },
-  { image: 'https://github.com/user-attachments/assets/1a63afc9-ad05-4755-8480-fc4aa64987f1', titleKey: 'moneyHistory' },
-];
-
 export const Landing: React.FC = () => {
   const navigate = useNavigate();
   const { i18n } = useTranslation();
   const t = useT(landingI18n);
-  const [currentShowcase, setCurrentShowcase] = useState(0);
-
-  // Auto-rotate showcase
-  useEffect(() => {
-    const timer = setInterval(() => {
-      setCurrentShowcase((prev) => (prev + 1) % showcaseKeys.length);
-    }, 5000);
-    return () => clearInterval(timer);
-  }, []);
+  const { gallery, topics } = productGuide[i18n.language?.startsWith('zh') ? 'zh' : 'en'];
 
   const features = [
     {
-      key: 'flexiblePaths',
+      ...topics.flexiblePaths,
       icon: <Sparkles size={24} className="text-yellow-600 dark:text-banana" />,
       bg: "bg-yellow-50 dark:bg-yellow-900/10 border-yellow-100 dark:border-yellow-900/20"
     },
     {
-      key: 'materialParsing',
+      ...topics.materialParsing,
       icon: <FileText size={24} className="text-blue-600 dark:text-blue-400" />,
       bg: "bg-blue-50 dark:bg-blue-900/10 border-blue-100 dark:border-blue-900/20"
     },
     {
-      key: 'vibeEditing',
+      ...topics.vibeEditing,
       icon: <MessageSquare size={24} className="text-green-600 dark:text-green-400" />,
       bg: "bg-green-50 dark:bg-green-900/10 border-green-100 dark:border-green-900/20"
     },
     {
-      key: 'easyExport',
+      ...topics.easyExport,
       icon: <Download size={24} className="text-purple-600 dark:text-purple-400" />,
       bg: "bg-purple-50 dark:bg-purple-900/10 border-purple-100 dark:border-purple-900/20"
     }
@@ -155,7 +139,7 @@ export const Landing: React.FC = () => {
               {t('landing.hero.cta_primary')}
             </Button>
             <a
-              href="https://github.com/LiuGuangHS/EchoFlow-SlideMates"
+              href={repositoryUrl}
               target="_blank"
               rel="noopener noreferrer"
               className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-8 py-4 rounded-full bg-white dark:bg-white/5 border border-gray-200 dark:border-white/10 text-gray-700 dark:text-gray-200 font-medium hover:bg-gray-50 dark:hover:bg-white/10 transition-all duration-200 hover:shadow-md"
@@ -165,61 +149,8 @@ export const Landing: React.FC = () => {
             </a>
           </div>
 
-          {/* 案例展示区域 (Carousel) */}
-          <div className="relative mt-20 mx-auto max-w-5xl rounded-2xl overflow-hidden shadow-2xl border border-gray-200/50 dark:border-white/10 bg-white dark:bg-gray-900 animate-float-slow group">
-            {/* 顶部标题栏模拟 */}
-            <div className="h-8 bg-gray-50 dark:bg-gray-800 border-b border-gray-100 dark:border-gray-700 flex items-center px-4 gap-2">
-              <div className="flex gap-1.5">
-                <div className="w-3 h-3 rounded-full bg-red-400"></div>
-                <div className="w-3 h-3 rounded-full bg-yellow-400"></div>
-                <div className="w-3 h-3 rounded-full bg-green-400"></div>
-              </div>
-              <div className="flex-1 text-center text-xs text-gray-400 dark:text-gray-500 font-mono">
-                {t(`help.showcaseTitles.${showcaseKeys[currentShowcase].titleKey}`)}
-              </div>
-            </div>
-
-            <div className="relative aspect-video bg-gray-100 dark:bg-gray-800 overflow-hidden">
-               {showcaseKeys.map((showcase, idx) => (
-                <img 
-                  key={idx}
-                  src={showcase.image}
-                  alt={t(`help.showcaseTitles.${showcase.titleKey}`)}
-                  className={`absolute inset-0 w-full h-full object-cover transition-opacity duration-700 ease-in-out ${
-                    idx === currentShowcase ? 'opacity-100' : 'opacity-0'
-                  }`}
-                />
-              ))}
-              
-              {/* 左右切换按钮 */}
-              <button 
-                className="absolute left-4 top-1/2 -translate-y-1/2 p-2 rounded-full bg-white/80 dark:bg-black/50 text-gray-800 dark:text-white opacity-0 group-hover:opacity-100 transition-opacity hover:scale-110 shadow-lg backdrop-blur-sm"
-                onClick={() => setCurrentShowcase((prev) => (prev === 0 ? showcaseKeys.length - 1 : prev - 1))}
-              >
-                <ChevronLeft size={24} />
-              </button>
-              <button 
-                className="absolute right-4 top-1/2 -translate-y-1/2 p-2 rounded-full bg-white/80 dark:bg-black/50 text-gray-800 dark:text-white opacity-0 group-hover:opacity-100 transition-opacity hover:scale-110 shadow-lg backdrop-blur-sm"
-                onClick={() => setCurrentShowcase((prev) => (prev + 1) % showcaseKeys.length)}
-              >
-                <ChevronRight size={24} />
-              </button>
-
-              {/* 底部指示器 */}
-              <div className="absolute bottom-4 left-1/2 -translate-x-1/2 flex gap-2">
-                {showcaseKeys.map((_, idx) => (
-                  <button
-                    key={idx}
-                    onClick={() => setCurrentShowcase(idx)}
-                    className={`h-1.5 rounded-full transition-all duration-300 ${
-                      idx === currentShowcase 
-                        ? 'w-6 bg-white shadow-sm' 
-                        : 'w-1.5 bg-white/50 hover:bg-white/70'
-                    }`}
-                  />
-                ))}
-              </div>
-            </div>
+          <div className="studio-panel relative mx-auto mt-20 max-w-5xl p-3 shadow-2xl sm:p-5">
+            <ShowcaseGallery labels={gallery} autoPlay />
           </div>
         </div>
       </main>
@@ -243,15 +174,15 @@ export const Landing: React.FC = () => {
                     {feature.icon}
                   </div>
                   <h2 className="text-3xl md:text-4xl font-bold text-gray-900 dark:text-white">
-                    {t(`help.features.${feature.key}.title`)}
+                    {feature.title}
                   </h2>
                   <p className="text-lg text-gray-600 dark:text-gray-300 leading-relaxed">
-                    {t(`help.features.${feature.key}.description`)}
+                    {feature.description}
                   </p>
                   
                   {/* 详情列表 */}
                   <ul className="space-y-4 pt-4">
-                    {(t(`help.features.${feature.key}.details`, { returnObjects: true }) as string[])?.map((detail: string, i: number) => (
+                    {feature.steps.map((detail, i) => (
                       <li key={i} className="flex items-start gap-3">
                         <div className="mt-1.5 w-1.5 h-1.5 rounded-full bg-banana-500 shrink-0" />
                         <span className="text-gray-600 dark:text-gray-400 font-medium">{detail}</span>

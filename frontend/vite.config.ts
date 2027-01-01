@@ -52,6 +52,16 @@ export default defineConfig(({ mode }) => {
     base: './',
     envDir,
     plugins: [react()],
+    build: {
+      rollupOptions: {
+        output: {
+          manualChunks: {
+            react: ['react', 'react-dom', 'react-router-dom'],
+            katex: ['katex'],
+          },
+        },
+      },
+    },
     define: {
       'import.meta.env.VITE_APP_VERSION_TAG': JSON.stringify(gitTag),
       'import.meta.env.VITE_APP_COMMIT_SHA': JSON.stringify(gitSha),

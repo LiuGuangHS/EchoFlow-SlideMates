@@ -170,7 +170,7 @@ test('mocked UI waits for template analysis, refreshes readiness, then allows ma
       contentType: 'application/json',
       body: JSON.stringify({
         success: true,
-        data: { task_id: 'match-task-1', status: 'COMPLETED', progress: { total_pages: 1 } },
+        data: { task_id: 'match-task-1', status: 'COMPLETED', progress: { total_pages: 1, matched: 1, undecided: 0 } },
       }),
     })
   })
@@ -194,6 +194,8 @@ test('mocked UI waits for template analysis, refreshes readiness, then allows ma
 
   const progress = page.getByTestId('template-match-progress')
   await expect(progress).toBeVisible()
+  await expect(progress).toContainText(/已匹配 1 页|1 page matched/)
+  await expect(progress.getByRole('progressbar')).toHaveJSProperty('value', 1)
   await expect(progress).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
   await expect(progress).toHaveCSS('border-top-width', '0px')
 })

@@ -81,7 +81,7 @@ describe('MaterialGeneratorModal', () => {
     expect(extraClick).toHaveBeenCalledTimes(1)
   })
 
-  it('shows source preview after choosing a source image', () => {
+  it('shows source preview after choosing a source image', async () => {
     render(<MaterialGeneratorModal isOpen onClose={() => {}} projectId={null} />)
 
     const file = new File(['fake-image'], 'source.png', { type: 'image/png' })
@@ -89,7 +89,7 @@ describe('MaterialGeneratorModal', () => {
 
     fireEvent.change(input, { target: { files: [file] } })
 
-    expect(screen.getByAltText('material.sourceImage')).toBeInTheDocument()
+    expect(await screen.findByAltText('material.sourceImage')).toBeVisible()
   })
 
   it('toggles fullscreen mode from the header icon button', () => {

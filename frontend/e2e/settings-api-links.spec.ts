@@ -30,24 +30,25 @@ test.describe('Settings page API key labels and links', () => {
     await expect(baiduLink).toHaveAttribute('target', '_blank');
   });
 
-  test('AIHubMix has apply link', async ({ page }) => {
-    const targetUrl = 'https://api.inferera.com/?aff=17EC';
-    const legacyUrl = targetUrl.replace('/?', '/token?');
+  test('both key setup links point to EchoFlowAPI', async ({ page }) => {
+    const targetUrl = 'https://api.echoflow.cn/';
+    const legacyUrl = 'https://api.inferera.com/';
     const blockedHost = ['aihubmix', 'com'].join('.');
 
-    const aihubLinks = page.locator(`a[href="${targetUrl}"]`);
-    await expect(aihubLinks).toHaveCount(2);
-    await expect(aihubLinks.first()).toBeVisible();
-    await expect(aihubLinks.first()).toHaveAttribute('target', '_blank');
-    await expect(aihubLinks.last()).toBeVisible();
-    await expect(aihubLinks.last()).toHaveAttribute('target', '_blank');
-    await expect(page.locator(`a[href="${legacyUrl}"]`)).toHaveCount(0);
+    const links = page.getByRole('link', { name: /EchoFlowAPI/ });
+    await expect(links).toHaveCount(2);
+    for (const link of await links.all()) {
+      await expect(link).toBeVisible();
+      await expect(link).toHaveAttribute('href', targetUrl);
+      await expect(link).toHaveAttribute('target', '_blank');
+    }
+    await expect(page.locator(`a[href^="${legacyUrl}"]`)).toHaveCount(0);
     await expect(page.locator(`a[href*="${blockedHost}"]`)).toHaveCount(0);
   });
 
-  test('AIHubMix API key guide uses current Console flow', async ({ page }) => {
-    await expect(page.locator('li').filter({ hasText: /Console.*Top Up|Console.*Account.*Top Up/ })).toBeVisible();
-    await expect(page.locator('li').filter({ hasText: /充值后.*Develop.*API Keys|After topping up.*Develop.*API Keys/ })).toBeVisible();
-    await expect(page.locator('li').filter({ hasText: /Add key/ })).toBeVisible();
+  test('EchoFlowAPI setup guide covers wallet, token and key entry', async ({ page }) => {
+    await expect(page.locator('li').filter({ hasText: /Console.*钱包.*充值|Console.*top-up.*Wallet/ })).toBeVisible();
+    await expect(page.locator('li').filter({ hasText: /充值后.*API令牌.*智能自动|After topping up.*API Tokens.*Smart Auto/ })).toBeVisible();
+    await expect(page.locator('li').filter({ hasText: /复制API Keys|Copy API Keys/ })).toBeVisible();
   });
 });

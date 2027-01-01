@@ -191,6 +191,8 @@ const describePollingError = (error: any): PollingIssue => {
 
 // Note: Backend uses 'RUNNING' but we also accept 'PROCESSING' for compatibility
 export type ExportTaskStatus = 'PENDING' | 'PROCESSING' | 'RUNNING' | 'COMPLETED' | 'FAILED';
+export const isExportActive = (task: ExportTask) =>
+  task.status === 'PENDING' || task.status === 'PROCESSING' || task.status === 'RUNNING';
 export type ExportTaskType = 'pptx' | 'pdf' | 'editable-pptx' | 'images' | 'video';
 const EXPORT_TASK_STATUSES = new Set<ExportTaskStatus>(['PENDING', 'PROCESSING', 'RUNNING', 'COMPLETED', 'FAILED']);
 const MAX_UNUSABLE_TASK_RESPONSES = 3;

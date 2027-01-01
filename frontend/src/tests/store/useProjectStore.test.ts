@@ -7,27 +7,44 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest'
 import { act, renderHook } from '@testing-library/react'
 import { useProjectStore } from '@/store/useProjectStore'
+import type { Project } from '@/types'
 
 // Mock API模块
 vi.mock('@/api/endpoints', () => ({
   createProject: vi.fn(),
   getProject: vi.fn(),
   updatePage: vi.fn(),
+  deletePage: vi.fn(),
   updatePageDescription: vi.fn(),
   updatePageOutline: vi.fn(),
   generateOutline: vi.fn(),
   generateDescriptions: vi.fn(),
+  generateDescriptionsStream: vi.fn(),
   generateImages: vi.fn(),
   getTaskStatus: vi.fn(),
   exportPPTX: vi.fn(),
   exportPDF: vi.fn(),
   uploadTemplateAsset: vi.fn(),
   listTemplateAssets: vi.fn(),
+  switchTemplateMode: vi.fn(),
   deleteTemplateAsset: vi.fn(),
   generateOutlineStream: vi.fn(),
 }))
 
-import { deleteTemplateAsset, listTemplateAssets, uploadTemplateAsset, generateOutlineStream } from '@/api/endpoints'
+import {
+  deleteTemplateAsset, listTemplateAssets, uploadTemplateAsset, generateOutlineStream, switchTemplateMode,
+  generateDescriptionsStream, getProject, updatePageOutline, deletePage,
+} from '@/api/endpoints'
+
+function projectWithPage(id: string): Project {
+  return {
+    id, project_id: id, status: 'DRAFT', idea_prompt: id, created_at: '', updated_at: '',
+    pages: [{
+      id: id + '-1', page_id: id + '-1', order_index: 0, status: 'DRAFT',
+      outline_content: { title: id, points: [] },
+    }],
+  }
+}
 
 describe('useProjectStore', () => {
   beforeEach(() => {
@@ -133,6 +150,102 @@ describe('useProjectStore', () => {
     })
   })
 
+  it('discards just the deleted page while preserving other pending edits', async () => {
+    const store = useProjectStore.getState()
+    const project = projectWithPage('kept')
+    const removed = projectWithPage('removed').pages[0]
+    store.setCurrentProject({ ...project, pages: [removed, ...project.pages] })
+    const outline = { title: 'Latest title', points: [] }
+    store.updatePageLocal('removed-1', { outline_content: outline })
+    store.updatePageLocal('kept-1', { outline_content: outline })
+    vi.mocked(deletePage).mockResolvedValueOnce({ success: true })
+    vi.mocked(getProject).mockResolvedValueOnce({ data: project })
+    vi.mocked(updatePageOutline).mockClear().mockResolvedValueOnce({ success: true })
+    await store.deletePageById('removed-1')
+    expect(useProjectStore.getState().currentProject?.pages[0].outline_content).toEqual(outline)
+    vi.mocked(getProject).mockResolvedValueOnce({ data: project })
+    await expect(store.saveAllPages()).resolves.toBe(true)
+    expect(updatePageOutline).toHaveBeenCalledTimes(1)
+    expect(updatePageOutline).toHaveBeenCalledWith('kept', 'kept-1', outline)
+  })
+
+  it('ignores a late save failure for a successfully deleted page', async () => {
+    const store = useProjectStore.getState()
+    const project = projectWithPage('deleting')
+    store.setCurrentProject(project)
+    let rejectSave!: () => void
+    vi.mocked(updatePageOutline).mockImplementationOnce(() => new Promise((_, reject) => {
+      rejectSave = () => reject(new Error('Page no longer exists'))
+    }))
+    store.updatePageLocal('deleting-1', { outline_content: { title: 'Draft', points: [] } })
+    const saving = store.saveAllPages()
+    vi.mocked(deletePage).mockResolvedValueOnce({ success: true })
+    const empty = { data: { ...project, pages: [] } }
+    vi.mocked(getProject).mockResolvedValueOnce(empty).mockResolvedValueOnce(empty)
+    await store.deletePageById('deleting-1')
+    rejectSave()
+    await expect(saving).resolves.toBe(true)
+    expect(useProjectStore.getState().pageSaveFailed).toBe(false)
+    expect(useProjectStore.getState().currentProject?.pages).toHaveLength(0)
+  })
+
+  it('keeps the incoming project load ahead of an outgoing autosave refresh', async () => {
+    const store = useProjectStore.getState()
+    store.setCurrentProject(projectWithPage('old'))
+    vi.mocked(updatePageOutline).mockResolvedValueOnce({ success: true })
+    store.updatePageLocal('old-1', { outline_content: { title: 'Saved title', points: [] } })
+    const save = store.saveAllPages('old')
+    let release!: () => void
+    vi.mocked(getProject).mockClear().mockImplementationOnce(() => new Promise(resolve => {
+      release = () => resolve({ data: projectWithPage('next') })
+    }))
+    const load = store.syncProject('next')
+    await expect(save).resolves.toBe(true)
+    release()
+    await load
+    expect(getProject).toHaveBeenCalledTimes(1)
+    expect(useProjectStore.getState().currentProject?.id).toBe('next')
+    expect(localStorage.getItem('currentProjectId')).toBe('next')
+  })
+
+  it('ignores a late response for an abandoned project route', async () => {
+    const store = useProjectStore.getState()
+    store.setCurrentProject(projectWithPage('open'))
+    const controller = new AbortController()
+    vi.mocked(getProject).mockResolvedValueOnce({ data: projectWithPage('abandoned') })
+    const pending = store.syncProject('abandoned', controller.signal)
+    controller.abort()
+    await pending
+    expect(useProjectStore.getState().currentProject?.id).toBe('open')
+  })
+
+  it('keeps streamed descriptions and busy state with the originating project', async () => {
+    const store = useProjectStore.getState()
+    const finish: Record<string, () => void> = {}
+    sessionStorage.setItem('banana-settings', JSON.stringify({ description_generation_mode: 'streaming' }))
+    vi.mocked(generateDescriptionsStream).mockImplementation((id, callbacks) => new Promise(resolve => {
+      finish[id] = () => {
+        const page = projectWithPage(id).pages[0]
+        callbacks.onDescription({ page_id: page.page_id, page_index: 0, text: id })
+        callbacks.onDone({ total: 1, pages: [{ ...page, description_content: { text: id } }] })
+        resolve()
+      }
+    }))
+    store.setCurrentProject(projectWithPage('first'))
+    const first = store.generateDescriptions()
+    store.setCurrentProject(projectWithPage('second'))
+    expect(useProjectStore.getState().isGeneratingDescriptions).toBe(false)
+    const second = store.generateDescriptions()
+    finish.first()
+    await first
+    expect(useProjectStore.getState().currentProject?.pages[0].page_id).toBe('second-1')
+    expect(useProjectStore.getState().isGeneratingDescriptions).toBe(true)
+    finish.second()
+    await second
+    expect(useProjectStore.getState().currentProject?.pages[0].description_content).toEqual({ text: 'second' })
+    expect(useProjectStore.getState().isGeneratingDescriptions).toBe(false)
+  })
+
   it('keeps only the current project library when an earlier refresh finishes late', async () => {
     const store = useProjectStore.getState()
     const library = (id: string) => ({
@@ -176,6 +289,51 @@ describe('useProjectStore', () => {
     finishPoll()
     await pending
     expect(useProjectStore.getState().retainedTemplatePdfs).toEqual([{ source_pdf_id: 'new', mtime: 1 }])
+  })
+
+  it('does not reopen an old project when its template mode switch finishes late', async () => {
+    const store = useProjectStore.getState()
+    const first = projectWithPage('first')
+    store.setCurrentProject(first)
+    const reads = vi.mocked(getProject).mock.calls.length
+    let finish!: () => void
+    vi.mocked(switchTemplateMode).mockImplementationOnce(() => new Promise(resolve => {
+      finish = () => resolve({ success: true, data: { project: first } })
+    }))
+    const pending = store.switchTemplateMode('first', { mode: 'multi' })
+    store.setCurrentProject(projectWithPage('second'))
+    finish()
+    await pending
+    expect(getProject).toHaveBeenCalledTimes(reads)
+    expect(useProjectStore.getState().currentProject?.id).toBe('second')
+  })
+
+  it('refreshes a list read before a deletion so that the deleted image stays gone and the PDF remains', async () => {
+    const store = useProjectStore.getState()
+    store.setCurrentProject(projectWithPage('slides'))
+    const before = {
+      id: 'cover', image_url: '/cover.webp', thumb_url: null, user_label: null, sort_order: 0,
+      analysis_status: 'completed', analysis_json: null, analysis_notes: null, analysis_error: null,
+      source: 'pdf_split', source_pdf_id: 'document', user_edited_analysis: false,
+    } as const
+    const pdf = { source_pdf_id: 'document', mtime: 1 }
+    useProjectStore.setState({ templateAssets: [before], retainedTemplatePdfs: [pdf] })
+    let finish!: () => void
+    vi.mocked(listTemplateAssets)
+      .mockImplementationOnce(() => new Promise(resolve => {
+        finish = () => resolve({ success: true, data: { assets: [before], retained_pdfs: [] } })
+      }))
+      .mockResolvedValueOnce({ success: true, data: { assets: [], retained_pdfs: [pdf] } })
+    vi.mocked(deleteTemplateAsset).mockResolvedValueOnce({
+      success: true, data: { deleted: true, cleared_page_ids: [] },
+    })
+
+    const pending = store.loadTemplateAssets('slides')
+    await store.deleteTemplateAsset('slides', 'cover')
+    finish()
+    await pending
+    expect(useProjectStore.getState().templateAssets).toEqual([])
+    expect(useProjectStore.getState().retainedTemplatePdfs).toEqual([pdf])
   })
 
   describe('模板资产删除', () => {
@@ -333,7 +491,7 @@ describe('useProjectStore 流式大纲项目隔离', () => {
     let emitDone!: (data: any) => void
     let resolveStream!: () => void
     vi.mocked(generateOutlineStream).mockImplementationOnce(
-      ((projectId: string, callbacks: any) => new Promise<void>((resolve) => {
+      ((_projectId: string, callbacks: any) => new Promise<void>((resolve) => {
         emitPage = callbacks.onPage
         emitDone = callbacks.onDone
         resolveStream = resolve
@@ -367,7 +525,7 @@ describe('useProjectStore 流式大纲项目隔离', () => {
     let emitError!: (message: string) => void
     let resolveStream!: () => void
     vi.mocked(generateOutlineStream).mockImplementationOnce(
-      ((projectId: string, callbacks: any) => new Promise<void>((resolve) => {
+      ((_projectId: string, callbacks: any) => new Promise<void>((resolve) => {
         emitError = callbacks.onError
         resolveStream = resolve
       })) as any

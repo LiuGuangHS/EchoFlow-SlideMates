@@ -1,6 +1,8 @@
 import { useState, useEffect, type ReactNode } from 'react';
 import { checkAccessCode, verifyAccessCode } from '@/api/endpoints';
 import { useT } from '@/hooks/useT';
+import { Loader2, RefreshCw } from 'lucide-react';
+import logo from '@/assets/logo.png';
 import { Button } from './Button';
 import { Input } from './Input';
 
@@ -40,11 +42,12 @@ export function AccessCodeGuard({ children }: { children: ReactNode }) {
     setStatus('loading');
     try {
       const res = await checkAccessCode();
+      if (!res.data) throw new Error('Missing access settings');
       if (!res.data.enabled) { setStatus('pass'); return; }
       const saved = localStorage.getItem(STORAGE_KEY);
       if (saved) {
         const v = await verifyAccessCode(saved);
-        if (v.data.valid) { setStatus('pass'); return; }
+        if (v.data?.valid) { setStatus('pass'); return; }
         localStorage.removeItem(STORAGE_KEY);
       }
       setStatus('prompt');
@@ -57,12 +60,12 @@ export function AccessCodeGuard({ children }: { children: ReactNode }) {
   useEffect(() => { checkAccess(); }, []);
 
   const handleSubmit = async () => {
-    if (!code.trim()) return;
+    if (!code.trim() || verifying) return;
     setVerifying(true);
     setError('');
     try {
       const res = await verifyAccessCode(code.trim());
-      if (res.data.valid) {
+      if (res.data?.valid) {
         localStorage.setItem(STORAGE_KEY, code.trim());
         setStatus('pass');
       } else {
@@ -76,41 +79,32 @@ export function AccessCodeGuard({ children }: { children: ReactNode }) {
     }
   };
 
-  if (status === 'loading') return null;
   if (status === 'pass') return <>{children}</>;
-
-  if (status === 'connectError') {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-background-primary">
-        <div className="w-80 p-6 rounded-2xl bg-white dark:bg-background-secondary shadow-lg border border-gray-200 dark:border-border-primary text-center">
-          <p className="text-gray-600 dark:text-foreground-secondary mb-1">{t('connectError')}</p>
-          <p className="text-sm text-gray-400 dark:text-foreground-tertiary mb-4">{t('connectHint')}</p>
-          <Button className="w-full" onClick={checkAccess}>{t('retry')}</Button>
-        </div>
-      </div>
-    );
-  }
+  if (status === 'loading') return <div className="grid min-h-dvh place-items-center text-action"><Loader2 size={24} className="animate-spin" /></div>;
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-background-primary">
-      <div className="w-80 p-6 rounded-2xl bg-white dark:bg-background-secondary shadow-lg border border-gray-200 dark:border-border-primary">
-        <h2 className="text-lg font-semibold text-center mb-4 text-gray-900 dark:text-foreground-primary">
-          {t('title')}
-        </h2>
-        <form onSubmit={e => { e.preventDefault(); handleSubmit(); }} className="space-y-4">
-          <Input
-            type="password"
-            placeholder={t('placeholder')}
-            value={code}
-            onChange={e => setCode(e.target.value)}
-            error={error}
-            autoFocus
-          />
-          <Button type="submit" className="w-full" loading={verifying}>
-            {t('submit')}
-          </Button>
-        </form>
-      </div>
-    </div>
+    <main className="canvas-grid grid min-h-dvh place-items-center p-5">
+      <section className="studio-panel w-full max-w-[380px] p-7 shadow-panel">
+        <div className="mb-7 flex items-center justify-center gap-2 text-lg font-bold tracking-tight">
+          <img src={logo} width={36} height={36} alt="" />EchoFlow SlideMates
+        </div>
+        {status === 'connectError' ? (
+          <div className="text-center">
+            <h1 className="font-semibold">{t('connectError')}</h1>
+            <p className="mb-6 mt-2 text-sm text-foreground-secondary">{t('connectHint')}</p>
+            <Button className="w-full" icon={<RefreshCw size={16} />} onClick={checkAccess}>{t('retry')}</Button>
+          </div>
+        ) : (
+          <form onSubmit={event => { event.preventDefault(); void handleSubmit(); }} className="space-y-4">
+            <Input
+              type="password" autoComplete="current-password" label={t('title')}
+              placeholder={t('placeholder')} value={code} onChange={event => setCode(event.target.value)}
+              error={error} autoFocus
+            />
+            <Button type="submit" className="w-full" loading={verifying} disabled={!code.trim()}>{t('submit')}</Button>
+          </form>
+        )}
+      </section>
+    </main>
   );
 }

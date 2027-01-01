@@ -1,32 +1,33 @@
-import { useEffect } from 'react';
+import * as Tooltip from '@radix-ui/react-tooltip';
+import { lazy, Suspense, useEffect } from 'react';
 import { BrowserRouter, HashRouter, Routes, Route, Navigate } from 'react-router-dom';
-import { Home } from './pages/Home';
-import { Landing } from './pages/Landing';
-import { History } from './pages/History';
-import { OutlineEditor } from './pages/OutlineEditor';
-import { DetailEditor } from './pages/DetailEditor';
-import { TemplateSetupPage } from './pages/TemplateSetupPage';
-import { SlidePreview } from './pages/SlidePreview';
-import { SettingsPage } from './pages/Settings';
-import { MaterialsPage } from './pages/Materials';
+import { WorkspaceLayout } from './components/workspace/WorkspaceLayout';
 import { useProjectStore } from './store/useProjectStore';
-import { useToast, AccessCodeGuard, DesktopTitleBar, UpdateChecker } from './components/shared';
-import { getDesktopTopInset } from './components/shared/UpdateChecker';
+import { AccessCodeGuard } from './components/shared/AccessCodeGuard';
+import { DesktopTitleBar } from './components/shared/DesktopTitleBar';
+import { Loading } from './components/shared/Loading';
+import { ToastContainer, useToast } from './components/shared/Toast';
+import { UpdateChecker, getDesktopTopInset } from './components/shared/UpdateChecker';
+import { useTheme } from './hooks/useTheme';
 import { isDesktop } from '@/utils';
 
+const Router = isDesktop ? HashRouter : BrowserRouter;
+const Home = lazy(() => import('./pages/Home').then(module => ({ default: module.Home })));
+const Landing = lazy(() => import('./pages/Landing').then(module => ({ default: module.Landing })));
+const History = lazy(() => import('./pages/History').then(module => ({ default: module.History })));
+const MaterialsPage = lazy(() => import('./pages/Materials').then(module => ({ default: module.MaterialsPage })));
+const SettingsPage = lazy(() => import('./pages/Settings').then(module => ({ default: module.SettingsPage })));
+const OutlineEditor = lazy(() => import('./pages/OutlineEditor').then(module => ({ default: module.OutlineEditor })));
+const DetailEditor = lazy(() => import('./pages/DetailEditor').then(module => ({ default: module.DetailEditor })));
+const TemplateSetupPage = lazy(() => import('./pages/TemplateSetupPage').then(module => ({ default: module.TemplateSetupPage })));
+const SlidePreview = lazy(() => import('./pages/SlidePreview').then(module => ({ default: module.SlidePreview })));
+
 function App() {
-  const { currentProject, syncProject, error, setError } = useProjectStore();
-  const { show, ToastContainer } = useToast();
+  const error = useProjectStore(state => state.error);
+  const setError = useProjectStore(state => state.setError);
+  const { show } = useToast();
+  const { effectiveTheme } = useTheme();
 
-  // 恢复项目状态
-  useEffect(() => {
-    const savedProjectId = localStorage.getItem('currentProjectId');
-    if (savedProjectId && !currentProject) {
-      syncProject();
-    }
-  }, [currentProject, syncProject]);
-
-  // 显示全局错误
   useEffect(() => {
     if (error) {
       show({ message: error, type: 'error' });
@@ -34,34 +35,34 @@ function App() {
     }
   }, [error, setError, show]);
 
-
   return (
     <>
       <UpdateChecker />
-      <div style={isDesktop ? { paddingTop: `${getDesktopTopInset()}px` } : undefined}>
+      <ToastContainer theme={effectiveTheme} />
+      <div style={isDesktop ? { paddingTop: getDesktopTopInset() } : undefined}>
         <AccessCodeGuard>
-          {(() => {
-            const Router = isDesktop ? HashRouter : BrowserRouter;
-            return (
-              <Router>
-                <DesktopTitleBar />
+          <Tooltip.Provider delayDuration={400}>
+            <Router>
+              <DesktopTitleBar />
+              <Suspense fallback={<Loading fullscreen />}>
                 <Routes>
-                  <Route path="/" element={<Home />} />
+                  <Route element={<WorkspaceLayout />}>
+                    <Route index element={<Home />} />
+                    <Route path="/history" element={<History />} />
+                    <Route path="/settings" element={<SettingsPage />} />
+                    <Route path="/materials/generate" element={<MaterialsPage mode="generate" />} />
+                    <Route path="/materials/center" element={<MaterialsPage mode="center" />} />
+                  </Route>
                   <Route path="/landing" element={<Landing />} />
-                  <Route path="/history" element={<History />} />
-                  <Route path="/settings" element={<SettingsPage />} />
-                  <Route path="/materials/generate" element={<MaterialsPage mode="generate" />} />
-                  <Route path="/materials/center" element={<MaterialsPage mode="center" />} />
                   <Route path="/project/:projectId/outline" element={<OutlineEditor />} />
                   <Route path="/project/:projectId/detail" element={<DetailEditor />} />
                   <Route path="/project/:projectId/template-setup" element={<TemplateSetupPage />} />
                   <Route path="/project/:projectId/preview" element={<SlidePreview />} />
                   <Route path="*" element={<Navigate to="/" replace />} />
                 </Routes>
-                <ToastContainer />
-              </Router>
-            );
-          })()}
+              </Suspense>
+            </Router>
+          </Tooltip.Provider>
         </AccessCodeGuard>
       </div>
     </>

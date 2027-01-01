@@ -164,7 +164,7 @@ test.describe('SlidePreview previous-step navigation (mock)', () => {
     await page.goto('/history')
     await page.waitForLoadState('networkidle')
 
-    const projectCard = page.locator('div.cursor-pointer', { hasText: '上一步按钮测试项目' }).first()
+    const projectCard = page.getByRole('button', { name: /打开「上一步按钮测试项目」|Open 上一步按钮测试项目/ })
     await expect(projectCard).toBeVisible()
 
     await projectCard.click()

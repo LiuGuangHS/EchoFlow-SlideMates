@@ -58,7 +58,7 @@ test.describe('Aspect ratio lock (mock)', () => {
     await page.waitForLoadState('networkidle')
 
     // Open project settings modal
-    const settingsBtn = page.locator('button').filter({ hasText: /设置|Settings/ }).first()
+    const settingsBtn = page.getByRole('button', { name: /项目设置|Project Settings/ })
     await settingsBtn.click()
 
     // Verify locked description text
@@ -78,7 +78,7 @@ test.describe('Aspect ratio lock (mock)', () => {
     await page.goto(`/project/${PROJECT_ID}/preview`)
     await page.waitForLoadState('networkidle')
 
-    const settingsBtn = page.locator('button').filter({ hasText: /设置|Settings/ }).first()
+    const settingsBtn = page.getByRole('button', { name: /项目设置|Project Settings/ })
     await settingsBtn.click()
 
     // Help icon should exist
@@ -95,7 +95,7 @@ test.describe('Aspect ratio lock (mock)', () => {
     await page.goto(`/project/${PROJECT_ID}/preview`)
     await page.waitForLoadState('networkidle')
 
-    const settingsBtn = page.locator('button').filter({ hasText: /设置|Settings/ }).first()
+    const settingsBtn = page.getByRole('button', { name: /项目设置|Project Settings/ })
     await settingsBtn.click()
 
     // Normal description text

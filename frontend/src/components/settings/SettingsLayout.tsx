@@ -1,93 +1,71 @@
-import type { ReactNode } from "react";
-import { ChevronDown } from "lucide-react";
+import type { ReactNode } from 'react';
+import * as Collapsible from '@radix-ui/react-collapsible';
+import { AlertTriangle, ChevronDown, Lightbulb } from 'lucide-react';
+import { cn } from '@/utils';
 
-export function SettingsSection({
-  title,
-  icon,
-  children,
-  description,
-  label,
-}: {
+export function SettingsSection({ id, title, icon, children, description, testId, nested }: {
+  id: string;
   title: string;
   icon: ReactNode;
   children: ReactNode;
   description?: string;
-  label?: string;
+  testId?: string;
+  nested?: boolean;
 }) {
   return (
-    <section aria-label={label || title}>
-      <h2
-        className={`text-xl font-semibold text-gray-900 dark:text-foreground-primary ${description ? "mb-1" : "mb-4"} flex items-center`}
-      >
-        {icon}
-        <span className="ml-2">{title}</span>
+    <section
+      id={'settings-' + id}
+      aria-label={title}
+      data-testid={testId}
+      className={cn('scroll-mt-36 lg:scroll-mt-24', !nested && 'studio-panel p-4 sm:p-6')}
+    >
+      <h2 className="section-title flex items-center gap-2.5">
+        <span className="text-action">{icon}</span>
+        {title}
       </h2>
-      {description && (
-        <p className="text-sm text-gray-500 dark:text-foreground-tertiary mb-4">
-          {description}
-        </p>
-      )}
-      <div className="space-y-4">{children}</div>
+      {description && <p className="mt-1.5 text-sm text-foreground-secondary">{description}</p>}
+      <div className="mt-5 space-y-4">{children}</div>
     </section>
   );
 }
-export function SettingsAdvanced({
-  open,
-  onToggle,
-  label,
-  children,
-}: {
+
+export function SettingsAdvanced({ open, onToggle, label, children }: {
   open: boolean;
-  onToggle: () => void;
+  onToggle: (open: boolean) => void;
   label: string;
   children: ReactNode;
 }) {
   return (
-    <div className="border-t border-gray-200 dark:border-border-primary pt-2">
-      <button
-        type="button"
-        onClick={onToggle}
-        aria-expanded={open}
-        className="w-full flex items-center justify-between px-0 py-3 text-left hover:opacity-80 transition-opacity"
-      >
-        <span className="text-lg font-semibold text-gray-900 dark:text-foreground-primary">
-          {label}
-        </span>
-        <ChevronDown
-          size={20}
-          className={`text-gray-500 dark:text-foreground-tertiary transition-transform duration-200 ${open ? "rotate-180" : ""}`}
-        />
-      </button>
-      {open && <div className="pb-4 space-y-8">{children}</div>}
-    </div>
+    <Collapsible.Root
+      id="settings-advancedSettings"
+      open={open}
+      onOpenChange={onToggle}
+      className="studio-panel scroll-mt-36 px-4 sm:px-6 lg:scroll-mt-24"
+    >
+      <Collapsible.Trigger className="group flex w-full items-center justify-between py-5 text-left hover:text-action">
+        <span className="text-lg font-semibold">{label}</span>
+        <ChevronDown size={19} className="text-foreground-tertiary transition-transform group-data-[state=open]:rotate-180" />
+      </Collapsible.Trigger>
+      <Collapsible.Content className="space-y-7 border-t border-border-secondary py-5">
+        {children}
+      </Collapsible.Content>
+    </Collapsible.Root>
   );
 }
-export function SettingsServiceRow({
-  title,
-  description,
-  action,
-  children,
-  testId,
-}: {
-  title: string;
+
+export function SettingsRow({ title, description, action, children, testId }: {
+  title: ReactNode;
   description: string;
   action: ReactNode;
   children?: ReactNode;
   testId?: string;
 }) {
   return (
-    <div
-      data-testid={testId}
-      className="py-4 border-b border-gray-200 dark:border-border-primary last:border-b-0 space-y-2"
-    >
-      <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+    <div data-testid={testId} className="space-y-2 border-b border-border-secondary py-4 last:border-b-0">
+      <div className="flex flex-col items-start justify-between gap-3 md:flex-row md:items-center">
         <div>
-          <div className="text-base font-semibold text-gray-800 dark:text-foreground-primary">
-            {title}
-          </div>
-          <div className="text-sm text-gray-500 dark:text-foreground-tertiary">
-            {description}
-          </div>
+          <div className="font-semibold">{title}</div>
+          <div className="mt-1 text-sm text-foreground-secondary">{description}</div>
         </div>
         {action}
       </div>
@@ -95,10 +73,21 @@ export function SettingsServiceRow({
     </div>
   );
 }
+
 export function SettingsActions({ children }: { children: ReactNode }) {
   return (
-    <div className="flex items-center justify-between pt-4 border-t border-gray-200 dark:border-border-primary">
+    <div className="sticky bottom-0 z-[5] flex flex-wrap items-center justify-end gap-2 border-t border-border bg-canvas py-3 max-[375px]:[&_button]:px-2 max-[375px]:[&_button]:text-[13px]">
       {children}
+    </div>
+  );
+}
+
+export function SettingNote({ children, warning = false }: { children: ReactNode; warning?: boolean }) {
+  const Icon = warning ? AlertTriangle : Lightbulb;
+  return (
+    <div className="flex gap-2 text-xs leading-relaxed text-foreground-tertiary">
+      <Icon size={15} className={cn('mt-0.5 shrink-0', warning ? 'text-warning' : 'text-action')} />
+      <p>{children}</p>
     </div>
   );
 }

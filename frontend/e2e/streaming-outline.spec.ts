@@ -80,16 +80,15 @@ test.describe('Streaming Outline - Mock Tests', () => {
     await createProjectAndNavigate(page, 'Test streaming outline');
 
     // Wait for cards to appear
-    await expect(page.getByText('Introduction')).toBeVisible({ timeout: 10000 });
-    await expect(page.getByText('Main Content')).toBeVisible();
-    await expect(page.getByText('Conclusion')).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Introduction', exact: true })).toBeVisible({ timeout: 10000 });
+    await expect(page.getByRole('heading', { name: 'Main Content', exact: true })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Conclusion', exact: true })).toBeVisible();
 
     // Verify the SSE endpoint was called
     expect(requestReceived).toBe(true);
 
     // Verify all 3 cards are rendered
-    const cards = page.locator('[class*="animate-slide-in-up"], [data-testid="outline-card"]');
-    // At minimum, check that the page titles are visible
+    await expect(page.getByRole('heading', { level: 4 })).toHaveCount(3);
     await expect(page.getByText('Topic A')).toBeVisible();
     await expect(page.getByText('Summary')).toBeVisible();
   });
@@ -129,7 +128,7 @@ test.describe('Streaming Outline - Mock Tests', () => {
     await createProjectAndNavigate(page, 'Test button state');
 
     // Wait for page to render
-    await expect(page.getByText('Page 1')).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Page 1', exact: true })).toBeVisible();
 
     // Assert button re-enables with "Regenerate" text
     await expect(page.getByRole('button', { name: /重新生成|Regenerate/i })).toBeEnabled();
@@ -162,7 +161,7 @@ test.describe('Streaming Outline - Mock Tests', () => {
     releaseStream();
 
     // Wait for the page to render, then assert the button re-enables with "Regenerate".
-    await expect(page.getByText('Page 1')).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Page 1', exact: true })).toBeVisible();
     await expect(page.getByRole('button', { name: /重新生成|Regenerate/i })).toBeEnabled();
   });
 
@@ -196,7 +195,7 @@ test.describe('Streaming Outline - Mock Tests', () => {
     });
 
     await page.goto(`${BASE_URL}/project/${sourceProjectId}/outline`);
-    await expect(page.getByText('Source only: Introduction')).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Source only: Introduction', exact: true })).toBeVisible();
 
     // SPA-switch while the staggered render loop is still consuming the remaining source pages.
     // A full reload would destroy the source JS context and hide the leak; the same route
@@ -365,14 +364,9 @@ test.describe('Streaming Outline - Integration Tests', () => {
 
   test('should stream outline from real backend and persist pages', async ({ page }) => {
     // Create project
-    const projectId = await createProjectAndNavigate(page, 'A 3-page presentation about cats');
+    await createProjectAndNavigate(page, 'A 3-page presentation about cats');
 
-    // Click generate
-    const generateBtn = page.getByRole('button', { name: /自动生成|Auto Generate/i });
-    await generateBtn.click();
-
-    // Wait for at least one card to appear (streaming in progress)
-    // The first card should appear within 15 seconds
+    // Opening an empty idea project starts generation automatically.
     await expect(page.locator('h4').first()).toBeVisible({ timeout: 30000 });
 
     // Wait for streaming to complete - "Regenerate" button appears when done

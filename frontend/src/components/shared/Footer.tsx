@@ -1,10 +1,7 @@
 import React from 'react';
 import { BookOpen, Github } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-
-const GITHUB_REPO = 'LiuGuangHS/EchoFlow-SlideMates';
-const GITHUB_URL = `https://github.com/${GITHUB_REPO}`;
-const DOCS_URL = '';
+import { repositoryUrl } from '@/hooks/useGithubStats';
 
 export const Footer: React.FC = () => {
   const currentYear = new Date().getFullYear();
@@ -28,7 +25,7 @@ export const Footer: React.FC = () => {
 
           {/* GitHub Link */}
           <a
-            href={GITHUB_URL}
+            href={repositoryUrl}
             target="_blank"
             rel="noopener noreferrer"
             className="inline-flex items-center gap-1.5"
@@ -40,7 +37,7 @@ export const Footer: React.FC = () => {
           <span className="hidden sm:inline text-gray-300 dark:text-border-primary">·</span>
 
           <a
-            href={DOCS_URL}
+            href={repositoryUrl + '#readme'}
             target="_blank"
             rel="noopener noreferrer"
             className="inline-flex items-center gap-1.5"

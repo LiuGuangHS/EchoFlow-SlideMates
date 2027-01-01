@@ -1,4 +1,6 @@
 import React from 'react';
+import * as Tooltip from '@radix-ui/react-tooltip';
+import { Loader2 } from 'lucide-react';
 import { cn } from '@/utils';
 
 interface IconButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
@@ -14,63 +16,44 @@ interface IconButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> 
   tooltipSide?: 'top' | 'bottom';
 }
 
-const sizeClass: Record<NonNullable<IconButtonProps['size']>, string> = {
-  sm: 'h-7 w-7',
-  md: 'h-8 w-8',
+const variants = {
+  default: 'text-foreground-secondary hover:bg-background-hover hover:text-foreground',
+  primary: 'text-action hover:bg-action-tint',
+  danger: 'text-foreground-tertiary hover:bg-red-500/10 hover:text-red-500',
 };
 
-const variantClass: Record<NonNullable<IconButtonProps['variant']>, string> = {
-  default:
-    'text-gray-500 hover:text-gray-800 hover:bg-gray-100 dark:text-gray-400 dark:hover:text-gray-100 dark:hover:bg-gray-700',
-  primary:
-    'text-banana-600 hover:text-banana-700 hover:bg-banana-50 dark:text-banana-400 dark:hover:bg-banana-900/30',
-  danger:
-    'text-gray-400 hover:text-red-600 hover:bg-red-50 dark:text-gray-500 dark:hover:text-red-400 dark:hover:bg-red-900/30',
-};
-
-/**
- * Light, square icon button with an elegant hover tooltip. Designed for compact
- * action clusters where text labels would create clutter.
- */
-export const IconButton: React.FC<IconButtonProps> = ({
-  icon,
-  label,
-  variant = 'default',
-  size = 'md',
-  active = false,
-  loading = false,
-  tooltipSide = 'top',
-  className,
-  disabled,
-  ...props
-}) => (
-  <span className={cn('group relative inline-flex', className)}>
-    <button
-      type="button"
-      aria-label={label}
-      disabled={disabled || loading}
-      className={cn(
-        'inline-flex items-center justify-center rounded-lg transition-colors duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-banana-500 disabled:cursor-not-allowed disabled:opacity-40',
-        sizeClass[size],
-        variantClass[variant],
-        active && 'bg-gray-100 text-gray-800 dark:bg-gray-700 dark:text-gray-100'
-      )}
-      {...props}
-    >
-      {loading ? (
-        <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-current border-t-transparent" />
-      ) : (
-        icon
-      )}
-    </button>
-    <span
-      role="tooltip"
-      className={cn(
-        'pointer-events-none absolute left-1/2 z-30 -translate-x-1/2 whitespace-nowrap rounded-md bg-gray-900 px-2 py-1 text-[11px] font-medium text-white opacity-0 shadow-lg transition-opacity duration-150 group-hover:opacity-100 dark:bg-gray-700',
-        tooltipSide === 'top' ? 'bottom-full mb-1.5' : 'top-full mt-1.5'
-      )}
-    >
-      {label}
-    </span>
-  </span>
-);
+export function IconButton({
+  icon, label, variant = 'default', size = 'md', active, loading,
+  tooltipSide = 'top', className, disabled, ...props
+}: IconButtonProps) {
+  return (
+    <Tooltip.Root>
+      <Tooltip.Trigger asChild>
+        <button
+          type="button"
+          aria-label={label}
+          disabled={disabled || loading}
+          aria-busy={loading || undefined}
+          className={cn(
+            'control-square',
+            size === 'sm' && 'size-8',
+            variants[variant],
+            active && 'bg-action-tint text-action',
+            className
+          )}
+          {...props}
+        >
+          {loading ? <Loader2 size={16} className="animate-spin" /> : icon}
+        </button>
+      </Tooltip.Trigger>
+      <Tooltip.Portal>
+        <Tooltip.Content
+          side={tooltipSide} sideOffset={5} collisionPadding={8}
+          className="pointer-events-none z-[80] max-w-64 rounded-md bg-slate-900 px-2.5 py-1.5 text-xs text-white shadow-md"
+        >
+          {label}
+        </Tooltip.Content>
+      </Tooltip.Portal>
+    </Tooltip.Root>
+  );
+}

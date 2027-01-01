@@ -156,10 +156,10 @@ test.describe('User Style Templates - Mock', () => {
     const nameInput = page.locator('input[type="text"]').last();
     await expect(nameInput).toBeVisible();
 
-    const colorButtons = page.locator('.flex.gap-1 button');
+    const colorButtons = page.getByRole('dialog').getByRole('button', { name: /^#[0-9A-F]{6}$/i });
     expect(await colorButtons.count()).toBeGreaterThanOrEqual(8);
 
-    await page.locator('button:has(svg.lucide-x)').last().click();
+    await page.getByRole('dialog').getByRole('button', { name: /取消|Cancel/ }).click();
     await expect(nameInput).not.toBeVisible();
   });
 });

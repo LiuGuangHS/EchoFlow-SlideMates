@@ -1,4 +1,5 @@
-import React from 'react';
+import { RefreshCw } from 'lucide-react';
+import { cn } from '@/utils';
 
 export type ReportFields = {
   topic: string; purpose: string; audience: string; style: string;
@@ -38,31 +39,80 @@ export function applyReportPreset(fields: ReportFields, index: number, zh: boole
   return { ...fields, purpose: fields.purpose || purpose, audience: fields.audience || audience,
     style: fields.style || style, pages: fields.pages || pages };
 }
-export const ReportForm: React.FC<{
-  fields: ReportFields; onChange: (fields: ReportFields) => void;
-  onRebuild: () => void; zh: boolean; disabled: boolean;
-}> = ({ fields, onChange, onRebuild, zh, disabled }) => {
-  const names = labels[zh ? 'zh' : 'en'];
-  return <fieldset disabled={disabled} className="space-y-3 mb-4" data-testid="report-form">
-    <label className="block text-sm">
-      {zh ? '场景预设' : 'Scenario'}
-      <select defaultValue="" className="block w-full p-2 border rounded-lg dark:bg-background-secondary" onChange={e => onChange(applyReportPreset(fields, Number(e.target.value), zh))}>
-        <option value="" disabled>{zh ? '选择场景' : 'Choose a scenario'}</option>
-        {presets[zh ? 'zh' : 'en'].map(([name], index) => <option key={index} value={index}>{name}</option>)}
-      </select>
-    </label>
-    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-      {(Object.keys(names) as (keyof ReportFields)[]).map(key => <label key={key} className="text-sm">
-        {names[key]}
-        {key === 'points' || key === 'requirements'
-          ? <textarea className="block w-full p-2 border rounded-lg dark:bg-background-secondary" value={fields[key]} onChange={e => onChange({ ...fields, [key]: e.target.value })} />
-          : <input className="block w-full p-2 border rounded-lg dark:bg-background-secondary" type={key === 'pages' ? 'number' : 'text'} min={key === 'pages' ? 1 : undefined} required={key === 'topic'} value={fields[key]} onChange={e => onChange({ ...fields, [key]: e.target.value })} />}
-      </label>)}
-    </div>
-    {!fields.topic.trim() && <p className="text-sm text-amber-700 dark:text-amber-300">{zh ? '请填写主题后继续' : 'Enter a topic to continue'}</p>}
-    <div className="flex items-center justify-between gap-3 text-sm">
-      <span>{zh ? 'Prompt 预览（可直接编辑；手动编辑后，更新字段不会覆盖预览）' : 'Editable prompt preview (field changes preserve your manual edits)'}</span>
-      <button type="button" className="text-blue-600 shrink-0" onClick={onRebuild}>{zh ? '从表单更新 Prompt' : 'Rebuild prompt from fields'}</button>
-    </div>
-  </fieldset>;
-};
+
+const shortFields = ['purpose', 'audience', 'style'] as const;
+const longFields = ['points', 'requirements'] as const;
+
+interface ReportFormProps {
+  fields: ReportFields;
+  onChange: (fields: ReportFields) => void;
+  onRebuild: () => void;
+  zh: boolean;
+  disabled: boolean;
+  manuallyEdited: boolean;
+}
+
+export function ReportForm({ fields, onChange, onRebuild, zh, disabled, manuallyEdited }: ReportFormProps) {
+  const language = zh ? 'zh' : 'en';
+  const names = labels[language];
+  const fieldClass = 'flex min-w-0 flex-col gap-1.5 text-[13px] font-medium text-foreground-secondary';
+  const update = (field: keyof ReportFields, value: string) => onChange({ ...fields, [field]: value });
+
+  return (
+    <fieldset disabled={disabled} className="min-w-0 pt-4 sm:pt-5" data-testid="report-form">
+      <div className="grid grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-6 sm:gap-y-4">
+        <label className={cn(fieldClass, 'col-span-2 sm:col-span-3')}>
+          {names.topic}
+          <input
+            className="field w-full" type="text" required value={fields.topic}
+            onChange={event => update('topic', event.target.value)}
+            placeholder={zh ? '例如，第四季度项目复盘' : 'For example, Q4 project review'}
+          />
+        </label>
+        <label className={cn(fieldClass, 'sm:col-span-2')}>
+          {zh ? '场景预设' : 'Scenario'}
+          <select
+            className="field h-10 w-full px-2 sm:px-3" defaultValue=""
+            onChange={event => onChange(applyReportPreset(fields, Number(event.target.value), zh))}
+          >
+            <option value="" disabled>{zh ? '选择场景' : 'Choose a scenario'}</option>
+            {presets[language].map(([name], index) => <option key={name} value={index}>{name}</option>)}
+          </select>
+        </label>
+        <label className={fieldClass}>
+          {names.pages}
+          <input
+            type="number" className="field h-10 w-full" value={fields.pages} min={1}
+            onChange={event => update('pages', event.target.value)}
+          />
+        </label>
+        {shortFields.map(key => (
+          <label key={key} className={cn(fieldClass, 'sm:col-span-2', key === 'style' && 'col-span-2')}>
+            {names[key]}
+            <input type="text" value={fields[key]} className="field w-full" onChange={event => update(key, event.target.value)} />
+          </label>
+        ))}
+        {longFields.map(key => (
+          <label key={key} className={cn(fieldClass, 'col-span-2 sm:col-span-3')}>
+            {names[key]}
+            <textarea className="field w-full resize-y" rows={2} value={fields[key]} onChange={event => update(key, event.target.value)} />
+          </label>
+        ))}
+      </div>
+      <div className="mt-5 flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-border-secondary pt-3">
+        <span className="font-semibold">{zh ? '生成要求' : 'Prompt'}</span>
+        {!fields.topic.trim() && (
+          <span className="text-xs text-foreground-tertiary">{zh ? '请填写主题后继续' : 'Enter a topic to continue'}</span>
+        )}
+        {manuallyEdited && (
+          <>
+            <span className="text-xs text-foreground-secondary">{zh ? '已手动编辑，表单修改需要重新应用' : 'Manually edited. Reapply to use updated fields.'}</span>
+            <button type="button" className="control ml-auto h-8 gap-1.5 px-2 text-[13px] text-action" onClick={onRebuild}>
+              <RefreshCw size={14} />{zh ? '重新应用表单' : 'Reapply fields'}
+            </button>
+          </>
+        )}
+      </div>
+    </fieldset>
+  );
+}

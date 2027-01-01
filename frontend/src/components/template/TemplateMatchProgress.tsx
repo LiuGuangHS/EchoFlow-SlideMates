@@ -1,28 +1,24 @@
-import React from 'react';
 import { Loader2, CheckCircle2, XCircle } from 'lucide-react';
+import { ProgressBar } from '@/components/shared/ProgressBar';
 import { useT } from '@/hooks/useT';
 import { cn } from '@/utils';
 import type { Task } from '@/types';
 
-const i18n = {
+const labels = {
   zh: {
     tmp: {
-      matching: '正在自动匹配模板…',
-      done: '自动匹配完成',
-      failed: '自动匹配失败',
-      progress: '已处理 {completed}/{total} 页',
-      matched: '匹配 {matched} 页',
-      failedPages: '{failed} 页失败',
+      matching: '正在自动匹配模板…', done: '自动匹配完成', failed: '自动匹配失败',
+      progress: '已处理 {{completed}}/{{total}} 页', matched: '已匹配 {{count}} 页',
+      undecided: '{{count}} 页待确认', failedPages: '{{count}} 页失败',
+      matchedOne: '已匹配 1 页', undecidedOne: '1 页待确认', failedOne: '1 页失败',
     },
   },
   en: {
     tmp: {
-      matching: 'Auto-matching templates…',
-      done: 'Auto-match completed',
-      failed: 'Auto-match failed',
-      progress: 'Processed {completed}/{total} pages',
-      matched: '{matched} pages matched',
-      failedPages: '{failed} pages failed',
+      matching: 'Auto-matching templates…', done: 'Auto-match completed', failed: 'Auto-match failed',
+      progress: 'Processed {{completed}}/{{total}} pages', matched: '{{count}} pages matched',
+      undecided: '{{count}} pages need review', failedPages: '{{count}} pages failed',
+      matchedOne: '1 page matched', undecidedOne: '1 page needs review', failedOne: '1 page failed',
     },
   },
 };
@@ -31,65 +27,40 @@ export interface TemplateMatchProgressProps {
   task: Task | null;
 }
 
-export const TemplateMatchProgress: React.FC<TemplateMatchProgressProps> = ({ task }) => {
-  const t = useT(i18n);
+export function TemplateMatchProgress({ task }: TemplateMatchProgressProps) {
+  const t = useT(labels);
   if (!task) return null;
 
-  const total = task.progress?.total ?? 0;
-  const completed = task.progress?.completed ?? 0;
-  const failed = task.progress?.failed ?? 0;
-  const pct = total > 0 ? Math.round((completed / total) * 100) : 0;
-
-  const isRunning = task.status === 'RUNNING' || task.status === 'PENDING';
-  const isFailed = task.status === 'FAILED';
-  const isDone = task.status === 'COMPLETED';
-
-  const fill = (s: string, vars: Record<string, number>) =>
-    s.replace(/\{(\w+)\}/g, (_, k) => String(vars[k] ?? ''));
+  const { status, progress } = task;
+  const done = status === 'COMPLETED';
+  const failed = status === 'FAILED';
+  const total = progress?.total_pages ?? progress?.total ?? 0;
+  const completed = done ? total : progress?.completed ?? 0;
+  const message = t(done ? 'tmp.done' : failed ? 'tmp.failed' : 'tmp.matching');
+  const Icon = done ? CheckCircle2 : failed ? XCircle : Loader2;
 
   return (
-    <div data-testid="template-match-progress" className="space-y-1.5">
-      <div className="flex items-center gap-2 text-sm font-medium">
-        {isRunning && <Loader2 size={16} className="animate-spin text-banana-600" />}
-        {isDone && <CheckCircle2 size={16} className="text-green-600" />}
-        {isFailed && <XCircle size={16} className="text-red-600" />}
-        <span
-          className={cn(
-            isDone && 'text-green-700 dark:text-green-400',
-            isFailed && 'text-red-700 dark:text-red-400',
-            isRunning && 'text-gray-700 dark:text-gray-200'
-          )}
-        >
-          {isRunning && t('tmp.matching')}
-          {isDone && t('tmp.done')}
-          {isFailed && t('tmp.failed')}
+    <div role="status" data-testid="template-match-progress" className="space-y-2">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-foreground-secondary">
+        <span className={cn('flex items-center gap-2 text-sm font-medium', done && 'text-success', failed && 'text-error')}>
+          <Icon size={16} className={!done && !failed ? 'animate-spin text-action' : undefined} />
+          {message}
         </span>
+        {done && typeof progress?.matched === 'number' ? (
+          <span>{t(progress.matched === 1 ? 'tmp.matchedOne' : 'tmp.matched', { count: progress.matched })}</span>
+        ) : total > 0 && <span>{t('tmp.progress', { completed, total })}</span>}
+        {progress && progress.undecided > 0 && <span>{t(progress.undecided === 1 ? 'tmp.undecidedOne' : 'tmp.undecided', { count: progress.undecided })}</span>}
+        {!!progress?.failed && <span className="text-error">{t(progress.failed === 1 ? 'tmp.failedOne' : 'tmp.failedPages', { count: progress.failed })}</span>}
       </div>
-
-      {!isFailed && (
-        <div className="h-2 w-full overflow-hidden rounded-full bg-gray-100 dark:bg-gray-700">
-          <div
-            className={cn(
-              'h-full rounded-full transition-all duration-300',
-              isDone ? 'bg-green-500' : 'bg-banana-500'
-            )}
-            style={{ width: `${isDone ? 100 : pct}%` }}
-          />
-        </div>
+      {!failed && (
+        <ProgressBar
+          label={message} max={total || 1} value={done ? total || 1 : total ? completed : undefined}
+          className={done ? 'accent-success' : undefined}
+        />
       )}
-
-      <div className="flex flex-wrap gap-x-3 text-xs text-gray-500 dark:text-gray-400">
-        <span>{fill(t('tmp.progress'), { completed, total })}</span>
-        {failed > 0 && (
-          <span className="text-red-500">{fill(t('tmp.failedPages'), { failed })}</span>
-        )}
-      </div>
-
-      {isFailed && task.error_message && (
-        <p className="text-xs text-red-500">{task.error_message}</p>
-      )}
+      {failed && task.error_message && <p className="text-xs text-error">{task.error_message}</p>}
     </div>
   );
-};
+}
 
 export default TemplateMatchProgress;

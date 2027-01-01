@@ -85,7 +85,10 @@ test.describe('Settings: Volcengine AgentPlans provider', () => {
     await page.goto('/settings');
 
     const pills = page.getByTestId('global-provider-pills').locator('[data-provider]');
-    await expect(pills).toHaveCount(13);
+    await expect.poll(() => pills.evaluateAll(items => items.map(item => item.getAttribute('data-provider')))).toEqual([
+      'gemini', 'volcengine', 'openai', 'doubao', 'codex', 'qwen', 'deepseek',
+      'glm', 'siliconflow', 'sensenova', 'minimax', 'kimi',
+    ]);
     await expect(globalProviderPill(page, 'gemini')).toHaveAttribute('aria-checked', 'true');
     await expect(globalProviderPill(page, 'openai')).toBeVisible();
     await expect(globalProviderPill(page, 'ppio')).toHaveCount(0);
@@ -148,7 +151,7 @@ test.describe('Settings: Volcengine AgentPlans provider', () => {
     await expect(page.locator('img[alt="火山引擎"]')).toBeVisible();
 
     const volcengineLink = page.getByRole('link', { name: '查看优惠并订阅' }).first();
-    await expect(volcengineLink).toHaveAttribute('href', 'https://www.volcengine.com/activity/ai618?utm_campaign=hw&utm_content=hw&utm_medium=devrel_tool_web&utm_source=OWO&utm_term=banana-slides');
+    await expect(volcengineLink).toHaveAttribute('href', 'https://www.volcengine.com/activity/ai618?utm_campaign=hw&utm_content=hw&utm_medium=devrel_tool_web&utm_source=OWO&utm_term=echoflowai-ppt');
 
     await page.getByRole('button', { name: '一键填写推荐模型' }).click();
     const inputs = modelInputs(page);
@@ -366,7 +369,7 @@ test.describe('Settings: Volcengine AgentPlans provider', () => {
     await expect(page.getByText('AIHubmix 申请 API key')).not.toBeVisible();
 
     const volcengineLink = page.getByRole('link', { name: '查看官方活动' }).first();
-    await expect(volcengineLink).toHaveAttribute('href', 'https://www.volcengine.com/activity/ai618?utm_campaign=hw&utm_content=hw&utm_medium=devrel_tool_web&utm_source=OWO&utm_term=banana-slides');
+    await expect(volcengineLink).toHaveAttribute('href', 'https://www.volcengine.com/activity/ai618?utm_campaign=hw&utm_content=hw&utm_medium=devrel_tool_web&utm_source=OWO&utm_term=echoflowai-ppt');
 
     await page.getByRole('button', { name: '一键填写推荐模型' }).click();
     const inputs = modelInputs(page);

@@ -54,7 +54,7 @@ test.describe('Failed file re-selection (mocked)', () => {
     await modal.getByRole('button', { name: /确定/ }).click()
 
     // Verify parse was triggered for the failed file
-    expect(parseCalled).toBe(true)
+    await expect.poll(() => parseCalled).toBe(true)
   })
 
   test('failed file card shows reparse button', async ({ page }) => {
@@ -85,12 +85,11 @@ test.describe('Failed file re-selection (mocked)', () => {
     await card.waitFor({ state: 'visible', timeout: 10_000 })
 
     // The reparse button (RefreshCw icon) should be visible on the card
-    const cardContainer = card.locator('xpath=ancestor::div[contains(@class,"w-72")]')
-    const reparseBtn = cardContainer.locator('button').filter({ has: page.locator('svg.lucide-refresh-cw') })
+    const reparseBtn = page.getByTestId('reference-file').getByRole('button', { name: /重新解析|Reparse/ })
     await expect(reparseBtn).toBeVisible({ timeout: 3_000 })
 
     // Click reparse
     await reparseBtn.click()
-    expect(parseCalled).toBe(true)
+    await expect.poll(() => parseCalled).toBe(true)
   })
 })

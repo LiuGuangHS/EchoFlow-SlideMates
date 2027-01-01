@@ -1,9 +1,12 @@
-import React, { useState, useEffect, useRef } from 'react';
-import { ReferenceFileCard } from '@/components/shared';
+import { lazy, Suspense, useState, type ReactNode } from 'react';
+import type { ReferenceFile } from '@/api/endpoints';
+import { useReferenceFiles } from '@/hooks/useReferenceFiles';
 import { useT } from '@/hooks/useT';
-import { listProjectReferenceFiles, type ReferenceFile } from '@/api/endpoints';
+import { ReferenceFileCard } from './ReferenceFileCard';
+import { useToast, type ToastHandler } from './Toast';
 
-// ReferenceFileList 组件自包含翻译
+const FilePreviewModal = lazy(() => import('./FilePreviewModal').then(module => ({ default: module.FilePreviewModal })));
+
 const referenceFileListI18n = {
   zh: { referenceFile: { uploadedFiles: "已上传的文件", messages: { loadFailed: "加载参考文件列表失败" } } },
   en: { referenceFile: { uploadedFiles: "Uploaded Files", messages: { loadFailed: "Failed to load reference file list" } } }
@@ -17,101 +20,49 @@ interface ReferenceFileListProps {
   onFileStatusChange?: (file: ReferenceFile) => void;
   onFileDelete?: (fileId: string) => void; // 如果传入，使用外部删除逻辑
   deleteMode?: 'delete' | 'remove';
-  title?: string; // 自定义标题
+  title?: ReactNode; // 自定义标题
   className?: string; // 自定义样式
-  showToast?: (props: { message: string; type: 'success' | 'error' | 'info' | 'warning' }) => void;
+  showToast?: ToastHandler;
 }
 
-export const ReferenceFileList: React.FC<ReferenceFileListProps> = ({
-  projectId,
-  files: externalFiles,
-  onFileClick,
-  onFileStatusChange,
-  onFileDelete,
-  deleteMode = 'remove',
-  title,
-  className = 'mb-6',
-  showToast,
-}) => {
+export function ReferenceFileList({
+  projectId, files: externalFiles, onFileClick, onFileStatusChange, onFileDelete,
+  deleteMode = 'remove', title, className = 'mb-6', showToast: notify,
+}: ReferenceFileListProps) {
   const t = useT(referenceFileListI18n);
-  const [internalFiles, setInternalFiles] = useState<ReferenceFile[]>([]);
-  const showRef = useRef(showToast);
-  
-  const displayTitle = title ?? t('referenceFile.uploadedFiles');
-
-  // 如果传入了 files，使用外部文件列表；否则从 API 加载
-  const isExternalMode = externalFiles !== undefined;
-  const files = isExternalMode ? externalFiles : internalFiles;
-
-  useEffect(() => {
-    showRef.current = showToast;
-  }, [showToast]);
-
-  // 只在非外部模式下从 API 加载
-  useEffect(() => {
-    if (isExternalMode || !projectId) {
-      if (!isExternalMode) {
-        setInternalFiles([]);
-      }
-      return;
-    }
-
-    const loadFiles = async () => {
-      try {
-        const response = await listProjectReferenceFiles(projectId);
-        if (response.data?.files) {
-          setInternalFiles(response.data.files);
-        }
-      } catch (error: any) {
-        console.error('Load file list failed:', error);
-        showRef.current?.({
-          message: error?.response?.data?.error?.message || error.message || t('referenceFile.messages.loadFailed'),
-          type: 'error',
-        });
-      }
-    };
-
-    loadFiles();
-  }, [projectId, isExternalMode]);
-
-  const handleFileStatusChange = (updatedFile: ReferenceFile) => {
-    if (!isExternalMode) {
-      setInternalFiles(prev => prev.map(f => f.id === updatedFile.id ? updatedFile : f));
-    }
-    onFileStatusChange?.(updatedFile);
-  };
-
-  const handleFileDelete = (fileId: string) => {
-    if (onFileDelete) {
-      // 使用外部删除逻辑
-      onFileDelete(fileId);
-    } else if (!isExternalMode) {
-      // 内部删除逻辑
-      setInternalFiles(prev => prev.filter(f => f.id !== fileId));
-    }
-  };
-
-  if (files.length === 0) {
-    return null;
-  }
+  const { show } = useToast();
+  const showToast = notify ?? show;
+  const [preview, setPreview] = useState<string | null>(null);
+  const { data, mutate } = useReferenceFiles(externalFiles ? null : projectId, {
+    onError: () => showToast({ type: 'error', message: t('referenceFile.messages.loadFailed') }),
+  });
+  const files = externalFiles ?? data ?? [];
+  if (!files.length) return null;
 
   return (
     <div className={className}>
-      <h3 className="text-sm font-semibold text-gray-700 dark:text-foreground-secondary mb-3">{displayTitle}</h3>
-      <div className="flex flex-wrap gap-2">
+      <h3 className="mb-2 text-sm font-medium">{title ?? t('referenceFile.uploadedFiles')}</h3>
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,260px),1fr))] gap-2">
         {files.map(file => (
           <ReferenceFileCard
-            key={file.id}
-            file={file}
-            onDelete={handleFileDelete}
-            onStatusChange={handleFileStatusChange}
-            deleteMode={deleteMode}
-            onClick={() => onFileClick?.(file.id)}
-            showToast={showToast}
+            key={file.id} file={file} showToast={showToast} onClick={() => (onFileClick ?? setPreview)(file.id)}
+            deleteMode={!projectId && externalFiles && deleteMode === 'remove' ? 'draft' : deleteMode}
+            onDelete={id => {
+              if (!externalFiles) void mutate(current => current?.filter(item => item.id !== id), false);
+              onFileDelete?.(id);
+            }}
+            onStatusChange={updated => {
+              if (!externalFiles) void mutate(current => current?.map(item => item.id === updated.id ? updated : item), false);
+              onFileStatusChange?.(updated);
+            }}
           />
         ))}
       </div>
+      {preview && (
+        <Suspense fallback={null}>
+          <FilePreviewModal fileId={preview} onClose={() => setPreview(null)} />
+        </Suspense>
+      )}
     </div>
   );
-};
-
+}

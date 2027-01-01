@@ -1,14 +1,17 @@
-import React, { useState, useCallback } from 'react';
-import { AlertTriangle } from 'lucide-react';
-import { Modal } from './Modal';
+import { useCallback, useState } from 'react';
+import { AlertTriangle, Info } from 'lucide-react';
+import { useT } from '@/hooks/useT';
 import { Button } from './Button';
+import { Checkbox } from './Checkbox';
+import { Modal } from './Modal';
 
-interface ConfirmDialogProps {
-  isOpen: boolean;
-  onClose: () => void;
-  onConfirm: (checkboxValue?: boolean) => void;
+const labels = {
+  zh: { title: '确认操作', confirm: '确定' },
+  en: { title: 'Confirm action', confirm: 'Confirm' },
+};
+
+interface ConfirmOptions {
   title?: string;
-  message: string;
   confirmText?: string;
   cancelText?: string;
   variant?: 'danger' | 'warning' | 'info';
@@ -16,138 +19,60 @@ interface ConfirmDialogProps {
   checkboxDefaultChecked?: boolean;
 }
 
-export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
-  isOpen,
-  onClose,
-  onConfirm,
-  title = '确认操作',
-  message,
-  confirmText = '确定',
-  cancelText = '取消',
-  variant = 'warning',
-  checkboxLabel,
-  checkboxDefaultChecked = false,
-}) => {
-  const [checkboxChecked, setCheckboxChecked] = useState(checkboxDefaultChecked);
+interface Confirmation extends ConfirmOptions {
+  message: string;
+  onConfirm: (checkboxValue?: boolean) => void;
+}
 
-  const handleConfirm = () => {
-    onConfirm(checkboxLabel ? checkboxChecked : undefined);
+interface ConfirmDialogProps extends Confirmation {
+  isOpen: boolean;
+  onClose: () => void;
+}
+
+const iconColors = { danger: 'text-error', warning: 'text-warning', info: 'text-action' };
+
+export function ConfirmDialog({
+  isOpen, onClose, onConfirm, title, message, confirmText, cancelText,
+  variant = 'warning', checkboxLabel, checkboxDefaultChecked = false,
+}: ConfirmDialogProps) {
+  const t = useT(labels);
+  const [checked, setChecked] = useState(checkboxDefaultChecked);
+  const Icon = variant === 'info' ? Info : AlertTriangle;
+
+  function accept() {
+    onConfirm(checkboxLabel ? checked : undefined);
     onClose();
-  };
-
-  const variantStyles = {
-    danger: 'text-red-600 dark:text-red-400',
-    warning: 'text-yellow-600 dark:text-yellow-400',
-    info: 'text-blue-600 dark:text-blue-400',
-  };
+  }
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose} title={title} size="sm">
-      <div className="space-y-4">
-        <div className="flex items-start gap-4">
-          <AlertTriangle
-            size={24}
-            className={`flex-shrink-0 mt-0.5 ${variantStyles[variant]}`}
-          />
-          <p className="text-gray-700 dark:text-foreground-secondary flex-1">{message}</p>
-        </div>
-        {checkboxLabel && (
-          <label className="flex items-center gap-2 cursor-pointer">
-            <input
-              type="checkbox"
-              checked={checkboxChecked}
-              onChange={(e) => setCheckboxChecked(e.target.checked)}
-              className="w-4 h-4 rounded border-gray-300 dark:border-gray-600"
-            />
-            <span className="text-sm text-gray-700 dark:text-foreground-secondary">{checkboxLabel}</span>
-          </label>
-        )}
-        <div className="flex justify-end gap-3 pt-4">
-          <Button variant="ghost" onClick={onClose}>
-            {cancelText}
-          </Button>
-          <Button
-            variant={variant === 'danger' ? 'primary' : 'secondary'}
-            onClick={handleConfirm}
-          >
-            {confirmText}
-          </Button>
-        </div>
+    <Modal isOpen={isOpen} onClose={onClose} title={title || t('title')} size="sm">
+      <div className="flex items-start gap-3">
+        <Icon size={20} className={'mt-0.5 shrink-0 ' + iconColors[variant]} />
+        <p className="min-w-0 whitespace-pre-line break-words text-sm leading-6 text-foreground-secondary">{message}</p>
+      </div>
+      {checkboxLabel && (
+        <label className="mt-4 flex cursor-pointer items-center gap-2 text-sm text-foreground-secondary">
+          <Checkbox checked={checked} onChange={event => setChecked(event.target.checked)} />
+          {checkboxLabel}
+        </label>
+      )}
+      <div className="mt-6 flex flex-wrap justify-end gap-2">
+        <Button type="button" variant="ghost" onClick={onClose}>{cancelText || t('common.cancel')}</Button>
+        <Button type="button" variant={variant === 'danger' ? 'danger' : 'primary'} onClick={accept}>
+          {confirmText || t('confirm')}
+        </Button>
       </div>
     </Modal>
   );
-};
+}
 
-// Hook for easy confirmation dialogs
-export const useConfirm = () => {
-  const [isOpen, setIsOpen] = useState(false);
-  const [config, setConfig] = useState<{
-    message: string;
-    title?: string;
-    confirmText?: string;
-    cancelText?: string;
-    variant?: 'danger' | 'warning' | 'info';
-    checkboxLabel?: string;
-    checkboxDefaultChecked?: boolean;
-    onConfirm: (checkboxValue?: boolean) => void;
-  } | null>(null);
-
-  const confirm = useCallback(
-    (
-      message: string,
-      onConfirm: (checkboxValue?: boolean) => void,
-      options?: {
-        title?: string;
-        confirmText?: string;
-        cancelText?: string;
-        variant?: 'danger' | 'warning' | 'info';
-        checkboxLabel?: string;
-        checkboxDefaultChecked?: boolean;
-      }
-    ) => {
-      setConfig({
-        message,
-        onConfirm,
-        title: options?.title,
-        confirmText: options?.confirmText,
-        cancelText: options?.cancelText,
-        variant: options?.variant || 'warning',
-        checkboxLabel: options?.checkboxLabel,
-        checkboxDefaultChecked: options?.checkboxDefaultChecked,
-      });
-      setIsOpen(true);
-    },
-    []
-  );
-
-  const close = useCallback(() => {
-    setIsOpen(false);
-    setConfig(null);
+export function useConfirm() {
+  const [config, setConfig] = useState<Confirmation | null>(null);
+  const confirm = useCallback((message: string, onConfirm: Confirmation['onConfirm'], options?: ConfirmOptions) => {
+    setConfig({ message, onConfirm, ...options });
   }, []);
-
-  const handleConfirm = useCallback((checkboxValue?: boolean) => {
-    if (config?.onConfirm) {
-      config.onConfirm(checkboxValue);
-    }
-    close();
-  }, [config, close]);
-
   return {
     confirm,
-    ConfirmDialog: config ? (
-      <ConfirmDialog
-        isOpen={isOpen}
-        onClose={close}
-        onConfirm={handleConfirm}
-        message={config.message}
-        title={config.title}
-        confirmText={config.confirmText}
-        cancelText={config.cancelText}
-        variant={config.variant}
-        checkboxLabel={config.checkboxLabel}
-        checkboxDefaultChecked={config.checkboxDefaultChecked}
-      />
-    ) : null,
+    ConfirmDialog: config && <ConfirmDialog {...config} isOpen onClose={() => setConfig(null)} />,
   };
-};
-
+}

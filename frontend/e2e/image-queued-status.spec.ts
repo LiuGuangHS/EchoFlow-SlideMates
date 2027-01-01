@@ -1,4 +1,6 @@
-import { test, expect, Page } from '@playwright/test'
+import { test, expect, type Page } from '@playwright/test'
+import type { Project } from '../src/types'
+import { addPage, createProject, getProject } from './helpers/seed-template-project'
 
 const PROJECT_ID = 'queued-status-mock'
 const PAGE_IDS = ['p-1', 'p-2', 'p-3', 'p-4']
@@ -129,12 +131,11 @@ test.describe('QUEUED status during batch image generation (mock)', () => {
     await expect(badges.nth(2)).toHaveAttribute('data-status', 'QUEUED')
     await expect(badges.nth(3)).toHaveAttribute('data-status', 'QUEUED')
 
-    // Phase 3: all completed
+    // After a reload there are no local task IDs. The open preview must
+    // continue updating on its own as the server finishes the remaining pages.
     phase = 'completed'
-    await page.evaluate(() => location.reload())
-    await expect(badges.first()).toBeVisible({ timeout: 10000 })
     for (let i = 0; i < 4; i++) {
-      await expect(badges.nth(i)).toHaveAttribute('data-status', 'COMPLETED')
+      await expect(badges.nth(i)).toHaveAttribute('data-status', 'COMPLETED', { timeout: 10000 })
     }
   })
 
@@ -165,75 +166,27 @@ test.describe('QUEUED status during batch image generation (mock)', () => {
 // ─── Integration test (real backend) ───
 
 test.describe('QUEUED status (integration)', () => {
-  test.beforeEach(async ({ page }) => {
-    await page.addInitScript(() => localStorage.setItem('hasSeenHelpModal', 'true'))
-  })
-
-  test('batch generate sets pages to QUEUED status in backend', async ({ baseURL }) => {
-    // Create a project with description content via API
-    const createRes = await fetch(`${baseURL}/api/projects`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        idea_prompt: 'QUEUED status integration test',
-        creation_type: 'idea',
-      }),
+  test('batch generate sets pages to QUEUED status in backend', async ({ baseURL, request }) => {
+    const backend = baseURL || 'http://localhost:3011'
+    // Idea creation leaves the outline empty until the editor opens. Seed real
+    // pages here so the queue is exercised even with no outline generation.
+    const id = await createProject(backend)
+    for (let i = 0; i < 3; i++) {
+      await addPage(backend, id, i, { title: 'Slide ' + (i + 1), description: 'Queue test ' + (i + 1) })
+    }
+    const response = await request.post(backend + '/api/projects/' + id + '/generate/images', {
+      data: { max_workers: 1 },
     })
-    const createData = await createRes.json()
-    const projectId = createData.data.project_id || createData.data.id
-
-    // Add description content to pages so they can be generated
-    const projectRes = await fetch(`${baseURL}/api/projects/${projectId}`)
-    const projectData = await projectRes.json()
-    const pages = projectData.data.pages || []
-
-    for (const p of pages) {
-      const pageId = p.page_id || p.id
-      await fetch(`${baseURL}/api/projects/${projectId}/pages/${pageId}`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          description_content: { text: `Test description for page ${pageId}` },
-        }),
-      })
+    if (response.status() !== 202) {
+      const reason = await response.text()
+      test.skip(/api.?key|credentials|not configured|未配置/i.test(reason), 'No image provider configured')
+      expect(response.status()).toBe(202)
     }
 
-    // Trigger batch generation — this should set pages to QUEUED immediately
-    // We use a template_style since we don't have a template image
-    await fetch(`${baseURL}/api/projects/${projectId}`, {
-      method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ template_style: 'modern minimalist' }),
-    })
-
-    const genRes = await fetch(`${baseURL}/api/projects/${projectId}/generate/images`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ max_workers: 1 }), // Use 1 worker so most pages stay QUEUED
-    })
-
-    if (genRes.status !== 202) {
-      // May fail if no AI key configured — skip gracefully
-      test.skip(true, 'Image generation not available (missing API key or config)')
-      return
-    }
-
-    // Immediately check page statuses — they should be QUEUED
-    const checkRes = await fetch(`${baseURL}/api/projects/${projectId}`)
-    const checkData = await checkRes.json()
-    const checkPages = checkData.data.pages || []
-
-    // At least some pages should be in QUEUED status
-    const queuedPages = checkPages.filter((p: any) => p.status === 'QUEUED')
-    const generatingPages = checkPages.filter((p: any) => p.status === 'GENERATING')
-
-    // All pages should be either QUEUED or GENERATING (the task may have already started for 1 page)
-    for (const p of checkPages) {
-      expect(['QUEUED', 'GENERATING']).toContain(p.status)
-    }
-    // With max_workers=1, at most 1 page should be GENERATING
-    expect(generatingPages.length).toBeLessThanOrEqual(1)
-    // The rest should be QUEUED
-    expect(queuedPages.length).toBeGreaterThanOrEqual(checkPages.length - 1)
+    const { pages }: Project = await getProject(backend, id)
+    expect(pages).toHaveLength(3)
+    for (const page of pages) expect(['QUEUED', 'GENERATING']).toContain(page.status)
+    expect(pages.filter(page => page.status === 'GENERATING').length).toBeLessThanOrEqual(1)
+    expect(pages.filter(page => page.status === 'QUEUED').length).toBeGreaterThanOrEqual(2)
   })
 })

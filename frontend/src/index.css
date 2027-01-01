@@ -3,104 +3,47 @@
 @tailwind utilities;
 
 :root {
-  /* 主色 - 黄色系 */
-  --banana-yellow: #FFD700;
-  --banana-yellow-light: #FFE44D;
-  --banana-yellow-dark: #FFC700;
-  --banana-yellow-pale: #FFF9E6;
-
-  /* 中性色 - 黑白灰 */
-  --black: #1A1A1A;
-  --black-80: #4A4A4A;
-  --black-60: #757575;
-  --black-10: #F5F5F5;
-  --white: #FFFFFF;
-
-  /* Soft Bento SaaS */
-  --soft-page-bg: #eef0f8;
-  --soft-page-bg-2: #f8f9fd;
-  --soft-surface: rgba(255, 255, 255, 0.88);
-  --soft-surface-solid: #ffffff;
-  --soft-surface-tint: rgba(238, 242, 255, 0.62);
-  --soft-primary: #4f46e5;
-  --soft-primary-light: #6366f1;
-  --soft-primary-dark: #3730a3;
-  --soft-line: #e5e7f0;
-  --soft-shadow: 0 18px 40px rgba(40, 45, 80, 0.08);
-  --soft-shadow-hover: 0 24px 52px rgba(40, 45, 80, 0.12);
-
-  /* 功能色 */
-  --success: #52C41A;
-  --warning: #FAAD14;
-  --error: #FF4D4F;
-  --info: #1890FF;
-
-  /* 过渡 */
-  --transition-fast: 150ms ease-in-out;
-  --transition-base: 250ms ease-in-out;
-  --transition-slow: 350ms ease-in-out;
-
-  /* 背景色 */
-  --bg-primary: #FFFFFF;
-  --bg-secondary: #F5F5F5;
-  --bg-tertiary: #FAFAFA;
-  --bg-elevated: #FFFFFF;
-  --bg-hover: #F5F5F5;
-
-  /* 文字色 */
-  --text-primary: #1A1A1A;
-  --text-secondary: #4A4A4A;
-  --text-tertiary: #757575;
-
-  /* 边框色 */
-  --border-primary: #E5E5E5;
-  --border-secondary: #F0F0F0;
-  --border-hover: #D4D4D4;
+  color-scheme: light;
+  --canvas: #f6f8fc;
+  --accent: #2167ef;
+  --action: #1558d1;
+  --accent-tint: #e8f1ff;
+  --bg-primary: #ffffff;
+  --bg-secondary: #ffffff;
+  --bg-tertiary: #f4f6fb;
+  --bg-elevated: #ffffff;
+  --bg-hover: #edf1f8;
+  --text-primary: #14223d;
+  --text-secondary: #44536d;
+  --text-tertiary: #637089;
+  --border-primary: #dfe5ef;
+  --border-secondary: #ebeff5;
+  --border-hover: #b6c4d9;
+  --shadow-panel: 0 3px 8px rgb(25 54 100 / 4%), 0 14px 40px rgb(25 54 100 / 9%);
+  --success: #108354;
+  --warning: #b86100;
+  --error: #d02d4b;
+  --info: #2167ef;
 }
 
 .dark {
-  /* 主色 - 黄色系（深色模式下稍微调亮） */
-  --banana-yellow: #F5A623;
-  --banana-yellow-light: #FFD700;
-  --banana-yellow-dark: #E6930E;
-  --banana-yellow-pale: #2A2520;
-
-  /* 中性色 - 深色模式 */
-  --black: #F5F5F5;
-  --black-80: #D4D4D4;
-  --black-60: #8E8E8E;
-  --black-10: #1E1E24;
-  --white: #13131A;
-
-  /* Soft Bento SaaS */
-  --soft-page-bg: #111827;
-  --soft-page-bg-2: #17171E;
-  --soft-surface: rgba(30, 30, 36, 0.88);
-  --soft-surface-solid: #1E1E24;
-  --soft-surface-tint: rgba(49, 46, 129, 0.24);
-  --soft-primary: #818cf8;
-  --soft-primary-light: #a78bfa;
-  --soft-primary-dark: #6366f1;
-  --soft-line: #2E2E38;
-  --soft-shadow: 0 18px 40px rgba(0, 0, 0, 0.24);
-  --soft-shadow-hover: 0 24px 52px rgba(0, 0, 0, 0.32);
-
-  /* 背景色 */
-  --bg-primary: #13131A;
-  --bg-secondary: #1E1E24;
-  --bg-tertiary: #17171E;
-  --bg-elevated: #252530;
-  --bg-hover: #2E2E38;
-
-  /* 文字色 */
-  --text-primary: #FFFFFF;
-  --text-secondary: #B0B0B0;
-  --text-tertiary: #6E6E6E;
-
-  /* 边框色 */
-  --border-primary: #2E2E38;
-  --border-secondary: #252530;
-  --border-hover: #3E3E48;
+  color-scheme: dark;
+  --canvas: #0f1625;
+  --accent: #74abff;
+  --action: #90bcff;
+  --accent-tint: #203758;
+  --bg-primary: #101827;
+  --bg-secondary: #192336;
+  --bg-tertiary: #131e30;
+  --bg-elevated: #202d44;
+  --bg-hover: #28354b;
+  --text-primary: #f0f5ff;
+  --text-secondary: #c5d0e3;
+  --text-tertiary: #9eacc4;
+  --border-primary: #344157;
+  --border-secondary: #2a374d;
+  --border-hover: #50617d;
+  --shadow-panel: 0 3px 10px rgb(0 0 0 / 9%), 0 16px 48px rgb(0 0 0 / 25%);
 }
 
 * {
@@ -110,13 +53,13 @@
 }
 
 body {
-  font-family: Inter, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  font-family: 'DM Sans Variable', 'PingFang SC', 'Microsoft YaHei', 'Noto Sans SC', sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   /* 移动端优化 */
   -webkit-tap-highlight-color: transparent;
   touch-action: manipulation;
-  background-color: var(--bg-primary);
+  background-color: var(--canvas);
   color: var(--text-primary);
   transition: background-color 0.2s ease-in-out, color 0.2s ease-in-out;
 }
@@ -132,16 +75,16 @@ body {
 }
 
 ::-webkit-scrollbar-track {
-  background: var(--bg-secondary);
+  background: transparent;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: var(--banana-yellow);
+  background: var(--border-hover);
   border-radius: 4px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: var(--banana-yellow-dark);
+  background: var(--text-tertiary);
 }
 
 /* 描述卡片极轻滚动条 */
@@ -174,7 +117,7 @@ body {
 /* 移动端按钮优化 - 仅针对主要交互按钮 */
 @media (max-width: 640px) {
   .btn-touch-target,
-  button:not(.no-min-touch-target):not([class*="w-"]):not([class*="h-"]),
+  button:not(.no-min-touch-target, [data-close-button]):not([class*="w-"]):not([class*="h-"]),
   a:not(.no-min-touch-target):not([class*="w-"]):not([class*="h-"]) {
     min-height: 44px; /* iOS推荐的最小触摸目标 */
     min-width: 44px;
@@ -208,3 +151,258 @@ body {
   line-height: 1.6;
 }
 
+@keyframes dialog-in {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes dialog-shade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes dialog-out {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+
+.dialog-overlay[data-state='open'] {
+  animation: dialog-shade 150ms ease-out;
+}
+
+.dialog-overlay[data-state='closed'],
+.dialog-panel[data-state='closed'] {
+  animation: dialog-out 120ms ease-in;
+}
+
+.dialog-panel[data-state='open'] {
+  animation: dialog-in 170ms ease-out;
+}
+
+::selection {
+  background: color-mix(in srgb, var(--accent) 22%, transparent);
+}
+
+:where(button, a, select, input, textarea, [role='button']):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+input, select, textarea {
+  accent-color: var(--accent);
+}
+
+input, textarea, [contenteditable='true'] {
+  caret-color: var(--accent);
+}
+
+@layer components {
+  .md-chip {
+    @apply mx-0.5 inline-flex max-w-full cursor-default select-none items-center gap-1.5 rounded-md border border-border bg-action-tint px-2 py-1 align-middle text-xs font-medium text-action transition-colors hover:border-accent;
+  }
+  .md-chip-selected {
+    @apply border-error bg-red-50 text-red-700 ring-1 ring-error dark:bg-red-950 dark:text-red-200;
+  }
+  .field {
+    @apply min-w-0 rounded-lg border border-border bg-background-secondary px-3 py-2 text-sm text-foreground transition-colors placeholder:text-foreground-tertiary hover:border-border-hover focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent-500/20 disabled:cursor-not-allowed disabled:opacity-60;
+  }
+  .control {
+    @apply inline-flex items-center justify-center gap-2 rounded-lg text-sm font-medium text-foreground-secondary transition-colors hover:bg-background-hover hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50;
+  }
+  .control-square {
+    @apply control h-9 w-9 shrink-0;
+  }
+  .menu-surface {
+    @apply z-50 rounded-xl border border-border bg-background-elevated p-1.5 text-foreground shadow-panel;
+    max-height: var(--radix-popover-content-available-height, var(--radix-dropdown-menu-content-available-height));
+    overflow-y: auto;
+    transform-origin: var(--radix-popover-content-transform-origin, var(--radix-dropdown-menu-content-transform-origin));
+    animation: popIn 140ms ease-out;
+  }
+  .menu-option {
+    @apply flex w-full cursor-pointer items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm font-medium text-foreground-secondary outline-none hover:bg-background-hover focus-visible:bg-background-hover data-[highlighted]:bg-background-hover data-[state=checked]:text-action;
+  }
+  .studio-width {
+    @apply mx-auto w-full max-w-[1184px] px-4 sm:px-7 lg:px-10;
+  }
+  .canvas-grid {
+    background-color: var(--canvas);
+    background-image: radial-gradient(var(--border-primary) 0.85px, transparent 0.85px);
+    background-position: center;
+    background-size: 14px 14px;
+  }
+  .section-title {
+    @apply text-lg font-semibold tracking-tight text-foreground;
+  }
+  .studio-panel {
+    @apply rounded-panel border border-border bg-background-secondary;
+  }
+}
+
+.studio-sky {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: -1;
+  height: clamp(380px, 31vw, 440px);
+  overflow: hidden;
+  pointer-events: none;
+  mask-image: linear-gradient(to bottom, black 55%, transparent 95%);
+}
+
+.studio-sky img {
+  width: 100%;
+  height: 100%;
+  object-fit: fill;
+  transform: translateY(-5%);
+}
+
+@media (max-width: 767px) {
+  .studio-sky {
+    height: 274px;
+    mask-image: linear-gradient(to bottom, black 40%, transparent 95%);
+  }
+  .studio-sky img {
+    width: 142%;
+    max-width: none;
+    height: 100%;
+    margin-left: -33%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+.slide-crop .ReactCrop__child-wrapper {
+  height: 100%;
+}
+
+@container (max-width: 210px) or (max-height: 160px) {
+  .preview-empty .preview-empty-icon {
+    display: none;
+  }
+  .preview-empty > [role='status'] {
+    font-size: 12px;
+    line-height: 1.4;
+    text-wrap: balance;
+  }
+}
+
+@container (max-width: 210px) {
+  .preview-empty button span {
+    display: none;
+  }
+  .preview-empty button {
+    @apply size-10 bg-action-tint p-0 text-action;
+  }
+}
+
+@container (max-width: 640px) {
+  .preview-floating .preview-tool-label {
+    display: none;
+  }
+}
+
+@media (max-width: 1023px) and (min-height: 501px), (max-width: 539px) {
+  @container (max-width: 640px) {
+    .preview-dock {
+      display: grid;
+      grid-template-columns: auto auto;
+      justify-content: space-between;
+      padding-inline: clamp(12px, 5cqw, 28px);
+    }
+
+    .preview-dock .preview-actions {
+      grid-column: 1 / -1;
+      display: grid;
+      grid-auto-flow: column;
+      grid-auto-columns: minmax(0, 1fr);
+      gap: 8px;
+      padding-top: 6px;
+      border-top: 1px solid var(--border-secondary);
+    }
+
+    .preview-dock .preview-actions button {
+      font-size: 13px;
+      gap: 4px;
+      padding-inline: 4px;
+    }
+
+    .preview-dock .preview-actions button > span.mr-2 {
+      margin-right: 0;
+    }
+  }
+
+  @container (max-width: 390px) {
+    .preview-dock [data-play-trigger] .preview-tool-label,
+    .preview-dock .preview-actions button[aria-haspopup] .preview-tool-label {
+      display: none;
+    }
+
+    .preview-dock {
+      padding-inline: 10px;
+    }
+  }
+}
+
+/* In landscape, reserve the short axis for the slide and keep the tools on a single line. */
+@media (min-width: 540px) and (max-width: 1023px) and (max-height: 500px) {
+  .preview-canvas {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: minmax(0, 1fr) auto;
+  }
+
+  .preview-canvas > button {
+    grid-area: 1 / 2;
+    align-self: start;
+    margin: 8px 8px 0 0;
+  }
+
+  .preview-canvas > button span,
+  .preview-dock .preview-tool-label,
+  .preview-dock .preview-edit-label {
+    display: none;
+  }
+
+  .preview-canvas .preview-stage {
+    --stage-reserve: 16px;
+    padding: 8px;
+  }
+
+  .preview-dock {
+    grid-area: 2 / 1 / 3 / -1;
+    justify-content: space-evenly;
+    padding: 6px;
+    gap: 4px;
+  }
+
+  .preview-dock .preview-actions button {
+    min-width: 32px;
+    padding-inline: 6px;
+  }
+
+  .preview-dock .preview-actions button > span.mr-2 {
+    margin-right: 0;
+  }
+
+  @container (max-width: 510px) {
+    .preview-quality {
+      gap: 4px;
+    }
+    .preview-quality > span {
+      display: none;
+    }
+    .preview-quality > svg {
+      display: block;
+    }
+    .preview-dock .control-square {
+      width: 32px;
+    }
+  }
+}

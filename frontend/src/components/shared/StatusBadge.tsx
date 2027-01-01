@@ -31,6 +31,7 @@ const statusI18n = {
 
 interface StatusBadgeProps {
   status: PageStatus;
+  compact?: boolean;
 }
 
 const statusClassNames: Record<PageStatus, string> = {
@@ -53,10 +54,19 @@ const statusLabelKeys: Record<PageStatus, string> = {
   FAILED: 'status.failed',
 };
 
-export const StatusBadge: React.FC<StatusBadgeProps> = ({ status }) => {
+export const StatusBadge: React.FC<StatusBadgeProps> = ({ status, compact }) => {
   const t = useT(statusI18n);
   const className = statusClassNames[status];
-  const labelKey = statusLabelKeys[status];
+  const labelKey = statusLabelKeys[status] || 'status.unknown';
+  if (compact && status === 'COMPLETED') {
+    return (
+      <span
+        data-testid="status-badge" data-status={status}
+        className="block size-1.5 shrink-0 rounded-full bg-emerald-500"
+        title={t(labelKey)} aria-label={t(labelKey)} role="img"
+      />
+    );
+  }
   
   return (
     <span

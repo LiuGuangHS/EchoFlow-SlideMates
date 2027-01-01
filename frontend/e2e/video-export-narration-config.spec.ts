@@ -182,7 +182,7 @@ test.describe('Video export narration config', () => {
     })
 
     await page.goto(`/project/${projectId}/preview`)
-    await expect(page.getByText('Settings failure regression')).toBeVisible()
+    await expect(page.locator('aside').getByText('Settings failure regression')).toBeVisible()
     await page.waitForLoadState('networkidle')
     expect(settingsRequests).toBeGreaterThan(0)
     failSettings = true
@@ -285,7 +285,7 @@ test.describe('Video export narration config', () => {
     })
 
     await page.goto(`/project/${projectId}/preview`)
-    await expect(page.getByText('Voice failure regression')).toBeVisible()
+    await expect(page.locator('aside').getByText('Voice failure regression')).toBeVisible()
 
     await page.locator('button:has-text("导出")').first().click()
     await page.getByRole('button', { name: '导出为讲解视频' }).click()
@@ -307,7 +307,7 @@ test.describe('Video export narration config', () => {
 
     try {
       await page.goto(`/project/${projectId}/preview`)
-      await expect(page.getByText('Slide 1')).toBeVisible()
+      await expect(page.locator('aside').getByText('Slide 1')).toBeVisible()
 
       await page.locator('button:has-text("导出")').first().click()
       await page.getByRole('button', { name: '导出为讲解视频' }).click()

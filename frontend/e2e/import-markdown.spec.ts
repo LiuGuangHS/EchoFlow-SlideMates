@@ -152,7 +152,7 @@ test.describe('Import Markdown (mocked)', () => {
 
   async function openImportModal(page: Page): Promise<Locator> {
     await page.getByRole('button', { name: /导入\/导出/ }).click()
-    await page.getByRole('button', { name: /^导入$/ }).click()
+    await page.getByRole('menuitem', { name: /^导入$/ }).click()
     const dialog = page.getByRole('dialog', { name: '导入 Markdown' })
     await expect(dialog).toBeVisible()
     return dialog.locator('input[type="file"]')
@@ -243,7 +243,7 @@ test.describe('Import Markdown (mocked)', () => {
     await page.goto(`/project/${PROJECT_ID}/outline`)
 
     const fileInput = await openImportModal(page)
-    const textarea = page.getByPlaceholder('把大纲或大纲+描述的 Markdown 粘贴到这里...')
+    const textarea = page.getByRole('textbox', { name: '粘贴内容' })
     await textarea.fill('## 草稿页: 不应被误选文件清空')
     await fileInput.setInputFiles(pdfPath)
 
@@ -277,11 +277,11 @@ test.describe('Import Markdown (mocked)', () => {
     // Use detail page "导出大纲+描述" for full export
     await page.goto(`/project/${PROJECT_ID}/detail`)
     await page.getByRole('button', { name: /导入\/导出/ }).click()
-    await expect(page.getByRole('button', { name: '导出大纲和描述' })).toBeVisible()
+    await expect(page.getByRole('menuitem', { name: '导出大纲和描述' })).toBeVisible()
 
     const [download] = await Promise.all([
       page.waitForEvent('download'),
-      page.getByRole('button', { name: '导出大纲和描述' }).click(),
+      page.getByRole('menuitem', { name: '导出大纲和描述' }).click(),
     ])
     const downloadPath = await download.path()
     const exportedContent = fs.readFileSync(downloadPath!, 'utf-8')

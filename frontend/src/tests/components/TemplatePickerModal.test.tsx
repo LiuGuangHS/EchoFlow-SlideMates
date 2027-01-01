@@ -56,6 +56,23 @@ describe('TemplatePickerModal', () => {
     expect(onClose).toHaveBeenCalled();
   });
 
+  it('keeps the selection dialog open for a retry when assigning the new asset fails', async () => {
+    const onSelect = vi.fn().mockRejectedValueOnce(new Error('Save failed')).mockResolvedValueOnce(undefined);
+    const onClose = vi.fn();
+    render(
+      <TemplatePickerModal
+        isOpen onClose={onClose} onSelect={onSelect}
+        assets={[makeAsset('a1', { user_label: 'Cover' })]}
+      />
+    );
+    fireEvent.click(screen.getByAltText('Cover'));
+    expect(await screen.findByRole('alert')).toHaveTextContent('tpm.failed');
+    expect(onClose).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByAltText('Cover'));
+    await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
+    expect(onSelect).toHaveBeenCalledTimes(2);
+  });
+
   it('the "no template" option calls onSelect(null)', async () => {
     const onSelect = vi.fn().mockResolvedValue(undefined);
     render(

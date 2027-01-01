@@ -178,6 +178,35 @@ describe('UpdateChecker', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
+  it.each(['getUpdateState', 'checkForUpdates'] as const)(
+    'keeps live download status when %s returns an older result',
+    async method => {
+      let finish!: (state: typeof availableState) => void;
+      let notify!: (state: typeof availableState) => void;
+      const pending = new Promise<typeof availableState>(resolve => { finish = resolve; });
+      const api = {
+        ...mockElectronAPI,
+        getUpdateState: method === 'getUpdateState' ? () => pending : undefined,
+        checkForUpdates: () => pending,
+        onUpdateStatus: (callback: typeof notify) => {
+          notify = callback;
+          return () => undefined;
+        },
+      };
+      (window as any).electronAPI = api;
+      const { UpdateChecker } = await import('../components/shared/UpdateChecker');
+      render(<UpdateChecker />);
+      await flushUpdateModal();
+
+      act(() => notify({ ...availableState, status: 'update_downloaded' }));
+      await flushUpdateModal();
+      expect(screen.getByRole('button', { name: 'Restart to update' })).toBeInTheDocument();
+
+      await act(async () => finish(availableState));
+      expect(screen.getByRole('button', { name: 'Restart to update' })).toBeInTheDocument();
+    },
+  );
+
   it('shows an automatic update card with summary and changelog link', async () => {
     mockElectronAPI.getUpdateState.mockResolvedValue(availableState);
     const { UpdateChecker } = await import('../components/shared/UpdateChecker');
@@ -187,6 +216,7 @@ describe('UpdateChecker', () => {
     expect(screen.getByRole('dialog')).toBeInTheDocument();
     expect(screen.getByText(/v1.0.0/)).toBeInTheDocument();
     expect(screen.getByText("What's new")).toBeInTheDocument();
+    await act(() => vi.dynamicImportSettled());
     expect(screen.getByText('New features')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'View full changelog' }));
     expect(mockElectronAPI.openExternal).toHaveBeenCalledWith(releaseUrl);

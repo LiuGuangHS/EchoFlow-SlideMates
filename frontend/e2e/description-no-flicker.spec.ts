@@ -29,6 +29,11 @@ test.describe('Description cards stability during generation', () => {
     let generationStarted = false
     let syncCountAfterGen = 0
 
+    // This scenario exercises the polling path, which uses the parallel endpoint.
+    await page.route('**/api/settings', route => route.fulfill({
+      json: { success: true, data: { description_generation_mode: 'parallel' } },
+    }))
+
     // Mock GET project
     await page.route(`**/api/projects/${PROJECT_ID}`, async (route) => {
       if (route.request().method() !== 'GET') { await route.continue(); return }

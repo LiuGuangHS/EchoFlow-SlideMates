@@ -352,8 +352,8 @@ test.describe('Streaming Descriptions - Integration Tests', () => {
 
     // Modal should be visible with extra field input
     await expect(page.locator('label').filter({ hasText: '排版布局' })).toBeVisible({ timeout: 5000 });
-    const fieldTextarea = page.locator('textarea').filter({ hasText: '居中布局' });
-    await expect(fieldTextarea).toBeVisible();
+    const fieldTextarea = page.getByRole('textbox', { name: '排版布局' });
+    await expect(fieldTextarea).toHaveText('居中布局');
 
     // Edit the extra field value
     await fieldTextarea.fill('左右分栏');

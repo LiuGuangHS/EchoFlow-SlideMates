@@ -1,7 +1,8 @@
-import { test, expect, Page } from '@playwright/test';
-import { seedProjectWithImages } from './helpers/seed-project';
+import { test, expect } from '@playwright/test';
 
 const BASE = process.env.BASE_URL || 'http://localhost:3011';
+
+test.use({ locale: 'en-US' });
 
 /**
  * Mock test: Verify disabled button tooltips and i18n strings
@@ -9,11 +10,6 @@ const BASE = process.env.BASE_URL || 'http://localhost:3011';
  */
 test.describe('UX Polish – disabled button tooltips (mock)', () => {
   test('export button shows tooltip when images are missing', async ({ page }) => {
-    // Set English locale to verify i18n tooltip content
-    await page.addInitScript(() => {
-      localStorage.setItem('banana-slides-language', 'en');
-    });
-
     // Mock project with pages that have NO generated images
     const mockProject = {
       data: {
@@ -33,23 +29,13 @@ test.describe('UX Polish – disabled button tooltips (mock)', () => {
     });
 
     await page.goto(`${BASE}/project/proj-1/preview`);
-    await page.waitForSelector('text=Page 1', { timeout: 5000 }).catch(() => {});
-
-    // The export button should be disabled and have a title attribute explaining why
-    const exportBtn = page.locator('button:has-text("PPTX")').first();
-    if (await exportBtn.count() > 0) {
-      const title = await exportBtn.getAttribute('title');
-      // Should have the English tooltip explaining why export is disabled
-      expect(title).toContain('no images yet');
-    }
+    await page.getByRole('button', { name: 'Export', exact: true }).click();
+    const exportBtn = page.getByRole('button', { name: 'Export as PPTX', exact: true });
+    await expect(exportBtn).toBeDisabled();
+    await expect(exportBtn).toHaveAttribute('title', /2 page.*no images yet/);
   });
 
   test('next button shows tooltip when descriptions are missing in detail editor', async ({ page }) => {
-    // Set English locale to verify i18n tooltip content
-    await page.addInitScript(() => {
-      localStorage.setItem('banana-slides-language', 'en');
-    });
-
     const mockProject = {
       data: {
         id: 'proj-2',
@@ -68,24 +54,14 @@ test.describe('UX Polish – disabled button tooltips (mock)', () => {
     });
 
     await page.goto(`${BASE}/project/proj-2/detail`);
-    await page.waitForSelector('text=Page 1', { timeout: 5000 }).catch(() => {});
-
-    // Target the "Generate Images" / next-step button specifically (not the AI refine submit)
-    const nextBtn = page.locator('button[title*="descriptions"]').first();
-    if (await nextBtn.count() > 0) {
-      const title = await nextBtn.getAttribute('title');
-      expect(title).toContain('missing descriptions');
-    }
+    const nextBtn = page.getByRole('button', { name: 'Generate Images', exact: true });
+    await expect(nextBtn).toBeDisabled();
+    await expect(nextBtn).toHaveAttribute('title', /missing descriptions.*1/);
   });
 });
 
 test.describe('UX Polish – i18n strings (mock)', () => {
   test('project status text uses i18n (not hardcoded Chinese)', async ({ page }) => {
-    // Set English locale
-    await page.addInitScript(() => {
-      localStorage.setItem('banana-slides-language', 'en');
-    });
-
     const mockProjects = {
       data: {
         projects: [
@@ -114,7 +90,7 @@ test.describe('UX Polish – i18n strings (mock)', () => {
     });
 
     await page.goto(`${BASE}/history`);
-    await expect(page.locator('text=Slide 1')).toBeVisible({ timeout: 5000 });
+    await expect(page.getByRole('heading', { name: 'Slide 1' })).toBeVisible({ timeout: 5000 });
 
     // The status badge should show English text, not Chinese
     const pageContent = await page.textContent('body');
@@ -124,11 +100,6 @@ test.describe('UX Polish – i18n strings (mock)', () => {
   });
 
   test('settings page error messages use i18n', async ({ page }) => {
-    // Set English locale
-    await page.addInitScript(() => {
-      localStorage.setItem('banana-slides-language', 'en');
-    });
-
     // Mock settings endpoint to fail
     await page.route('**/api/settings', (route) => {
       if (route.request().method() === 'GET') {
@@ -139,13 +110,14 @@ test.describe('UX Polish – i18n strings (mock)', () => {
     });
 
     await page.goto(`${BASE}/settings`);
-    // Wait for the settings page to render (heading appears even on error)
-    await expect(page.locator('h1, h2').first()).toBeVisible({ timeout: 5000 });
+    await expect(page.getByRole('heading', { name: 'Settings', exact: true })).toBeVisible();
+    await expect(page.getByRole('alert')).toHaveText('Failed to load settings');
+    await expect(page.locator('body')).not.toContainText('加载设置失败');
+    await expect(page.getByRole('button', { name: 'Save Settings' })).toHaveCount(0);
 
-    // The error toast should show English text
-    const toastText = await page.textContent('body');
-    // Should NOT contain hardcoded Chinese error like "加载设置失败"
-    expect(toastText).not.toContain('加载设置失败');
+    await page.unroute('**/api/settings');
+    await page.getByRole('button', { name: 'Retry' }).click();
+    await expect(page.getByRole('button', { name: 'Save Settings' })).toBeVisible();
   });
 });
 
@@ -154,24 +126,10 @@ test.describe('UX Polish – i18n strings (mock)', () => {
  */
 test.describe('UX Polish – integration', () => {
   test('settings page loads without hardcoded Chinese in English mode', async ({ page }) => {
-    await page.addInitScript(() => {
-      localStorage.setItem('banana-slides-language', 'en');
-    });
-
     await page.goto(`${BASE}/settings`);
     await expect(page.locator('h1, h2').first()).toBeVisible({ timeout: 5000 });
 
-    // Check that the page title is in English
-    const heading = page.locator('h1, h2').first();
-    if (await heading.count() > 0) {
-      const text = await heading.textContent();
-      expect(text).toContain('Settings');
-    }
-
-    // Check that action buttons are in English
-    const saveBtn = page.locator('button:has-text("Save")').first();
-    if (await saveBtn.count() > 0) {
-      expect(await saveBtn.textContent()).toContain('Save');
-    }
+    await expect(page.getByRole('heading', { name: 'Settings', exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: /Save/ }).first()).toBeVisible();
   });
 });

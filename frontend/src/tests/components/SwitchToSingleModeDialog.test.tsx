@@ -94,6 +94,8 @@ describe('SwitchToSingleModeDialog', () => {
     const input = document.querySelector('input[type="file"]') as HTMLInputElement;
     const file = new File(['x'], 'tpl.png', { type: 'image/png' });
     fireEvent.change(input, { target: { files: [file] } });
+    expect(await screen.findByText(file.name)).toBeVisible();
+    expect(screen.getByText('ssm.confirm')).toBeEnabled();
     fireEvent.click(screen.getByText('ssm.confirm'));
     await waitFor(() => expect(onConfirmUpload).toHaveBeenCalledWith(file, undefined));
   });

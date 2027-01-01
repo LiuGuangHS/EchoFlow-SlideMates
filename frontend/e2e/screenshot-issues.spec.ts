@@ -1,6 +1,7 @@
+import { readFile } from 'node:fs/promises';
 import { seedProjectWithImages } from './helpers/seed-project';
 import { expect, test } from '@playwright/test';
-test.use({ video: 'off', launchOptions: { channel: 'chrome' } });
+test.use({ video: 'off' });
 
 // Run with scripts/verify_screenshot_issues.py: real HTTP/SQLite/tasks, fixture AI only.
 test.skip(process.env.BANANA_ISSUE_FIXTURES !== '1', 'Requires the isolated issue verification runner');
@@ -112,8 +113,7 @@ test('two material jobs run concurrently, survive closing/reopening and retain s
   await expect(runs.getByRole('button', { name: /#2 fast second green/ })).toBeVisible();
   await expect(runs.getByRole('button', { name: /#1 slow first blue/ })).toContainText('生成中');
   await dialog.getByRole('button', { name: '关闭', exact: true }).last().click();
-  await page.reload();
-  await page.getByRole('button', { name: '素材生成', exact: true }).first().click();
+  await page.goto('/?action=material-generate');
   dialog = page.getByRole('dialog', { name: '素材工具箱' });
   await expect(runs.getByRole('button', { name: /#2 fast second green/ })).toContainText('已完成', { timeout: 15000 });
   await expect(runs.getByRole('button', { name: /#1 slow first blue/ })).toContainText('已完成', { timeout: 20000 });
@@ -132,7 +132,7 @@ test('two material jobs run concurrently, survive closing/reopening and retain s
 });
 
 for (const [format, label] of [['pptx', '导出为 PPTX'], ['pdf', '导出为 PDF'], ['images', '导出为图片']]) {
-  test(`delayed ${format} export downloads real bytes with popup opening blocked`, async ({ page, request, baseURL }) => {
+  test(`delayed ${format} export downloads real bytes with popup opening blocked`, async ({ page, request, baseURL }, testInfo) => {
     const { projectId } = await seedProjectWithImages(baseURL!, 1);
     try {
       await page.addInitScript(() => { window.open = () => { throw new Error('Popup blocked'); }; });
@@ -148,10 +148,14 @@ for (const [format, label] of [['pptx', '导出为 PPTX'], ['pdf', '导出为 PD
       if (format === 'pptx') await page.getByRole('button', { name: '开始导出' }).click();
       const download = await downloading;
       expect(await download.failure()).toBeNull();
-      const stream = await download.createReadStream();
-      let size = 0;
-      for await (const chunk of stream!) size += chunk.length;
-      expect(size).toBeGreaterThan(100);
+      const saved = testInfo.outputPath(download.suggestedFilename());
+      await download.saveAs(saved);
+      const bytes = await readFile(saved);
+      expect(bytes.length).toBeGreaterThan(100);
+      if (format === 'pptx') {
+        expect(bytes.subarray(0, 4)).toEqual(Buffer.from([0x50, 0x4b, 0x03, 0x04]));
+        expect(bytes.includes(Buffer.from('ppt/slides/slide1.xml'))).toBe(true);
+      }
       expect(page.url()).toContain(`/project/${projectId}/preview`);
     } finally { await request.delete(`/api/projects/${projectId}`); }
   });

@@ -40,6 +40,10 @@ async function setupMockRoutes(page: import('@playwright/test').Page) {
     })
   })
 
+  await page.route('**/api/settings', route => route.fulfill({
+    json: { success: true, data: { description_generation_mode: 'parallel' } },
+  }))
+
   // Mock project GET
   await page.route(`**/api/projects/${PROJECT_ID}`, async (route) => {
     if (route.request().method() !== 'GET') { await route.continue(); return }
@@ -72,37 +76,37 @@ test.describe('Detail level selector — mock tests', () => {
     await setupMockRoutes(page)
 
     await page.goto(`/project/${PROJECT_ID}/detail`)
-    await page.waitForSelector('text=批量生成描述')
+    await page.getByRole('button', { name: '描述设置' }).click()
 
     // The selector should be visible with 3 buttons
-    const buttons = page.locator('button', { hasText: /精简|标准|详细/ })
+    const buttons = page.locator('button', { hasText: /精简|默认|详细/ })
     await expect(buttons).toHaveCount(3)
 
-    // "标准" should have the active style (bg-banana-500)
-    const standardBtn = page.locator('button', { hasText: '标准' })
-    await expect(standardBtn).toHaveClass(/bg-banana-500/)
+    // "默认" should have the active state
+    const standardBtn = page.locator('button', { hasText: '默认' })
+    await expect(standardBtn).toHaveAttribute('aria-pressed', 'true')
   })
 
   test('clicking a level option changes the selection', async ({ page }) => {
     await setupMockRoutes(page)
 
     await page.goto(`/project/${PROJECT_ID}/detail`)
-    await page.waitForSelector('text=批量生成描述')
+    await page.getByRole('button', { name: '描述设置' }).click()
 
     // Click "精简"
     const conciseBtn = page.locator('button', { hasText: '精简' })
     await conciseBtn.click()
-    await expect(conciseBtn).toHaveClass(/bg-banana-500/)
+    await expect(conciseBtn).toHaveAttribute('aria-pressed', 'true')
 
-    // "标准" should no longer be active
-    const standardBtn = page.locator('button', { hasText: '标准' })
-    await expect(standardBtn).not.toHaveClass(/bg-banana-500/)
+    // "默认" should no longer be active
+    const standardBtn = page.locator('button', { hasText: '默认' })
+    await expect(standardBtn).toHaveAttribute('aria-pressed', 'false')
 
     // Click "详细"
     const detailedBtn = page.locator('button', { hasText: '详细' })
     await detailedBtn.click()
-    await expect(detailedBtn).toHaveClass(/bg-banana-500/)
-    await expect(conciseBtn).not.toHaveClass(/bg-banana-500/)
+    await expect(detailedBtn).toHaveAttribute('aria-pressed', 'true')
+    await expect(conciseBtn).toHaveAttribute('aria-pressed', 'false')
   })
 
   test('batch generate sends correct detail_level in request', async ({ page }) => {
@@ -132,7 +136,7 @@ test.describe('Detail level selector — mock tests', () => {
     })
 
     await page.goto(`/project/${PROJECT_ID}/detail`)
-    await page.waitForSelector('text=批量生成描述')
+    await page.getByRole('button', { name: '描述设置' }).click()
 
     // Select "详细" then click batch generate
     await page.locator('button', { hasText: '详细' }).click()
@@ -168,7 +172,7 @@ test.describe('Detail level selector — mock tests', () => {
     })
 
     await page.goto(`/project/${PROJECT_ID}/detail`)
-    await page.waitForSelector('text=批量生成描述')
+    await page.getByRole('button', { name: '描述设置' }).click()
 
     await page.locator('button', { hasText: '批量生成描述' }).click()
 

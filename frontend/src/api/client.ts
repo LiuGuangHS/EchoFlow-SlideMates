@@ -140,6 +140,7 @@ apiClient.interceptors.response.use(
     return response;
   },
   (error) => {
+    if (axios.isCancel(error)) return Promise.reject(error);
     // 统一错误处理
     if (error.response) {
       // 服务器返回错误状态码

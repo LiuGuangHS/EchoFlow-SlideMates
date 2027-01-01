@@ -1,171 +1,39 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
-import {
-  Check,
-  ChevronLeft,
-  ChevronDown,
-  FileText,
-  ImageOff,
-  Info,
-  Layers,
-  LayoutTemplate,
-  Loader2,
-  Mic,
-  PanelRightClose,
-  Sparkles,
-} from 'lucide-react';
-import { cn } from '@/utils';
-import { useT } from '@/hooks/useT';
+import { useEffect, useRef, useState } from 'react';
+import { useTimeout } from 'usehooks-ts';
+import * as Collapsible from '@radix-ui/react-collapsible';
+import { Check, ChevronDown, Info, Layers, Loader2, Mic, PanelRightClose } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { useImagePaste, buildMaterialsMarkdown } from '@/hooks/useImagePaste';
-import { StatusBadge, MaterialSelector } from '@/components/shared';
-import { MarkdownTextarea, type MarkdownTextareaRef } from '@/components/shared/MarkdownTextarea';
-import { TemplatePickerModal } from '@/components/template/TemplatePickerModal';
-import { getImageUrl } from '@/api/client';
-import type { DescriptionContent, Material, Page, TemplateAsset } from '@/types';
+import { DescriptionFields } from '@/components/editor/DescriptionFields';
+import { Input } from '@/components/shared/Input';
+import { StatusBadge } from '@/components/shared/StatusBadge';
+import { Textarea } from '@/components/shared/Textarea';
+import { useT } from '@/hooks/useT';
+import type { Page } from '@/types';
+import { cn } from '@/utils';
+import { getExtraFields as readExtraFields } from '@/utils/projectUtils';
+import { PageTemplateFields, type PageTemplateProps } from './PageTemplateFields';
+import { PropertyPanel, type PanelControls } from './PropertyPanel';
+import { drawerI18n } from './propertiesI18n';
+import { usePageDescription } from './usePageDescription';
 
-const drawerI18n = {
-  zh: {
-    props: {
-      title: '页面属性',
-      close: '收起属性面板',
-      open: '展开页面属性',
-      resize: '拖动调整面板宽度',
-      saving: '保存中',
-      saved: '已保存',
-      section: { content: '内容', template: '模板', meta: '信息' },
-      pageTitle: '标题',
-      pageTitlePlaceholder: '输入页面标题',
-      part: '所属章节',
-      partPlaceholder: '未分组',
-      description: '页面描述',
-      descriptionPlaceholder: '输入页面描述, 可包含页面文字、素材、排版设计等信息，支持粘贴图片',
-      notInImagePrompt: '不影响图片生成',
-      narration: '旁白讲稿',
-      narrationHint: '导出讲解视频时朗读，留空则由导出流程自动生成',
-      narrationPlaceholder: '还没有讲稿，可在此撰写',
-      templateChange: '更换',
-      templateLabel: '模板图片',
-      templateStyle: '模板提示词',
-      templateStylePlaceholder: '用文字描述这一页想要的版式与风格',
-      templateNone: '跟随项目模板',
-      templateAuto: 'AI 自动匹配',
-      templateManual: '手动指定',
-      templateBatch: '批量应用',
-      templateSetup: '批量配置模板',
-      pageIndex: '页码',
-      pageIndexValue: '第 {{index}} / {{total}} 页',
-      versions: '图片版本',
-      versionsValue: '{{count}} 个',
-      updatedAt: '更新时间',
-      createdAt: '创建时间',
-      emptyTitle: '没有选中的页面',
-      emptyHint: '在左侧选择一页后即可查看并修改它的属性',
-      templateSaveFailed: '模板保存失败',
-      templateChanged: '已更换这一页的模板',
-    },
-  },
-  en: {
-    props: {
-      title: 'Page Properties',
-      close: 'Collapse properties panel',
-      open: 'Show page properties',
-      resize: 'Drag to resize the panel',
-      saving: 'Saving',
-      saved: 'Saved',
-      section: { content: 'Content', template: 'Template', meta: 'Info' },
-      pageTitle: 'Title',
-      pageTitlePlaceholder: 'Enter page title',
-      part: 'Section',
-      partPlaceholder: 'Ungrouped',
-      description: 'Description',
-      descriptionPlaceholder:
-        'Enter page description — page text, materials, layout notes; you can paste images',
-      notInImagePrompt: 'Not used in image generation',
-      narration: 'Narration script',
-      narrationHint:
-        'Read aloud when exporting a narration video; leave empty and the export generates one',
-      narrationPlaceholder: 'No script yet — write one here',
-      templateChange: 'Change',
-      templateLabel: 'Template image',
-      templateStyle: 'Template prompt',
-      templateStylePlaceholder: 'Describe the layout and style you want for this page',
-      templateNone: 'Inherits project template',
-      templateAuto: 'AI matched',
-      templateManual: 'Manually set',
-      templateBatch: 'Batch applied',
-      templateSetup: 'Bulk template setup',
-      pageIndex: 'Position',
-      pageIndexValue: 'Page {{index}} of {{total}}',
-      versions: 'Image versions',
-      versionsValue: '{{count}}',
-      updatedAt: 'Updated',
-      createdAt: 'Created',
-      emptyTitle: 'No page selected',
-      emptyHint: 'Pick a slide on the left to view and edit its properties',
-      templateSaveFailed: 'Could not save the template',
-      templateChanged: 'Template changed for this page',
-    },
-  },
-};
+export { getDescriptionText } from '@/utils/projectUtils';
+export { clampWidth, readStoredDrawerWidth, DRAWER_MIN_WIDTH, DRAWER_MAX_WIDTH, DRAWER_DEFAULT_WIDTH } from './usePreviewLayout';
+export const getExtraFields = (description?: Page['description_content'] | null) => readExtraFields(description) ?? {};
 
-export const DRAWER_MIN_WIDTH = 300;
-export const DRAWER_MAX_WIDTH = 640;
-export const DRAWER_DEFAULT_WIDTH = 380;
-const WIDTH_STORAGE_KEY = 'previewDrawer.width';
-/** Room the thumbnail rail (320) plus the slide itself need to stay usable. */
-const RESERVED_WIDTH = 800;
-export const clampWidth = (width: number, viewportWidth: number) => {
-  const max = Math.min(DRAWER_MAX_WIDTH, Math.max(DRAWER_MIN_WIDTH, viewportWidth - RESERVED_WIDTH));
-  return Math.round(Math.min(max, Math.max(DRAWER_MIN_WIDTH, width)));
-};
-
-export const readStoredDrawerWidth = (): number => {
-  const stored = Number(localStorage.getItem(WIDTH_STORAGE_KEY));
-  return Number.isFinite(stored) && stored > 0 ? stored : DRAWER_DEFAULT_WIDTH;
-};
-
-/** Pull plain text out of either shape of DescriptionContent. */
-export const getDescriptionText = (description?: DescriptionContent | null): string => {
-  if (!description) return '';
-  if ('text' in description && typeof description.text === 'string') return description.text;
-  if ('text_content' in description && Array.isArray(description.text_content)) {
-    return description.text_content.join('\n');
-  }
-  return '';
-};
-
-/**
- * Extra fields, with the same legacy layout_suggestion fallback DescriptionCard
- * uses. description_content is a JSON blob and layout_suggestion has no writer
- * left in the backend, so old rows can carry values that were never strings —
- * coerce here, at the one entry point, so neither the editors nor the save path
- * has to guard again.
- */
-export const getExtraFields = (description?: DescriptionContent | null): Record<string, string> => {
-  const toText = (value: unknown) => (typeof value === 'string' ? value : String(value ?? ''));
-  const normalize = (fields: Record<string, unknown>): Record<string, string> =>
-    Object.fromEntries(Object.entries(fields).map(([key, value]) => [key, toText(value)]));
-
-  if (!description) return {};
-  if (description.extra_fields) return normalize(description.extra_fields);
-  if (description.layout_suggestion) return { 排版建议: toText(description.layout_suggestion) };
-  return {};
-};
-
-/** Rebuild DescriptionContent the way DescriptionCard's save does, so both agree. */
-const buildDescriptionContent = (
-  text: string,
-  fields: Record<string, string>
-): DescriptionContent => {
-  const filtered: Record<string, string> = {};
-  for (const [key, value] of Object.entries(fields)) {
-    if (value.trim()) filtered[key] = value;
-  }
-  return {
-    text,
-    ...(Object.keys(filtered).length > 0 ? { extra_fields: filtered } : {}),
-  } as DescriptionContent;
-};
+interface PagePropertiesDrawerProps extends PageTemplateProps, PanelControls {
+  page?: Page;
+  projectId?: string;
+  pageIndex: number;
+  pageCount: number;
+  versionCount: number;
+  templateMode?: 'single' | 'multi';
+  extraFieldNames?: string[];
+  imagePromptFields?: string[];
+  isSaving: boolean;
+  saveFailed: boolean;
+  onRetry: () => void;
+  onUpdate: (pageId: string, data: Partial<Page>) => void;
+}
 
 const formatTimestamp = (value?: string, locale?: string) => {
   if (!value) return '—';
@@ -181,758 +49,187 @@ const formatTimestamp = (value?: string, locale?: string) => {
   });
 };
 
-const Section: React.FC<{ icon: React.ReactNode; title: string; children: React.ReactNode }> = ({
-  icon,
-  title,
-  children,
-}) => (
-  <section className="space-y-3">
-    <div className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-gray-400 dark:text-foreground-tertiary">
-      {icon}
-      <span>{title}</span>
-    </div>
-    {children}
-  </section>
-);
-
-const MetaRow: React.FC<{ label: string; children: React.ReactNode }> = ({ label, children }) => (
-  <div className="flex items-center justify-between gap-3 py-1.5 text-xs">
-    <span className="text-gray-500 dark:text-foreground-tertiary">{label}</span>
-    <span className="text-right font-medium text-gray-700 dark:text-foreground-secondary">
-      {children}
-    </span>
-  </div>
-);
-
-const textInputClass =
-  'w-full rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm text-gray-900 transition-colors placeholder:text-gray-400 focus:border-banana-400 focus:outline-none focus:ring-2 focus:ring-banana-500/30 dark:border-border-primary dark:bg-background-secondary dark:text-foreground-primary dark:placeholder:text-foreground-tertiary';
-
-interface PagePropertiesDrawerProps {
-  page?: Page;
-  projectId?: string;
-  pageIndex: number;
-  pageCount: number;
-  versionCount: number;
-  templateMode?: 'single' | 'multi';
-  templateAssets?: TemplateAsset[];
-  /** Active description extra-field names from settings (the list DetailEditor uses). */
-  extraFieldNames?: string[];
-  /** Subset of extra fields that feed the image prompt; others get a muted marker. */
-  imagePromptFields?: string[];
-  isOpen: boolean;
-  isSaving: boolean;
-  width: number;
-  onWidthChange: (width: number) => void;
-  onOpen: () => void;
-  onClose: () => void;
-  onUpdate: (pageId: string, data: Partial<Page>) => void;
-  onUpdatePageTemplate?: (
-    pageId: string,
-    patch: { template_asset_id?: string | null; template_style_text?: string | null }
-  ) => Promise<void>;
-  onUploadTemplateAsset?: (file: File) => Promise<TemplateAsset>;
-  onOpenTemplateSetup: () => void;
-  showToast: (props: { message: string; type: 'success' | 'error' | 'info' | 'warning' }) => void;
-}
-
-export const PagePropertiesDrawer: React.FC<PagePropertiesDrawerProps> = ({
-  page,
-  projectId,
-  pageIndex,
-  pageCount,
-  versionCount,
-  templateMode,
-  templateAssets = [],
-  extraFieldNames = [],
-  imagePromptFields,
-  isOpen,
-  isSaving,
-  width,
-  onWidthChange,
-  onOpen,
-  onClose,
-  onUpdate,
-  onUpdatePageTemplate,
-  onUploadTemplateAsset,
-  onOpenTemplateSetup,
-  showToast,
-}) => {
+function PageInfo({ page, versionCount }: { page: Page; versionCount: number }) {
   const t = useT(drawerI18n);
   const { i18n } = useTranslation();
-  const [isDragging, setIsDragging] = useState(false);
-  const [showSaved, setShowSaved] = useState(false);
-  const [isSavingTemplate, setIsSavingTemplate] = useState(false);
-  const [isNarrationOpen, setIsNarrationOpen] = useState(false);
-  const [isPickerOpen, setIsPickerOpen] = useState(false);
-  const [isMaterialSelectorOpen, setIsMaterialSelectorOpen] = useState(false);
-  const wasSavingRef = useRef(false);
+  const rows = [
+    ['versions', t('props.versionsValue', { count: versionCount })],
+    ['createdAt', formatTimestamp(page.created_at, i18n.language)],
+    ['updatedAt', formatTimestamp(page.updated_at, i18n.language)],
+  ];
+  return (
+    <section className="space-y-3 border-t border-border-secondary pt-4">
+      <div className="flex items-center justify-between gap-2">
+        <h3 className="inline-flex items-center gap-2 text-sm font-semibold">
+          <Info size={16} />{t('props.section.meta')}
+        </h3>
+        <StatusBadge status={page.status} />
+      </div>
+      <dl className="space-y-2 text-[13px] text-foreground-secondary">
+        {rows.map(([name, value]) => (
+          <div key={name} className="flex justify-between gap-2">
+            <dt className="text-foreground-tertiary">{t('props.' + name)}</dt>
+            <dd className="text-right tabular-nums">{value}</dd>
+          </div>
+        ))}
+      </dl>
+    </section>
+  );
+}
 
-  // A closed drawer must not leave inputs in the DOM, but unmounting them the
-  // instant it closes would blank the panel mid-collapse — so trail the
-  // width transition by one beat.
-  const [renderBody, setRenderBody] = useState(isOpen);
-  useEffect(() => {
-    if (isOpen) {
-      setRenderBody(true);
-      return;
-    }
-    const timer = setTimeout(() => setRenderBody(false), 300);
-    return () => clearTimeout(timer);
-  }, [isOpen]);
-
-  const pageId = page?.id;
-  const [title, setTitle] = useState('');
-  const [part, setPart] = useState('');
-  const [description, setDescription] = useState('');
-  const [extraFields, setExtraFields] = useState<Record<string, string>>({});
-  const [narration, setNarration] = useState('');
-  const [templateStyle, setTemplateStyle] = useState('');
-
-  const serverTitle = page?.outline_content?.title ?? '';
-  const serverPart = page?.part ?? '';
-  const serverDescription = getDescriptionText(page?.description_content);
-  const serverExtraFields = getExtraFields(page?.description_content);
-  const serverExtraFieldsKey = JSON.stringify(serverExtraFields);
-  const serverNarration = page?.narration_text ?? '';
-  const serverTemplateStyle = page?.template_style_text ?? '';
-
-  // Async image uploads write back while unfocused, so the current drafts have
-  // to be readable outside of React state closures. Sync from an effect rather
-  // than during render — the update handlers below also write these refs
-  // straight after deriving the next value, so a same-tick chain of uploads
-  // still accumulates without waiting for the commit.
-  const extraFieldsRef = useRef(extraFields);
-  const descriptionValueRef = useRef(description);
-  useEffect(() => {
-    extraFieldsRef.current = extraFields;
-  }, [extraFields]);
-  useEffect(() => {
-    descriptionValueRef.current = description;
-  }, [description]);
-
-  // The drawer is not the only way to change a page — the edit modal and AI
-  // regeneration write to the same fields — so drafts have to follow the store.
-  // But a background syncProject() can land mid-typing carrying values older
-  // than the not-yet-flushed edit, so only adopt when nothing is in flight:
-  // no focused field, no queued save. A page switch always re-seeds.
-  const seededPageIdRef = useRef<string | undefined>(undefined);
-  const [focusedField, setFocusedField] = useState<string | null>(null);
-  const settled = focusedField === null && !isSaving;
+function SaveStatus({ busy, failed, onRetry }: { busy: boolean; failed: boolean; onRetry: () => void }) {
+  const t = useT(drawerI18n);
+  const previous = useRef(false);
+  const [saved, setSaved] = useState(false);
 
   useEffect(() => {
-    if (pageId === seededPageIdRef.current && !settled) return;
-    seededPageIdRef.current = pageId;
-    setTitle(serverTitle);
-    setPart(serverPart);
-    setDescription(serverDescription);
-    setExtraFields(JSON.parse(serverExtraFieldsKey));
-    setNarration(serverNarration);
-    setTemplateStyle(serverTemplateStyle);
-  }, [
-    pageId,
-    settled,
-    serverTitle,
-    serverPart,
-    serverDescription,
-    serverExtraFieldsKey,
-    serverNarration,
-    serverTemplateStyle,
-  ]);
+    const finished = previous.current && !busy && !failed;
+    previous.current = busy;
+    setSaved(finished);
+  }, [busy, failed]);
 
-  const busy = isSaving || isSavingTemplate;
-  // Surface "已保存" for a moment once the queue drains.
-  useEffect(() => {
-    if (busy) {
-      wasSavingRef.current = true;
-      setShowSaved(false);
-      return;
-    }
-    if (!wasSavingRef.current) return;
-    wasSavingRef.current = false;
-    setShowSaved(true);
-    const timer = setTimeout(() => setShowSaved(false), 2200);
-    return () => clearTimeout(timer);
-  }, [busy]);
-
-  const focusProps = (field: string) => ({
-    onFocus: () => setFocusedField(field),
-    onBlur: () => setFocusedField((current) => (current === field ? null : current)),
-  });
-
-  // ---- description: main text + settings-driven extra fields ----
-  const descriptionRef = useRef<MarkdownTextareaRef>(null);
-  const extraFieldRefs = useRef<Record<string, MarkdownTextareaRef | null>>({});
-  // One paste hook serves every field; these refs re-point it on focus.
-  const activeSetContent = useRef<(updater: (prev: string) => string) => void>(() => {});
-  const activeInsertAtCursor = useRef<((markdown: string) => void) | undefined>(undefined);
-
-  const commitDescription = useCallback(
-    (text: string, fields: Record<string, string>) => {
-      if (!pageId) return;
-      onUpdate(pageId, { description_content: buildDescriptionContent(text, fields) });
-    },
-    [pageId, onUpdate]
-  );
-
-  // Derive the next value from the refs rather than inside a state updater —
-  // updaters must stay pure (StrictMode calls them twice).
-  const updateDescription = useCallback(
-    (updater: (prev: string) => string) => {
-      const next = updater(descriptionValueRef.current);
-      descriptionValueRef.current = next;
-      setDescription(next);
-      commitDescription(next, extraFieldsRef.current);
-    },
-    [commitDescription]
-  );
-
-  const updateExtraField = useCallback(
-    (name: string, updater: (prev: string) => string) => {
-      const previous = extraFieldsRef.current;
-      const next = { ...previous, [name]: updater(previous[name] || '') };
-      extraFieldsRef.current = next;
-      setExtraFields(next);
-      commitDescription(descriptionValueRef.current, next);
-    },
-    [commitDescription]
-  );
-
-  const { handlePaste, handleFiles } = useImagePaste({
-    projectId,
-    setContent: (updater) => activeSetContent.current(updater),
-    showToast,
-    insertAtCursor: (md) => activeInsertAtCursor.current?.(md),
-  });
-
-  const focusMainDescription = useCallback(() => {
-    activeSetContent.current = updateDescription;
-    activeInsertAtCursor.current = (md: string) => descriptionRef.current?.insertAtCursor(md);
-  }, [updateDescription]);
-
-  const focusExtraField = useCallback(
-    (name: string) => {
-      activeSetContent.current = (updater) => updateExtraField(name, updater);
-      activeInsertAtCursor.current = (md: string) =>
-        extraFieldRefs.current[name]?.insertAtCursor(md);
-    },
-    [updateExtraField]
-  );
-
-  const handleMaterialSelect = useCallback((materials: Material[]) => {
-    const markdown = buildMaterialsMarkdown(materials, (updater) =>
-      activeSetContent.current(updater)
-    );
-    activeInsertAtCursor.current?.(markdown + '\n');
-  }, []);
-
-  // Settings order first, then fields already on the page that settings dropped.
-  const allFieldNames = [...new Set([...extraFieldNames, ...Object.keys(serverExtraFields)])];
-
-  // ---- per-page template ----
-  const templateAsset = page?.template_asset_id
-    ? templateAssets.find((asset) => asset.id === page.template_asset_id)
-    : undefined;
-  const sourceLabel =
-    page?.template_selection_source === 'auto'
-      ? t('props.templateAuto')
-      : page?.template_selection_source === 'batch_apply'
-      ? t('props.templateBatch')
-      : page?.template_selection_source === 'manual'
-      ? t('props.templateManual')
-      : '';
-
-  const styleTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const pendingStyleRef = useRef<{ pageId: string; value: string } | null>(null);
-
-  // The flush below runs from an effect that must only re-fire on a page
-  // switch, but `t` and `showToast` are fresh references on every render — so
-  // reach the writer through a ref instead of an effect dependency, otherwise
-  // the effect would re-run each render and cancel the debounce it is meant to
-  // protect.
-  const writeTemplateStyleRef = useRef<(pageId: string, value: string) => void>(() => {});
-  useEffect(() => {
-    writeTemplateStyleRef.current = (targetPageId, value) => {
-      if (!onUpdatePageTemplate) return;
-      onUpdatePageTemplate(targetPageId, { template_style_text: value.trim() || null })
-        .catch(() => showToast({ message: t('props.templateSaveFailed'), type: 'error' }))
-        .finally(() => setIsSavingTemplate(false));
-    };
-  });
-
-  const flushTemplateStyle = useCallback(() => {
-    if (styleTimerRef.current) {
-      clearTimeout(styleTimerRef.current);
-      styleTimerRef.current = null;
-    }
-    const pending = pendingStyleRef.current;
-    if (!pending) return;
-    pendingStyleRef.current = null;
-    writeTemplateStyleRef.current(pending.pageId, pending.value);
-  }, []);
-
-  // Switching pages or unmounting used to just clearTimeout, silently dropping
-  // a prompt edited within the last 800ms. Send it instead — the pending entry
-  // carries its own pageId, so it still lands on the page it was typed on.
-  useEffect(() => () => flushTemplateStyle(), [pageId, flushTemplateStyle]);
-
-  const saveTemplateStyle = useCallback(
-    (value: string) => {
-      if (!pageId || !onUpdatePageTemplate) return;
-      if (styleTimerRef.current) clearTimeout(styleTimerRef.current);
-      setIsSavingTemplate(true);
-      pendingStyleRef.current = { pageId, value };
-      styleTimerRef.current = setTimeout(() => {
-        styleTimerRef.current = null;
-        const pending = pendingStyleRef.current;
-        pendingStyleRef.current = null;
-        if (pending) writeTemplateStyleRef.current(pending.pageId, pending.value);
-      }, 800);
-    },
-    [pageId, onUpdatePageTemplate]
-  );
-
-  const handlePickTemplate = useCallback(
-    async (assetId: string | null) => {
-      if (!pageId || !onUpdatePageTemplate) return;
-      setIsSavingTemplate(true);
-      try {
-        await onUpdatePageTemplate(pageId, { template_asset_id: assetId });
-        showToast({ message: t('props.templateChanged'), type: 'success' });
-      } catch {
-        showToast({ message: t('props.templateSaveFailed'), type: 'error' });
-      } finally {
-        setIsSavingTemplate(false);
-      }
-    },
-    [pageId, onUpdatePageTemplate, showToast, t]
-  );
-
-  // ---- resizing ----
-  const handleResizeStart = (e: React.PointerEvent<HTMLDivElement>) => {
-    e.preventDefault();
-    e.currentTarget.setPointerCapture(e.pointerId);
-    setIsDragging(true);
-  };
-
-  const handleResizeMove = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (!isDragging) return;
-    onWidthChange(clampWidth(window.innerWidth - e.clientX, window.innerWidth));
-  };
-
-  const handleResizeEnd = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (!isDragging) return;
-    e.currentTarget.releasePointerCapture(e.pointerId);
-    setIsDragging(false);
-  };
-
-  const handleResizeKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
-    const step = e.shiftKey ? 48 : 16;
-    if (e.key === 'ArrowLeft') {
-      e.preventDefault();
-      onWidthChange(clampWidth(width + step, window.innerWidth));
-    } else if (e.key === 'ArrowRight') {
-      e.preventDefault();
-      onWidthChange(clampWidth(width - step, window.innerWidth));
-    } else if (e.key === 'Home') {
-      e.preventDefault();
-      onWidthChange(clampWidth(DRAWER_MAX_WIDTH, window.innerWidth));
-    } else if (e.key === 'End') {
-      e.preventDefault();
-      onWidthChange(DRAWER_MIN_WIDTH);
-    }
-  };
+  useTimeout(() => setSaved(false), saved ? 2200 : null);
 
   return (
-    <>
-      {/* Edge grip — the panel's own, permanent way back open. */}
-      {!isOpen && (
-        <button
-          type="button"
-          data-testid="toggle-page-properties"
-          onClick={onOpen}
-          aria-label={t('props.open')}
-          title={t('props.open')}
-          className="group fixed right-0 top-1/2 z-30 flex h-24 -translate-y-1/2 items-center rounded-l-lg border border-r-0 border-gray-200 bg-white/95 px-0.5 shadow-md backdrop-blur transition-colors hover:bg-banana-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-banana-500 dark:border-border-primary dark:bg-background-secondary/95 dark:hover:bg-background-hover"
-        >
-          <ChevronLeft
-            size={16}
-            className="text-gray-400 transition-colors group-hover:text-banana-600 dark:text-foreground-tertiary dark:group-hover:text-banana-300"
-          />
-        </button>
-      )}
-
-      {/* Mobile scrim — the panel floats above the preview on narrow screens. */}
-      {isOpen && (
-        <div
-          className="fixed inset-0 z-30 bg-black/40 backdrop-blur-[1px] md:hidden"
-          onClick={onClose}
-          aria-hidden="true"
-        />
-      )}
-
-      <aside
-        data-testid="page-properties-drawer"
-        aria-label={t('props.title')}
-        aria-hidden={!isOpen}
-        style={{ width: isOpen ? width : 0 }}
-        className={cn(
-          'flex min-h-0 flex-shrink-0 flex-col overflow-hidden border-gray-200 bg-white dark:border-border-primary dark:bg-background-secondary',
-          // md+ 桌面布局中抽屉是文档流内的普通兄弟节点，不需要 z-40；否则会盖住顶栏下拉层
-          'fixed inset-y-0 right-0 z-40 max-w-[88vw] shadow-2xl md:relative md:z-auto md:max-w-none md:shadow-none',
-          !isDragging && 'transition-[width] duration-300 ease-out',
-          // 收起时不能留下 1px 边框，否则预览区右侧会有一条竖线
-          isOpen ? 'md:border-l' : 'pointer-events-none'
-        )}
-      >
-        {renderBody && (
-          <>
-            {/* Resize handle (desktop only) */}
-            <div
-              data-testid="drawer-resize-handle"
-              role="separator"
-              aria-orientation="vertical"
-              aria-label={t('props.resize')}
-              aria-valuenow={width}
-              aria-valuemin={DRAWER_MIN_WIDTH}
-              aria-valuemax={DRAWER_MAX_WIDTH}
-              tabIndex={isOpen ? 0 : -1}
-              onPointerDown={handleResizeStart}
-              onPointerMove={handleResizeMove}
-              onPointerUp={handleResizeEnd}
-              onPointerCancel={handleResizeEnd}
-              onDoubleClick={() => onWidthChange(clampWidth(DRAWER_DEFAULT_WIDTH, window.innerWidth))}
-              onKeyDown={handleResizeKeyDown}
-              className="group absolute inset-y-0 left-0 z-10 hidden w-1.5 cursor-col-resize focus:outline-none md:block"
-            >
-              <div
-                className={cn(
-                  'absolute inset-y-0 left-0 w-0.5 transition-colors duration-150',
-                  'group-hover:bg-banana-400 group-focus-visible:bg-banana-500',
-                  isDragging ? 'bg-banana-500' : 'bg-transparent'
-                )}
-              />
-            </div>
-
-            {/* Header */}
-            <header className="flex flex-shrink-0 items-center justify-between gap-2 border-b border-gray-200 px-4 py-3 dark:border-border-primary">
-              <div className="flex min-w-0 items-center gap-2">
-                <h2 className="truncate text-sm font-semibold text-gray-900 dark:text-foreground-primary">
-                  {t('props.title')}
-                </h2>
-                {page && (
-                  <span className="flex-shrink-0 rounded-md bg-gray-100 px-1.5 py-0.5 text-[11px] font-medium tabular-nums text-gray-500 dark:bg-background-hover dark:text-foreground-tertiary">
-                    {pageIndex + 1}/{pageCount}
-                  </span>
-                )}
-              </div>
-              <div className="flex flex-shrink-0 items-center gap-1">
-                <span
-                  data-testid="drawer-save-state"
-                  className={cn(
-                    'flex items-center gap-1 text-[11px] transition-opacity duration-200',
-                    busy || showSaved ? 'opacity-100' : 'opacity-0'
-                  )}
-                >
-                  {busy ? (
-                    <>
-                      <Loader2 size={11} className="animate-spin text-gray-400" />
-                      <span className="text-gray-400 dark:text-foreground-tertiary">
-                        {t('props.saving')}
-                      </span>
-                    </>
-                  ) : (
-                    <>
-                      <Check size={11} className="text-green-500" />
-                      <span className="text-green-600 dark:text-green-400">{t('props.saved')}</span>
-                    </>
-                  )}
-                </span>
-                <button
-                  type="button"
-                  onClick={onClose}
-                  aria-label={t('props.close')}
-                  title={t('props.close')}
-                  className="rounded-lg p-1.5 text-gray-400 transition-colors hover:bg-gray-100 hover:text-gray-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-banana-500 dark:text-foreground-tertiary dark:hover:bg-background-hover dark:hover:text-foreground-primary"
-                >
-                  <PanelRightClose size={16} />
-                </button>
-              </div>
-            </header>
-
-            {/* Body */}
-            {!page ? (
-              <div className="flex flex-1 flex-col items-center justify-center gap-2 px-6 text-center">
-                <Layers
-                  size={32}
-                  className="text-gray-300 dark:text-foreground-tertiary"
-                  strokeWidth={1.5}
-                />
-                <p className="text-sm font-medium text-gray-600 dark:text-foreground-secondary">
-                  {t('props.emptyTitle')}
-                </p>
-                <p className="text-xs text-gray-400 dark:text-foreground-tertiary">
-                  {t('props.emptyHint')}
-                </p>
-              </div>
-            ) : (
-              <div className="min-h-0 flex-1 space-y-6 overflow-y-auto px-4 py-4">
-                <div className="flex items-center gap-2">
-                  <StatusBadge status={page.status} />
-                </div>
-
-                <Section icon={<FileText size={11} />} title={t('props.section.content')}>
-                  <div className="space-y-1.5">
-                    <label className="text-xs font-medium text-gray-600 dark:text-foreground-secondary">
-                      {t('props.pageTitle')}
-                    </label>
-                    <input
-                      data-testid="drawer-title-input"
-                      {...focusProps('title')}
-                      type="text"
-                      value={title}
-                      onChange={(e) => {
-                        setTitle(e.target.value);
-                        if (pageId) {
-                          onUpdate(pageId, {
-                            // Points belong to the outline stage — carry them through untouched.
-                            outline_content: {
-                              title: e.target.value,
-                              points: page.outline_content?.points ?? [],
-                            },
-                          });
-                        }
-                      }}
-                      placeholder={t('props.pageTitlePlaceholder')}
-                      className={cn(textInputClass, 'font-medium')}
-                    />
-                  </div>
-
-                  <div className="space-y-1.5">
-                    <label className="text-xs font-medium text-gray-600 dark:text-foreground-secondary">
-                      {t('props.part')}
-                    </label>
-                    <input
-                      data-testid="drawer-part-input"
-                      {...focusProps('part')}
-                      type="text"
-                      value={part}
-                      onChange={(e) => {
-                        setPart(e.target.value);
-                        if (pageId) onUpdate(pageId, { part: e.target.value });
-                      }}
-                      placeholder={t('props.partPlaceholder')}
-                      className={textInputClass}
-                    />
-                  </div>
-
-                  <div data-testid="drawer-description-field">
-                    <MarkdownTextarea
-                      ref={descriptionRef}
-                      label={t('props.description')}
-                      value={description}
-                      onChange={(value) => updateDescription(() => value)}
-                      onPaste={handlePaste}
-                      onFiles={handleFiles}
-                      onSelectFromLibrary={() => setIsMaterialSelectorOpen(true)}
-                      onFocus={() => {
-                        focusMainDescription();
-                        setFocusedField('description');
-                      }}
-                      onBlur={() =>
-                        setFocusedField((current) => (current === 'description' ? null : current))
-                      }
-                      rows={6}
-                      placeholder={t('props.descriptionPlaceholder')}
-                    />
-                  </div>
-
-                  {allFieldNames.map((name) => {
-                    const notInImagePrompt = imagePromptFields && !imagePromptFields.includes(name);
-                    return (
-                      <div key={name} data-testid={`drawer-extra-field-${name}`}>
-                        <MarkdownTextarea
-                          ref={(el) => {
-                            extraFieldRefs.current[name] = el;
-                          }}
-                          label={name}
-                          toolbarLeft={
-                            notInImagePrompt ? (
-                              <span className="flex items-center gap-1 text-[10px] text-gray-400 dark:text-foreground-tertiary">
-                                <ImageOff size={11} />
-                                {t('props.notInImagePrompt')}
-                              </span>
-                            ) : undefined
-                          }
-                          value={extraFields[name] || ''}
-                          onChange={(value) => updateExtraField(name, () => value)}
-                          onPaste={handlePaste}
-                          onFiles={handleFiles}
-                          onFocus={() => {
-                            focusExtraField(name);
-                            setFocusedField(`extra:${name}`);
-                          }}
-                          onBlur={() =>
-                            setFocusedField((current) =>
-                              current === `extra:${name}` ? null : current
-                            )
-                          }
-                          showUploadButton={false}
-                          rows={2}
-                          placeholder={name}
-                        />
-                      </div>
-                    );
-                  })}
-                </Section>
-
-                {templateMode === 'multi' && (
-                  <Section icon={<LayoutTemplate size={11} />} title={t('props.section.template')}>
-                    <div className="space-y-3 rounded-lg border border-gray-200 p-3 dark:border-border-primary">
-                      <div className="flex items-center gap-3">
-                        {templateAsset ? (
-                          <img
-                            src={getImageUrl(templateAsset.thumb_url || templateAsset.image_url)}
-                            alt=""
-                            className="h-10 w-16 flex-shrink-0 rounded border border-gray-200 object-cover dark:border-border-primary"
-                          />
-                        ) : (
-                          <div className="flex h-10 w-16 flex-shrink-0 items-center justify-center rounded border border-dashed border-gray-200 text-gray-300 dark:border-border-primary dark:text-foreground-tertiary">
-                            <LayoutTemplate size={14} />
-                          </div>
-                        )}
-                        <div className="min-w-0 flex-1">
-                          <div className="truncate text-xs font-medium text-gray-700 dark:text-foreground-secondary">
-                            {templateAsset
-                              ? templateAsset.user_label || t('props.templateLabel')
-                              : t('props.templateNone')}
-                          </div>
-                          {templateAsset && sourceLabel && (
-                            <div className="mt-0.5 flex items-center gap-1 text-[11px] text-gray-400 dark:text-foreground-tertiary">
-                              {page.template_selection_source === 'auto' && <Sparkles size={10} />}
-                              {sourceLabel}
-                            </div>
-                          )}
-                        </div>
-                        <button
-                          type="button"
-                          data-testid="drawer-change-template"
-                          onClick={() => setIsPickerOpen(true)}
-                          className="flex-shrink-0 rounded-md border border-gray-200 px-2 py-1 text-xs font-medium text-gray-600 transition-colors hover:border-banana-400 hover:bg-banana-50 hover:text-banana-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-banana-500 dark:border-border-primary dark:text-foreground-secondary dark:hover:bg-background-hover dark:hover:text-banana-300"
-                        >
-                          {t('props.templateChange')}
-                        </button>
-                      </div>
-
-                      <div className="space-y-1.5">
-                        <label className="text-xs font-medium text-gray-600 dark:text-foreground-secondary">
-                          {t('props.templateStyle')}
-                        </label>
-                        <textarea
-                          data-testid="drawer-template-style-input"
-                          {...focusProps('templateStyle')}
-                          value={templateStyle}
-                          rows={3}
-                          onChange={(e) => {
-                            setTemplateStyle(e.target.value);
-                            saveTemplateStyle(e.target.value);
-                          }}
-                          placeholder={t('props.templateStylePlaceholder')}
-                          className={cn(textInputClass, 'resize-y text-xs leading-relaxed')}
-                        />
-                      </div>
-
-                      <button
-                        type="button"
-                        onClick={onOpenTemplateSetup}
-                        className="w-full rounded-md py-1 text-[11px] text-gray-400 transition-colors hover:text-banana-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-banana-500 dark:text-foreground-tertiary dark:hover:text-banana-300"
-                      >
-                        {t('props.templateSetup')}
-                      </button>
-                    </div>
-                  </Section>
-                )}
-
-                <Section icon={<Info size={11} />} title={t('props.section.meta')}>
-                  <div className="divide-y divide-gray-100 dark:divide-border-primary">
-                    <MetaRow label={t('props.pageIndex')}>
-                      {t('props.pageIndexValue', { index: pageIndex + 1, total: pageCount })}
-                    </MetaRow>
-                    <MetaRow label={t('props.versions')}>
-                      {t('props.versionsValue', { count: versionCount })}
-                    </MetaRow>
-                    <MetaRow label={t('props.createdAt')}>
-                      {formatTimestamp(page.created_at, i18n.language)}
-                    </MetaRow>
-                    <MetaRow label={t('props.updatedAt')}>
-                      {formatTimestamp(page.updated_at, i18n.language)}
-                    </MetaRow>
-                  </div>
-                </Section>
-
-                {/* Narration is rarely touched — keep it collapsed, at the bottom. */}
-                <div className="border-t border-gray-100 pt-4 dark:border-border-primary">
-                  <button
-                    type="button"
-                    data-testid="drawer-narration-toggle"
-                    aria-expanded={isNarrationOpen}
-                    onClick={() => setIsNarrationOpen((prev) => !prev)}
-                    className="flex w-full items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-gray-400 transition-colors hover:text-gray-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-banana-500 dark:text-foreground-tertiary dark:hover:text-foreground-secondary"
-                  >
-                    <Mic size={11} />
-                    <span>{t('props.narration')}</span>
-                    {!isNarrationOpen && narration && (
-                      <span
-                        data-testid="drawer-narration-dot"
-                        className="h-1.5 w-1.5 rounded-full bg-banana-400"
-                        aria-hidden="true"
-                      />
-                    )}
-                    <ChevronDown
-                      size={12}
-                      className={cn('ml-auto transition-transform', isNarrationOpen && 'rotate-180')}
-                    />
-                  </button>
-                  {isNarrationOpen && (
-                    <div className="mt-3 space-y-1.5">
-                      <p className="text-[11px] leading-relaxed text-gray-400 dark:text-foreground-tertiary">
-                        {t('props.narrationHint')}
-                      </p>
-                      <textarea
-                        data-testid="drawer-narration-input"
-                        {...focusProps('narration')}
-                        value={narration}
-                        rows={4}
-                        onChange={(e) => {
-                          setNarration(e.target.value);
-                          if (pageId) onUpdate(pageId, { narration_text: e.target.value });
-                        }}
-                        placeholder={t('props.narrationPlaceholder')}
-                        className={cn(textInputClass, 'resize-y leading-relaxed')}
-                      />
-                    </div>
-                  )}
-                </div>
-              </div>
-            )}
-          </>
-        )}
-      </aside>
-
-      <TemplatePickerModal
-        isOpen={isPickerOpen}
-        onClose={() => setIsPickerOpen(false)}
-        assets={templateAssets}
-        currentAssetId={page?.template_asset_id}
-        onSelect={handlePickTemplate}
-        onUpload={onUploadTemplateAsset}
-      />
-
-      <MaterialSelector
-        isOpen={isMaterialSelectorOpen}
-        onClose={() => setIsMaterialSelectorOpen(false)}
-        onSelect={handleMaterialSelect}
-        projectId={projectId}
-      />
-    </>
+    <span
+      data-testid="drawer-save-state" role="status"
+      className={cn('ml-auto inline-flex items-center gap-1 whitespace-nowrap text-xs',
+        busy ? 'text-foreground-secondary' : 'text-emerald-700 dark:text-emerald-400')}
+    >
+      {busy && <><Loader2 size={13} className="animate-spin" />{t('props.saving')}</>}
+      {failed && <button type="button" onClick={onRetry} className="control px-2 text-xs text-error">{t('common.retry')}</button>}
+      {!busy && !failed && saved && <><Check size={13} />{t('props.saved')}</>}
+    </span>
   );
-};
+}
+
+interface PageTextProps {
+  page: Page;
+  isSaving: boolean;
+  onUpdate: PagePropertiesDrawerProps['onUpdate'];
+}
+
+// A focused field owns its local text until the queued update has settled.
+function useTextField(value: string, isSaving: boolean, onChange: (value: string) => void) {
+  const [local, setLocal] = useState(value);
+  const [focused, setFocused] = useState(false);
+  useEffect(() => {
+    if (!focused && !isSaving) setLocal(value);
+  }, [value, focused, isSaving]);
+
+  return {
+    value: local,
+    onFocus: () => setFocused(true),
+    onBlur: () => setFocused(false),
+    onChange: (event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+      setLocal(event.target.value);
+      onChange(event.target.value);
+    },
+  };
+}
+
+function PageHeading({ page, isSaving, onUpdate }: PageTextProps) {
+  const t = useT(drawerI18n);
+  const id = page.id || page.page_id;
+  const title = useTextField(page.outline_content?.title ?? '', isSaving, value =>
+    onUpdate(id, { outline_content: { title: value, points: page.outline_content?.points ?? [] } }));
+  const part = useTextField(page.part ?? '', isSaving, value => onUpdate(id, { part: value }));
+
+  return (
+    <div className="grid gap-4 [@container(min-width:450px)]:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+      <Input
+        {...title} data-testid="drawer-title-input"
+        label={t('props.pageTitle')} placeholder={t('props.pageTitlePlaceholder')}
+      />
+      <Input
+        {...part} data-testid="drawer-part-input"
+        label={t('props.part')} placeholder={t('props.partPlaceholder')}
+      />
+    </div>
+  );
+}
+
+function Narration({ page, isSaving, onUpdate }: PageTextProps) {
+  const t = useT(drawerI18n);
+  const narration = useTextField(page.narration_text ?? '', isSaving, value =>
+    onUpdate(page.id || page.page_id, { narration_text: value }));
+
+  return (
+    <Collapsible.Root className="border-y border-border-secondary py-2">
+      <Collapsible.Trigger
+        data-testid="drawer-narration-toggle"
+        className="control group h-9 w-full justify-start gap-2 px-1 font-semibold"
+      >
+        <Mic size={16} />{t('props.narration')}
+        {narration.value && (
+          <span data-testid="drawer-narration-dot" className="size-1.5 rounded-full bg-accent group-data-[state=open]:hidden" />
+        )}
+        <ChevronDown size={16} className="ml-auto transition-transform group-data-[state=open]:rotate-180" />
+      </Collapsible.Trigger>
+      <Collapsible.Content className="space-y-2 pb-2">
+        <p className="px-1 text-xs leading-relaxed text-foreground-tertiary">{t('props.narrationHint')}</p>
+        <Textarea
+          {...narration} data-testid="drawer-narration-input" rows={4}
+          aria-label={t('props.narration')} placeholder={t('props.narrationPlaceholder')}
+        />
+      </Collapsible.Content>
+    </Collapsible.Root>
+  );
+}
+
+export function PagePropertiesDrawer({
+  page, projectId, pageIndex, pageCount, versionCount, templateMode, extraFieldNames, imagePromptFields,
+  isOpen, isSaving, saveFailed, onRetry, width, onWidthChange, onClose, onUpdate, ...templateProps
+}: PagePropertiesDrawerProps) {
+  const t = useT(drawerI18n);
+  const pageId = page?.id || page?.page_id;
+  const description = usePageDescription(isOpen ? page : undefined, isSaving, onUpdate);
+
+  return (
+    <PropertyPanel isOpen={isOpen} width={width} onWidthChange={onWidthChange} onClose={onClose}>
+      <header className="flex h-14 shrink-0 items-center gap-2 border-b border-border pl-4 pr-2">
+        <h2 className="min-w-0 truncate text-sm font-semibold">{t('props.title')}</h2>
+        {page && (
+          <span
+            className="rounded-md bg-background-tertiary px-1.5 py-0.5 text-xs tabular-nums text-foreground-secondary"
+            aria-label={t('props.pageIndexValue', { index: pageIndex + 1, total: pageCount })}
+          >
+            {pageIndex + 1}/{pageCount}
+          </span>
+        )}
+        <SaveStatus busy={isSaving} failed={saveFailed} onRetry={onRetry} />
+        <button
+          type="button" id="close-page-properties" className="control-square"
+          onClick={onClose} aria-label={t('props.close')} title={t('props.close')}
+        >
+          <PanelRightClose size={17} />
+        </button>
+      </header>
+
+      {page ? (
+        <div key={pageId} className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain p-4 pb-7 [container-type:inline-size]">
+          <PageHeading page={page} isSaving={isSaving} onUpdate={onUpdate} />
+          <Narration page={page} isSaving={isSaving} onUpdate={onUpdate} />
+          <DescriptionFields
+            {...description} compact projectId={projectId}
+            label={t('props.description')} placeholder={t('props.descriptionPlaceholder')}
+            extraFieldNames={extraFieldNames} imagePromptFields={imagePromptFields}
+          />
+          {templateMode === 'multi' && (
+            <PageTemplateFields
+              {...templateProps} page={page}
+              onChangeStyle={value => onUpdate(page.id || page.page_id, { template_style_text: value })}
+            />
+          )}
+          <PageInfo page={page} versionCount={versionCount} />
+        </div>
+      ) : (
+        <div className="flex flex-1 flex-col items-center justify-center gap-2 px-6 text-center">
+          <Layers size={32} strokeWidth={1.5} className="text-foreground-tertiary" />
+          <p className="text-sm font-medium">{t('props.emptyTitle')}</p>
+          <p className="text-xs text-foreground-tertiary">{t('props.emptyHint')}</p>
+        </div>
+      )}
+    </PropertyPanel>
+  );
+}

@@ -17,17 +17,10 @@ test.describe('Material generation aspect ratio selector', () => {
     await page.addInitScript(() => {
       localStorage.setItem('hasSeenHelpModal', 'true');
     });
-    await page.goto('/');
-    await page.waitForLoadState('networkidle');
   });
 
   async function openMaterialGeneratorModal(page: Page) {
-    // Use dispatchEvent to reliably trigger the click on the 素材生成 button
-    // (regular click may be blocked by overlay elements)
-    const materialBtn = page.locator('button', { hasText: /素材生成/ }).first();
-    await expect(materialBtn).toBeAttached({ timeout: 5000 });
-    await materialBtn.dispatchEvent('click');
-    // Wait for the MaterialGeneratorModal dialog to appear (identified by its title)
+    await page.goto('/?action=material-generate');
     await expect(page.getByRole('dialog', { name: /素材工具箱|Material Toolbox/ })).toBeVisible({ timeout: 5000 });
   }
 
@@ -52,16 +45,16 @@ test.describe('Material generation aspect ratio selector', () => {
 
     // 16:9 should be the default selected ratio
     const btn169 = dialog.locator('button', { hasText: '16:9' }).first();
-    await expect(btn169).toHaveClass(/border-banana-500/);
+    await expect(btn169).toHaveAttribute('aria-pressed', 'true');
 
     // Click on 4:3
     const btn43 = dialog.locator('button', { hasText: '4:3' }).first();
     await btn43.click();
 
     // 4:3 should now be selected
-    await expect(btn43).toHaveClass(/border-banana-500/);
+    await expect(btn43).toHaveAttribute('aria-pressed', 'true');
     // 16:9 should no longer be selected
-    await expect(btn169).not.toHaveClass(/border-banana-500/);
+    await expect(btn169).toHaveAttribute('aria-pressed', 'false');
   });
 
   test('should send selected aspect_ratio in material generation API request', async ({ page }) => {

@@ -113,7 +113,7 @@ test.describe('Settings navigation and preview multi-select', () => {
     await page.getByRole('button', { name: '前往设置' }).click()
 
     await expect(page).toHaveURL(/\/settings$/)
-    await page.getByRole('button', { name: '返回首页' }).click()
+    await page.getByRole('button', { name: '返回', exact: true }).click()
     await expect(page).toHaveURL(new RegExp(`/project/${projectId}/preview$`))
 
     const thumbScroller = page.locator('aside .overflow-y-auto').first()
@@ -121,7 +121,7 @@ test.describe('Settings navigation and preview multi-select', () => {
     const stickyBarRow = stickyBar.locator('..')
     const before = await stickyBar.boundingBox()
     expect(before).not.toBeNull()
-    await expect(stickyBarRow).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
+    await expect(stickyBarRow).toHaveCSS('position', 'sticky')
 
     await thumbScroller.evaluate((el) => { el.scrollTop = 800 })
     await page.waitForTimeout(150)
@@ -150,7 +150,7 @@ test.describe('Settings navigation and preview multi-select', () => {
       await page.getByRole('button', { name: '前往设置' }).click()
 
       await expect(page).toHaveURL(/\/settings$/)
-      await page.getByRole('button', { name: '返回首页' }).click()
+      await page.getByRole('button', { name: '返回', exact: true }).click()
       await expect(page).toHaveURL(new RegExp(`/project/${projectId}/preview$`))
 
       const thumbScroller = page.locator('aside .overflow-y-auto').first()
@@ -158,7 +158,7 @@ test.describe('Settings navigation and preview multi-select', () => {
       const stickyBarRow = multiSelectToggle.locator('..')
       const before = await multiSelectToggle.boundingBox()
       expect(before).not.toBeNull()
-      await expect(stickyBarRow).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
+      await expect(stickyBarRow).toHaveCSS('position', 'sticky')
 
       await thumbScroller.evaluate((el) => { el.scrollTop = 900 })
       await page.waitForTimeout(150)

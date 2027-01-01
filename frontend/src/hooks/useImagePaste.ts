@@ -1,6 +1,8 @@
 import { useState, useCallback, useRef } from 'react';
 import { uploadMaterial, getMaterialByUrl } from '@/api/endpoints';
+import type { ToastHandler } from '@/components/shared/Toast';
 import { useT } from '@/hooks/useT';
+import { getMarkdownImages } from '@/utils/markdownImages';
 
 const ALLOWED_IMAGE_TYPES = [
   'image/png', 'image/jpeg', 'image/gif',
@@ -23,7 +25,7 @@ export const getUploadingPreviewUrl = (url: string) => {
 
 /** Escape markdown special characters in alt text to prevent injection */
 export const escapeMarkdown = (text: string): string => {
-  return text.replace(/[[\]()]/g, '\\$&');
+  return text.replace(/[\\[\]()]/g, '\\$&');
 };
 
 /**
@@ -69,7 +71,7 @@ export const buildMaterialsMarkdown = (
         setContent(prev => {
           let content = prev;
           for (const [oldMd, newMd] of replacements.entries()) {
-            content = content.replaceAll(oldMd, newMd);
+            content = content.split(oldMd).join(newMd);
           }
           return content;
         });
@@ -115,7 +117,7 @@ interface UseImagePasteOptions {
   projectId?: string | null;
   setContent: (updater: (prev: string) => string) => void;
   generateCaption?: boolean;
-  showToast: (props: { message: string; type: 'success' | 'error' | 'info' | 'warning' }) => void;
+  showToast: ToastHandler;
   /** Whether to warn about non-image file types. Default: true */
   warnUnsupportedTypes?: boolean;
   /** If provided, use this to insert placeholder at cursor position instead of appending to end */
@@ -155,6 +157,8 @@ export const useImagePaste = ({
       return;
     }
 
+    // A pending upload belongs to the draft that inserted its placeholder, even after a tab switch.
+    const updateDraft = setContentRef.current;
     const placeholders = imageFiles.map(file => {
       const { blobUrl, markdown } = generatePlaceholder(file);
       return { file, blobUrl, markdown };
@@ -165,7 +169,7 @@ export const useImagePaste = ({
     if (insertAtCursorRef.current) {
       insertAtCursorRef.current(placeholderInsert + '\n');
     } else {
-      setContentRef.current(prev => {
+      updateDraft(prev => {
         // Check if placeholders already exist (in case MarkdownTextarea inserted them)
         const newPlaceholders = placeholders.filter(p => !prev.includes(p.markdown));
         if (newPlaceholders.length === 0) {
@@ -192,10 +196,10 @@ export const useImagePaste = ({
           // Track whether caption generation was requested but failed
           const captionFailed = generateCaption && !response?.data?.caption;
 
-          setContentRef.current(prev => prev.replace(markdown, `![${caption}](${realUrl})`));
+          updateDraft(prev => prev.replace(markdown, () => `![${caption}](${realUrl})`));
           return { success: true, captionFailed };
         } catch {
-          setContentRef.current(prev => prev.replace(markdown + '\n', '').replace(markdown, ''));
+          updateDraft(prev => prev.replace(markdown + '\n', '').replace(markdown, ''));
           return { success: false };
         } finally {
           URL.revokeObjectURL(blobUrl);
@@ -236,17 +240,6 @@ export const useImagePaste = ({
     }
   }, [projectId, generateCaption, warnUnsupportedTypes, showToast, t]);
 
-  /** Extract markdown images from text */
-  const extractMarkdownImages = useCallback((text: string): Array<{alt: string; url: string; match: string}> => {
-    const regex = /!\[([^\]]*)\]\(([^)]+)\)/g;
-    const images: Array<{alt: string; url: string; match: string}> = [];
-    let match;
-    while ((match = regex.exec(text)) !== null) {
-      images.push({ alt: match[1], url: match[2], match: match[0] });
-    }
-    return images;
-  }, []);
-
   /** Check if URL is internal material */
   const isInternalMaterialUrl = useCallback((url: string): boolean => {
     return url.startsWith('/files/materials/') || url.includes('/files/projects/') && url.includes('/materials/');
@@ -283,16 +276,17 @@ export const useImagePaste = ({
       // No image files, check for markdown images
       const text = e.clipboardData?.getData('text/plain');
       if (text) {
-        const markdownImages = extractMarkdownImages(text);
+        const markdownImages = getMarkdownImages(text);
         const internalImages = markdownImages.filter(img => isInternalMaterialUrl(img.url));
         if (internalImages.length > 0) {
           e.preventDefault();
+          const updateDraft = setContentRef.current;
           // Insert the pasted text first so it appears in the editor,
           // then async-replace captions for internal material images
           if (insertAtCursorRef.current) {
             insertAtCursorRef.current(text);
           } else {
-            setContentRef.current(prev => prev + text);
+            updateDraft(prev => prev + text);
           }
           (async () => {
             const replacements = new Map<string, string>();
@@ -302,15 +296,15 @@ export const useImagePaste = ({
                 const material = response.data;
                 if (material?.caption) {
                   const newMarkdown = `![${escapeMarkdown(material.caption)}](${img.url})`;
-                  replacements.set(img.match, newMarkdown);
+                  replacements.set(img.raw, newMarkdown);
                 }
               } catch { /* caption fetch failed, keep original markdown */ }
             }
             if (replacements.size > 0) {
-              setContentRef.current(prev => {
+              updateDraft(prev => {
                 let content = prev;
                 for (const [oldMd, newMd] of replacements.entries()) {
-                  content = content.replaceAll(oldMd, newMd);
+                  content = content.split(oldMd).join(newMd);
                 }
                 return content;
               });
@@ -323,7 +317,7 @@ export const useImagePaste = ({
 
     e.preventDefault();
     await handleFiles(imageFiles);
-  }, [handleFiles, warnUnsupportedTypes, showToast, t, extractMarkdownImages, isInternalMaterialUrl]);
+  }, [handleFiles, warnUnsupportedTypes, showToast, t, isInternalMaterialUrl]);
 
   return { handlePaste, handleFiles, isUploading };
 };

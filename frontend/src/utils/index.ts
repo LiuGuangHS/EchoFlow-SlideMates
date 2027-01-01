@@ -9,6 +9,12 @@ export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
 }
 
+export function formatFileSize(bytes: number) {
+  if (bytes < 1024) return bytes + ' B';
+  if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+  return (bytes / (1024 * 1024)).toFixed(1) + ' MB';
+}
+
 /**
  * 标准化后端返回的项目数据
  */
@@ -255,3 +261,8 @@ export function normalizeRenovationErrorMessage(errorMessage: string | null | un
 
 export const isDesktop = typeof window !== 'undefined' && 'electronAPI' in window;
 export const DESKTOP_TITLEBAR_HEIGHT = 50;
+
+export const publicAssetPath = (assetPath: string) => {
+  const normalizedPath = assetPath.startsWith('/') ? assetPath : `/${assetPath}`;
+  return isDesktop ? `.${normalizedPath}` : normalizedPath;
+};

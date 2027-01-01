@@ -70,7 +70,15 @@ test.describe('Icon subject extraction toggle', () => {
     // Open settings modal (button name "项目设置" in zh)
     await page.getByRole('button', { name: /^项目设置$|^Project Settings$/ }).click();
     // Switch to export tab in modal sidebar
-    await page.locator('aside').getByRole('button', { name: /导出设置|Export Settings/ }).click();
+    await page.getByRole('tab', { name: /导出设置|Export Settings/ }).click();
+
+    const extractor = page.getByRole('radiogroup', { name: /组件提取方法|Component Extraction Method/ });
+    const defaultExtractor = extractor.getByRole('radio').first();
+    await expect(defaultExtractor).toBeChecked();
+    await defaultExtractor.press('ArrowDown');
+    await expect(extractor.getByRole('radio', { name: /MinerU/ })).toBeChecked();
+    const background = page.getByRole('radiogroup', { name: /背景图获取方法|Background Image Method/ });
+    await background.getByRole('radio').last().click();
 
     // Find checkbox by label content
     const iconLabel = page.locator('label', {
@@ -89,6 +97,8 @@ test.describe('Icon subject extraction toggle', () => {
 
     expect(savedPayload).toBeTruthy();
     expect(savedPayload.enable_icon_subject_extraction).toBe(false);
+    expect(savedPayload.export_extractor_method).toBe('mineru');
+    expect(savedPayload.export_inpaint_method).toBe('baidu');
   });
 });
 
@@ -105,7 +115,7 @@ test.describe('Icon subject extraction integration', () => {
     await page.waitForFunction(() => document.body.innerText.length > 50, { timeout: 15000 });
 
     await page.getByRole('button', { name: /^项目设置$|^Project Settings$/ }).click();
-    await page.locator('aside').getByRole('button', { name: /导出设置|Export Settings/ }).click();
+    await page.getByRole('tab', { name: /导出设置|Export Settings/ }).click();
 
     const iconLabel = page.locator('label', {
       hasText: /图标透明背景|Icon Transparent Background/,
@@ -124,7 +134,7 @@ test.describe('Icon subject extraction integration', () => {
     await page.reload();
     await page.waitForFunction(() => document.body.innerText.length > 50, { timeout: 15000 });
     await page.getByRole('button', { name: /^项目设置$|^Project Settings$/ }).click();
-    await page.locator('aside').getByRole('button', { name: /导出设置|Export Settings/ }).click();
+    await page.getByRole('tab', { name: /导出设置|Export Settings/ }).click();
 
     const reloadedLabel = page.locator('label', {
       hasText: /图标透明背景|Icon Transparent Background/,

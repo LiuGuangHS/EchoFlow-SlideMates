@@ -85,7 +85,19 @@ test.describe('History title editing', () => {
     await page.getByRole('heading', { name: '显式项目标题', exact: true }).click()
     const input = page.locator('input[type="text"]').first()
     await expect(input).toBeVisible()
-    await expect(input).toHaveCSS('background-color', 'rgb(19, 19, 26)')
+    await expect(page.locator('html')).toHaveClass(/dark/)
+    const contrast = await input.evaluate(element => {
+      function luminance(color: string) {
+        const [red, green, blue] = (color.match(/\d+/g) ?? []).map(value => {
+          const channel = Number(value) / 255
+          return channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4
+        })
+        return 0.2126 * red + 0.7152 * green + 0.0722 * blue
+      }
+      const style = getComputedStyle(element)
+      return (luminance(style.color) + 0.05) / (luminance(style.backgroundColor) + 0.05)
+    })
+    expect(contrast).toBeGreaterThanOrEqual(4.5)
 
     await page.route(`**/api/projects/${projectId}`, async (route) => {
       const body = route.request().postDataJSON() as { project_title: string }
@@ -128,19 +140,19 @@ test.describe('History title editing', () => {
     expect(projectId).toBeTruthy()
 
     try {
+      // The pagination suite can create eight newer projects while this page reloads.
+      await page.addInitScript(() => localStorage.setItem('history_page_size', '24'))
       await page.goto('/history')
-      await page.waitForLoadState('networkidle')
-
-      await page.getByRole('heading', { name: '未命名项目', exact: true }).click()
-      const input = page.locator('input[type="text"]').first()
+      const card = page.locator(`article[data-project-id="${projectId}"]`)
+      await card.getByRole('heading', { name: '未命名项目', exact: true }).click()
+      const input = card.getByRole('textbox', { name: '修改项目名称' })
       await input.fill('真实持久化后的标题')
       await input.press('Enter')
 
-      await expect(page.getByRole('heading', { name: '真实持久化后的标题', exact: true })).toBeVisible()
+      await expect(card.getByRole('heading', { name: '真实持久化后的标题', exact: true })).toBeVisible()
 
       await page.reload()
-      await page.waitForLoadState('networkidle')
-      await expect(page.getByRole('heading', { name: '真实持久化后的标题', exact: true })).toBeVisible()
+      await expect(card.getByRole('heading', { name: '真实持久化后的标题', exact: true })).toBeVisible()
     } finally {
       await fetch(`${backendUrl}/api/projects/${projectId}`, { method: 'DELETE' })
     }

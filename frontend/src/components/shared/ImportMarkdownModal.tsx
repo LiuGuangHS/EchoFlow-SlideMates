@@ -1,5 +1,7 @@
 import React, { useCallback, useMemo, useRef, useState } from 'react';
 import { AlertCircle, CheckCircle2, FileText, Upload } from 'lucide-react';
+import { useDropzone } from 'react-dropzone';
+import { cn } from '@/utils';
 import { Button } from './Button';
 import { Modal } from './Modal';
 import { Textarea } from './Textarea';
@@ -46,11 +48,10 @@ export const ImportMarkdownModal: React.FC<ImportMarkdownModalProps> = ({
   previewEmptyLabel,
 }) => {
   const invalidPreviewMessage = previewEmptyLabel || 'No valid pages detected';
-  const inputRef = useRef<HTMLInputElement>(null);
+  const readSequence = useRef(0);
   const [content, setContent] = useState('');
   const [error, setError] = useState('');
   const [isImporting, setIsImporting] = useState(false);
-  const [isDragging, setIsDragging] = useState(false);
   const [selectedFileName, setSelectedFileName] = useState('');
   const trimmedContent = content.trim();
   const previewCount = useMemo(() => {
@@ -68,9 +69,8 @@ export const ImportMarkdownModal: React.FC<ImportMarkdownModalProps> = ({
     setContent('');
     setError('');
     setIsImporting(false);
-    setIsDragging(false);
+    readSequence.current += 1;
     setSelectedFileName('');
-    if (inputRef.current) inputRef.current.value = '';
   }, []);
 
   const isSupportedMarkdownFile = useCallback((file: File) => {
@@ -88,36 +88,35 @@ export const ImportMarkdownModal: React.FC<ImportMarkdownModalProps> = ({
   }, [isImporting, onClose, resetState]);
 
   const readFile = useCallback(async (file: File) => {
+    const sequence = ++readSequence.current;
     if (!isSupportedMarkdownFile(file)) {
       setSelectedFileName('');
       setError(invalidFileTypeError);
-      if (inputRef.current) inputRef.current.value = '';
       return;
     }
 
     try {
       const text = await file.text();
+      if (sequence !== readSequence.current) return;
       setContent(text);
       setSelectedFileName(file.name);
       setError('');
     } catch {
-      setError(readFileError);
+      if (sequence === readSequence.current) setError(readFileError);
     }
   }, [invalidFileTypeError, isSupportedMarkdownFile, readFileError]);
 
-  const handleFileSelect = useCallback(async (event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    if (!file) return;
-    await readFile(file);
-  }, [readFile]);
-
-  const handleDrop = useCallback(async (event: React.DragEvent<HTMLLabelElement>) => {
-    event.preventDefault();
-    setIsDragging(false);
-    const file = event.dataTransfer.files?.[0];
-    if (!file) return;
-    await readFile(file);
-  }, [readFile]);
+  const { getRootProps, getInputProps, isDragActive } = useDropzone({
+    accept: { 'text/markdown': ['.md', '.markdown'], 'text/plain': ['.txt'] },
+    disabled: isImporting,
+    multiple: false,
+    onDropAccepted: files => { void readFile(files[0]); },
+    onDropRejected: () => {
+      readSequence.current += 1;
+      setSelectedFileName('');
+      setError(invalidFileTypeError);
+    },
+  });
 
   const handleImportClick = useCallback(async () => {
     const markdown = trimmedContent;
@@ -146,66 +145,45 @@ export const ImportMarkdownModal: React.FC<ImportMarkdownModalProps> = ({
   return (
     <Modal isOpen={isOpen} onClose={handleClose} title={title} size="lg">
       <div className="space-y-4">
-        <p className="text-sm leading-6 text-gray-600 dark:text-foreground-secondary">
+        <p className="text-sm leading-6 text-foreground-secondary">
           {description}
         </p>
 
         <div className="space-y-2">
-          <div className="flex items-center gap-2 text-sm font-medium text-gray-700 dark:text-foreground-secondary">
+          <div className="flex items-center gap-2 text-sm font-medium text-foreground-secondary">
             <FileText size={16} />
             {pasteLabel}
           </div>
           <Textarea
+            aria-label={pasteLabel}
             value={content}
             onChange={(e) => {
+              readSequence.current += 1;
               setContent(e.target.value);
               if (error) setError('');
             }}
             placeholder={pastePlaceholder}
-            className="min-h-[200px] resize-none rounded-xl border-gray-200 bg-gray-50 font-mono text-sm dark:border-border-primary dark:bg-background-primary"
+            className="min-h-[180px] rounded-xl font-mono text-sm"
           />
         </div>
 
         <div className="space-y-2">
-          <div className="flex items-center gap-2 text-sm font-medium text-gray-700 dark:text-foreground-secondary">
+          <div className="flex items-center gap-2 text-sm font-medium text-foreground-secondary">
             <Upload size={16} />
             {uploadLabel}
           </div>
-          <label
-            className={`flex min-h-[180px] cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed px-6 py-8 text-center transition-all ${
-              isDragging
-                ? 'border-banana-400 bg-banana-50/80 dark:border-banana-400 dark:bg-banana-900/20'
-                : 'border-gray-200 bg-white hover:border-banana-300 hover:bg-banana-50/40 dark:border-border-primary dark:bg-background-primary dark:hover:border-banana-500/40 dark:hover:bg-background-hover'
-            }`}
-            onDragEnter={(e) => {
-              e.preventDefault();
-              setIsDragging(true);
-            }}
-            onDragOver={(e) => e.preventDefault()}
-            onDragLeave={(e) => {
-              e.preventDefault();
-              if (e.currentTarget.contains(e.relatedTarget as Node | null)) return;
-              setIsDragging(false);
-            }}
-            onDrop={handleDrop}
+          <div
+            {...getRootProps({ role: 'button', 'aria-label': uploadLabel })}
+            className={cn(
+              'flex min-h-32 cursor-pointer flex-col items-center justify-center rounded-xl border border-dashed px-5 py-5 text-center transition-colors',
+              isDragActive ? 'border-accent bg-action-tint' : 'border-border-hover bg-background-tertiary hover:border-accent'
+            )}
           >
-            <input
-              ref={inputRef}
-              type="file"
-              accept=".md,.markdown,.txt,text/markdown,text/plain"
-              className="hidden"
-              onChange={handleFileSelect}
-            />
-            <div className={`mb-4 transition-transform ${isDragging ? 'scale-110' : ''}`}>
-              <Upload size={34} className="text-gray-700 dark:text-foreground-primary" />
-            </div>
-            <div className="text-[15px] font-semibold text-gray-800 dark:text-foreground-primary">
-              {selectedFileName || uploadHint}
-            </div>
-            <div className="mt-2 text-sm text-gray-500 dark:text-foreground-tertiary">
-              {selectedFileName ? uploadFormatsHint : null}
-            </div>
-          </label>
+            <input {...getInputProps()} />
+            <Upload size={22} className="mb-2 text-action" />
+            <div className="break-all text-sm font-medium">{selectedFileName || uploadHint}</div>
+            <div className="mt-1.5 text-xs text-foreground-tertiary">{uploadFormatsHint}</div>
+          </div>
         </div>
 
         {previewCount !== null && (

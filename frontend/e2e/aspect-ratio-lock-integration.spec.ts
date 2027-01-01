@@ -23,7 +23,7 @@ test.describe('Aspect ratio lock (integration)', () => {
     await page.waitForLoadState('networkidle')
 
     // Open project settings
-    const settingsBtn = page.locator('button').filter({ hasText: /设置|Settings/ }).first()
+    const settingsBtn = page.getByRole('button', { name: /项目设置|Project Settings/ })
     await settingsBtn.click()
 
     // Verify locked state

@@ -120,7 +120,7 @@ test.describe('image quality control setting', () => {
     await page.goto('/settings');
     const label = page.getByText(/启用质量控制模式|Enable Quality Control/);
     await expect(label).toBeVisible();
-    await label.locator('..').getByRole('button').click();
+    await page.getByRole('switch', { name: /启用质量控制模式|Enable Quality Control/ }).click();
     await page.getByRole('button', { name: /保存设置|Save Settings/ }).click();
 
     await expect.poll(() => payloads.at(-1)?.enable_image_quality_control).toBe(true);
@@ -138,10 +138,10 @@ test.describe('image quality control setting', () => {
     await expect(page.getByTestId('preview-floating-toolbar').getByRole('switch')).toHaveCount(0);
     const qualitySwitch = page.locator('aside').getByRole('switch', { name: /质量控制|Quality Control/ });
     const qualityTooltip = page.getByTestId('quality-control-tooltip');
-    await expect(qualityTooltip).toContainText(/看不清的字|unreadable text/);
-    await expect(qualityTooltip).toHaveCSS('opacity', '0');
+    await expect(qualityTooltip).toBeHidden();
     await qualitySwitch.hover();
-    await expect(qualityTooltip).toHaveCSS('opacity', '1');
+    await expect(qualityTooltip).toBeVisible();
+    await expect(qualityTooltip).toContainText(/看不清的字|unreadable text/);
     await expect(qualitySwitch).toHaveAttribute('aria-checked', 'false');
     await qualitySwitch.click();
 

@@ -1,14 +1,28 @@
-import React from 'react';
+import { forwardRef, type ButtonHTMLAttributes, type ReactNode } from 'react';
+import { Loader2 } from 'lucide-react';
 import { cn } from '@/utils';
 
-interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
-  variant?: 'primary' | 'secondary' | 'ghost';
+interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
+  variant?: 'primary' | 'secondary' | 'ghost' | 'danger';
   size?: 'sm' | 'md' | 'lg';
   loading?: boolean;
-  icon?: React.ReactNode;
+  icon?: ReactNode;
 }
 
-export const Button: React.FC<ButtonProps> = ({
+const variants = {
+  danger: 'bg-rose-600 text-white shadow-sm enabled:hover:bg-rose-700',
+  primary: 'bg-gradient-to-r from-[#276ef2] to-[#185cde] text-white shadow-sm enabled:hover:from-[#1a5fda] enabled:hover:to-[#134dc0]',
+  secondary: 'bg-background-secondary border border-indigo-100 dark:border-border-primary text-foreground hover:border-border-hover hover:bg-background-tertiary',
+  ghost: 'bg-transparent text-foreground-secondary hover:text-foreground hover:bg-background-hover',
+};
+
+const sizes = {
+  sm: 'h-8 px-3 text-sm',
+  md: 'h-10 px-4 text-sm',
+  lg: 'h-12 px-6 text-base',
+};
+
+export const Button = forwardRef<HTMLButtonElement, ButtonProps>(({
   children,
   variant = 'primary',
   size = 'md',
@@ -17,59 +31,26 @@ export const Button: React.FC<ButtonProps> = ({
   className,
   disabled,
   ...props
-}) => {
-  const baseStyles = 'inline-flex items-center justify-center font-semibold rounded-xl transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-indigo-200 focus:ring-offset-2 dark:focus:ring-offset-gray-900 disabled:opacity-50 disabled:cursor-not-allowed touch-manipulation';
+}, ref) => (
+  <button
+    ref={ref}
+    className={cn(
+      'inline-flex shrink-0 items-center justify-center rounded-lg font-semibold transition-colors duration-150 focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-50 touch-manipulation',
+      variants[variant],
+      sizes[size],
+      className
+    )}
+    disabled={disabled || loading}
+    aria-busy={loading || undefined}
+    {...props}
+  >
+    {(loading || icon) && (
+      <span className={children ? 'mr-2' : undefined} aria-hidden="true">
+        {loading ? <Loader2 size={16} className="animate-spin" /> : icon}
+      </span>
+    )}
+    {children}
+  </button>
+));
 
-  const variants = {
-    primary: 'bg-gradient-to-r from-indigo-500 to-violet-500 text-white hover:from-indigo-600 hover:to-violet-600 hover:shadow-[0_14px_28px_rgba(79,70,229,0.24)] hover:-translate-y-0.5 active:translate-y-0 shadow-md border-0',
-    secondary: 'bg-white/90 dark:bg-background-secondary border border-indigo-100 dark:border-border-primary text-gray-800 dark:text-foreground-primary hover:bg-indigo-50/80 dark:hover:bg-background-hover hover:border-indigo-200',
-    ghost: 'bg-transparent text-gray-700 dark:text-foreground-secondary hover:bg-indigo-50/70 dark:hover:bg-background-secondary hover:text-indigo-600 dark:hover:text-indigo-300',
-  };
-  
-  const sizes = {
-    sm: 'h-8 px-3 text-sm',
-    md: 'h-10 px-6 text-base',
-    lg: 'h-12 px-8 text-lg',
-  };
-
-  return (
-    <button
-      className={cn(
-        baseStyles,
-        variants[variant],
-        sizes[size],
-        className
-      )}
-      disabled={disabled || loading}
-      {...props}
-    >
-      {loading && (
-        <svg
-          className="animate-spin -ml-1 mr-2 h-4 w-4"
-          xmlns="http://www.w3.org/2000/svg"
-          fill="none"
-          viewBox="0 0 24 24"
-        >
-          <circle
-            className="opacity-25"
-            cx="12"
-            cy="12"
-            r="10"
-            stroke="currentColor"
-            strokeWidth="4"
-          />
-          <path
-            className="opacity-75"
-            fill="currentColor"
-            d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
-          />
-        </svg>
-      )}
-      {!loading && icon && (
-        <span className={children ? 'mr-2' : ''}>{icon}</span>
-      )}
-      {children}
-    </button>
-  );
-};
-
+Button.displayName = 'Button';
