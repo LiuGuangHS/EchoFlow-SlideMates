@@ -150,6 +150,41 @@ describe('useProjectStore', () => {
     })
   })
 
+  it('keeps persisted pages usable after an outline stream ends without a snapshot', async () => {
+    const store = useProjectStore.getState()
+    const project = projectWithPage('persisted')
+    store.setCurrentProject(project)
+    vi.mocked(generateOutlineStream).mockImplementationOnce(async (_, callbacks) => {
+      callbacks.onPage({ index: 0, title: 'Preview', points: [] })
+      await Promise.resolve()
+      expect(useProjectStore.getState().currentProject?.pages).toEqual(project.pages)
+    })
+
+    await expect(store.generateOutlineStream()).resolves.toEqual({ complete: false, active: true })
+    expect(useProjectStore.getState().currentProject?.pages).toEqual(project.pages)
+    expect(useProjectStore.getState().outlineStreamingProjectIds).toEqual([])
+  })
+
+  it('refreshes a reopened empty project instead of applying the previous visit’s stream', async () => {
+    const store = useProjectStore.getState()
+    const first = { ...projectWithPage('a'), pages: [] }
+    let finish!: () => void
+    vi.mocked(generateOutlineStream).mockImplementationOnce((_, callbacks) => new Promise(resolve => {
+      finish = () => {
+        callbacks.onDone({ total: 1, pages: projectWithPage('stale').pages, complete: true })
+        resolve()
+      }
+    }))
+    store.setCurrentProject(first)
+    const pending = store.generateOutlineStream()
+    store.setCurrentProject(projectWithPage('other'))
+    store.setCurrentProject(first)
+    vi.mocked(getProject).mockResolvedValueOnce({ data: projectWithPage('a') })
+    finish()
+    await pending
+    expect(useProjectStore.getState().currentProject?.pages[0]?.page_id).toBe('a-1')
+  })
+
   it('discards just the deleted page while preserving other pending edits', async () => {
     const store = useProjectStore.getState()
     const project = projectWithPage('kept')

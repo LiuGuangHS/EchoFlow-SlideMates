@@ -22,7 +22,7 @@ export function ExportTasksPanel({ projectId, pages = [], className }: ExportTas
   const visible = projectId ? tasks.filter(task => task.projectId === projectId) : tasks;
   const active = visible.filter(isExportActive);
   const history = visible.filter(task => !isExportActive(task));
-  const latest = history.find(task => task.status === 'COMPLETED');
+  const completedIds = history.filter(task => task.status === 'COMPLETED').map(task => task.id);
 
   useEffect(() => {
     restoreActiveTasks();
@@ -63,7 +63,7 @@ export function ExportTasksPanel({ projectId, pages = [], className }: ExportTas
             </ul>
           </section>
         )}
-        {projectId && <ExportedFiles key={projectId} projectId={projectId} latest={latest?.id} hasTasks={!!visible.length} />}
+        {projectId && <ExportedFiles key={projectId} projectId={projectId} completedIds={completedIds} hasTasks={!!visible.length} />}
         {!projectId && !visible.length && <p className="p-5 text-center text-sm text-foreground-secondary">{t('common.noData')}</p>}
       </Collapsible.Content>
     </Collapsible.Root>

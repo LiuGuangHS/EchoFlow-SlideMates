@@ -30,18 +30,18 @@ export function DownloadButton({ url, filename }: { url: string; filename?: stri
 
 interface ExportedFilesProps {
   projectId: string;
-  latest?: string;
+  completedIds: string[];
   hasTasks: boolean;
 }
 
-export function ExportedFiles({ projectId, latest, hasTasks }: ExportedFilesProps) {
+export function ExportedFiles({ projectId, completedIds, hasTasks }: ExportedFilesProps) {
   const t = useT(exportI18n);
   const { i18n } = useTranslation();
   const { confirm, ConfirmDialog } = useConfirm();
   const [deleting, setDeleting] = useState<string>();
   const [deleteError, setDeleteError] = useState<string>();
   const { data: files = [], isLoading, error, mutate } = useSWR(
-    ['project-exports', projectId, latest],
+    ['project-exports', projectId, completedIds] as const,
     async ([, id]) => (await listExports(id)).data?.files || [],
     { revalidateOnFocus: false, shouldRetryOnError: false }
   );

@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ExportTasksPanel } from '@/components/shared/ExportTasksPanel';
@@ -29,6 +29,28 @@ describe('ExportTasksPanel', () => {
       resumeTask: originalResumeTask,
       restoreActiveTasks: originalRestoreActiveTasks,
     });
+  });
+
+  it('refreshes saved files when an earlier task finishes after the newest one', async () => {
+    const projectId = 'out-of-order';
+    const createdAt = new Date().toISOString();
+    useExportTasksStore.setState({
+      restoreActiveTasks: vi.fn(),
+      tasks: [
+        { id: 'b', taskId: 'b', type: 'pdf', status: 'COMPLETED', createdAt, projectId },
+        { id: 'a', taskId: 'a', type: 'editable-pptx', status: 'PROCESSING', createdAt, projectId },
+      ],
+    });
+    const pdf = { filename: 'newer.pdf', type: 'pdf', size: 100, modified_at: createdAt, download_url: '/newer.pdf' };
+    const pptx = { ...pdf, type: 'pptx', filename: 'earlier.pptx', download_url: '/earlier.pptx' };
+    mockListExports.mockResolvedValue({ data: { files: [pdf] } });
+    render(<ExportTasksPanel projectId={projectId} />);
+    expect(await screen.findByTitle('newer.pdf')).toBeVisible();
+
+    mockListExports.mockResolvedValue({ data: { files: [pptx, pdf] } });
+    act(() => useExportTasksStore.getState().updateTask('a', { status: 'COMPLETED' }));
+    expect(await screen.findByTitle('earlier.pptx')).toBeVisible();
+    expect(screen.getByTitle('newer.pdf')).toBeVisible();
   });
 
   it('shows saved progress and allows an explicitly failed export to resume', async () => {

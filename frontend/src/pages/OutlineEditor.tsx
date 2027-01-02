@@ -52,12 +52,19 @@ function OutlineWorkspace({ currentProject, projectId, fromHistory }: EditorProj
   const t = useT(labels);
   const { confirm, ConfirmDialog } = useConfirm();
   const { show } = useToast();
-  const { syncProject, saveAllPages, addNewPage, generateOutlineStream, isGlobalLoading, outlineStreamingProjectIds } = useProjectStore();
+  const {
+    syncProject, saveAllPages, addNewPage, generateOutlineStream, isGlobalLoading,
+    outlineStreamingProjectIds, outlinePreviewPages,
+  } = useProjectStore();
   const [refining, setRefining] = useState(false);
   const [saving, setSaving] = useState(false);
-  const started = useRef(false);
   const streaming = outlineStreamingProjectIds.includes(projectId);
-  const { pages, creation_type: type = 'idea' } = currentProject;
+  const started = useRef(streaming);
+  const { creation_type: type = 'idea' } = currentProject;
+  const pages = outlinePreviewPages?.map(page => ({
+    page_id: 'streaming-' + page.index, order_index: page.index,
+    outline_content: { title: page.title, points: page.points }, part: page.part, status: 'DRAFT' as const,
+  })) ?? currentProject.pages;
   const blank = type === 'blank';
   const field = type === 'outline' || type === 'ppt_renovation'
     ? 'outline_text' : type === 'descriptions' ? 'description_text' : 'idea_prompt';
@@ -139,7 +146,7 @@ function OutlineWorkspace({ currentProject, projectId, fromHistory }: EditorProj
             <Button variant="ghost" onClick={save} loading={saving} icon={<Save size={16} />} className="h-9 px-2.5 text-[13px]">
               {t('common.save')}
             </Button>
-            <Button onClick={() => goTo('/project/' + projectId + '/detail')} className="h-9 gap-2 px-3 text-[13px]">
+            <Button disabled={streaming} onClick={() => goTo('/project/' + projectId + '/detail')} className="h-9 gap-2 px-3 text-[13px]">
               {t('common.next')}<ArrowRight size={16} />
             </Button>
           </EditorHeader>
@@ -174,13 +181,13 @@ function OutlineWorkspace({ currentProject, projectId, fromHistory }: EditorProj
                 {t(streaming ? 'generating' : generateLabel)}
               </Button>
             )}
-            <EditorFileMenu project={currentProject} step="outline" />
-            <Button icon={<Plus size={16} />} onClick={() => addNewPage()} className="h-9 px-2.5 text-[13px]">
+            {!streaming && <EditorFileMenu project={currentProject} step="outline" />}
+            <Button disabled={streaming} icon={<Plus size={16} />} onClick={() => addNewPage()} className="h-9 px-2.5 text-[13px]">
               {t('addPage')}
             </Button>
           </>
         )}
-        refine={{ placeholder: t('refine'), onSubmit: refine, onStatusChange: setRefining }}
+        refine={{ placeholder: t('refine'), onSubmit: refine, onStatusChange: setRefining, disabled: streaming }}
       >
         {!pages.length && !streaming
           ? <EmptyPages title={t('noPages')} hint={t(blank ? 'blankHint' : 'hint')} />

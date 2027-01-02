@@ -25,7 +25,7 @@ function SortablePage({ streaming, ...props }: ComponentProps<typeof OutlineCard
       style={{ transform: CSS.Translate.toString(transform), transition }}
       className={cn('relative scroll-mt-36 lg:scroll-mt-24', isDragging && 'z-10 shadow-panel')}
     >
-      <OutlineCard {...props} dragHandleProps={{ ...attributes, ...listeners }} />
+      <OutlineCard {...props} readOnly={streaming} dragHandleProps={{ ...attributes, ...listeners }} />
     </div>
   );
 }

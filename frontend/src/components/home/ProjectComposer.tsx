@@ -154,7 +154,7 @@ export function ProjectComposer({ draft, creation, ratio, setRatio, templateBusy
                 projectId={null} isOpen multiple
                 onClose={() => attachments.setFilePicker(false)}
                 onSelect={attachments.selectFiles}
-                initialSelectedIds={attachments.selectedIds}
+                initialSelection={attachments.files}
               />
             )}
           </Suspense>

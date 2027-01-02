@@ -32,11 +32,12 @@ export const createProjectTemplates: StateCreator<ProjectState, [], [], ProjectT
   const isCurrent = (projectId: string) => get().currentProject?.id === projectId;
 
   async function loadTemplateAssets(projectId: string): Promise<TemplateAsset[]> {
-    if (!isCurrent(projectId)) return [];
+    const { isCurrentProject } = get();
+    if (!isCurrentProject(projectId)) return [];
     const request = ++libraryRequest;
     const before = get().templateAssets;
     const { data } = await api.listTemplateAssets(projectId);
-    if (!isCurrent(projectId) || request !== libraryRequest) return [];
+    if (!isCurrentProject(projectId) || request !== libraryRequest) return [];
     // A mutation completed during the read. Get the new list, including the retained PDFs.
     if (before !== get().templateAssets) return loadTemplateAssets(projectId);
     if (!data?.assets) throw new Error(t('failed'));
@@ -123,10 +124,19 @@ export const createProjectTemplates: StateCreator<ProjectState, [], [], ProjectT
     },
 
     async updateTemplateAsset(projectId, assetId, patch) {
+      const { isCurrentProject } = get();
       const { data } = await api.updateTemplateAsset(projectId, assetId, patch);
-      if (!data?.asset) throw new Error(t('failed'));
-      if (isCurrent(projectId)) {
-        set(state => ({ templateAssets: state.templateAssets.map(asset => asset.id === assetId ? data.asset : asset) }));
+      if (!data?.asset || data.asset.id !== assetId) throw new Error(t('failed'));
+      if (isCurrentProject(projectId)) {
+        // A rename receipt may predate a new analysis. Apply only the fields saved by this PATCH.
+        const fields: Partial<TemplateAsset> = {};
+        for (const key of Object.keys(patch) as (keyof typeof patch)[]) {
+          Object.assign(fields, { [key]: data.asset[key] });
+        }
+        if ('analysis_json' in patch) fields.user_edited_analysis = data.asset.user_edited_analysis;
+        set(state => ({
+          templateAssets: state.templateAssets.map(asset => asset.id === assetId ? { ...asset, ...fields } : asset),
+        }));
       }
       return data.asset;
     },

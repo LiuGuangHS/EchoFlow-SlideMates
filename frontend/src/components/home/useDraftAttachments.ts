@@ -1,4 +1,4 @@
-import { useMemo, useState, type Dispatch, type SetStateAction } from 'react';
+import { useState, type Dispatch, type SetStateAction } from 'react';
 import { isAxiosError } from 'axios';
 import { uploadReferenceFile, type ReferenceFile } from '@/api/endpoints';
 import { useMarkdownAttachments } from '@/components/shared/useMarkdownAttachments';
@@ -28,7 +28,6 @@ export function useDraftAttachments(setContent: Dispatch<SetStateAction<string>>
   const [files, setFiles] = useState<ReferenceFile[]>([]);
   const [uploadingDocs, setUploadingDocs] = useState(false);
   const [filePicker, setFilePicker] = useState(false);
-  const selectedIds = useMemo(() => files.map(file => file.id), [files]);
   const images = useMarkdownAttachments({ setContent, onDocumentFiles: addDocuments });
 
   function mergeFiles(selected: ReferenceFile[]) {
@@ -93,7 +92,7 @@ export function useDraftAttachments(setContent: Dispatch<SetStateAction<string>>
   }
 
   return {
-    files, selectedIds, filePicker, setFilePicker, addDocuments, updateFile,
+    files, filePicker, setFilePicker, addDocuments, updateFile,
     editorProps: images.editorProps, materialPicker: images.picker,
     removeFile: (id: string) => setFiles(previous => previous.filter(file => file.id !== id)),
     selectFiles: (selected: ReferenceFile[]) => {

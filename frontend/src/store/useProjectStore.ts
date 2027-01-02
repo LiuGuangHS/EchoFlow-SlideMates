@@ -112,11 +112,13 @@ export interface ProjectState extends ImageTasks, ProjectTemplates {
   isOutlineStreaming: boolean;
   // 正在流式生成大纲的项目。任务仍可在后台完成，但只能更新自己的项目。
   outlineStreamingProjectIds: string[];
+  outlinePreviewPages: api.OutlineStreamPage[] | null;
   // 批量生成描述中（流式或并行）
   isGeneratingDescriptions: boolean;
 
   // Actions
   setCurrentProject: (project: Project | null) => void;
+  isCurrentProject: (projectId: string) => boolean;
   setGlobalLoading: (loading: boolean) => void;
   setError: (error: string | null) => void;
   
@@ -151,6 +153,15 @@ export interface ProjectState extends ImageTasks, ProjectTemplates {
 export const useProjectStore = create<ProjectState>((set, get, store) => {
   let projectRequest: { id: string; signal?: AbortSignal } | undefined;
   const descriptionBatches = new Set<string>();
+  // Same-project refreshes keep the guard. Reopening a project starts a new visit.
+  function projectGuard() {
+    function isCurrentProject(id: string) {
+      const state = get();
+      return state.isCurrentProject === isCurrentProject && state.currentProject?.id === id;
+    }
+    return isCurrentProject;
+  }
+
   const pageEdits = createPageEdits(
     (projectId, saving, failed) => {
       const { currentProject, isSavingPages, pageSaveFailed } = get();
@@ -172,6 +183,7 @@ export const useProjectStore = create<ProjectState>((set, get, store) => {
   return {
   // 初始状态
   currentProject: null,
+  isCurrentProject: projectGuard(),
   isGlobalLoading: false,
   isSavingPages: false,
   pageSaveFailed: false,
@@ -181,6 +193,7 @@ export const useProjectStore = create<ProjectState>((set, get, store) => {
   ...createImageTasks(set, get, store),
   isOutlineStreaming: false,
   outlineStreamingProjectIds: [],
+  outlinePreviewPages: null,
   isGeneratingDescriptions: false,
   ...createProjectTemplates(set, get, store),
 
@@ -195,7 +208,8 @@ export const useProjectStore = create<ProjectState>((set, get, store) => {
     }
     projectRequest = undefined;
     set({
-      currentProject: next, templateAssets: [], retainedTemplatePdfs: [],
+      currentProject: next, isCurrentProject: projectGuard(),
+      templateAssets: [], retainedTemplatePdfs: [], outlinePreviewPages: null,
       pageGeneratingTasks: {}, warningMessage: null,
       isGeneratingDescriptions: !!projectId && descriptionBatches.has(projectId),
       ...pageEdits.status(projectId),
@@ -606,41 +620,25 @@ export const useProjectStore = create<ProjectState>((set, get, store) => {
         return {
           outlineStreamingProjectIds,
           isOutlineStreaming: outlineStreamingProjectIds.length > 0,
+          ...(state.currentProject?.id === projectId && { outlinePreviewPages: null }),
         };
       });
     };
-    const isViewingTargetProject = () => get().currentProject?.id === projectId;
+    const { isCurrentProject } = get();
+    const isViewingTargetProject = () => isCurrentProject(projectId);
 
     set((state) => ({
       outlineStreamingProjectIds: [...state.outlineStreamingProjectIds, projectId],
       isOutlineStreaming: true,
+      outlinePreviewPages: [],
       error: null,
     }));
 
-    // Clear existing pages for fresh streaming display
-    set((state) => ({
-      currentProject: state.currentProject?.id === projectId
-        ? { ...state.currentProject, pages: [] }
-        : state.currentProject,
-    }));
-
+    // Preview events have no persisted ID. Only a terminal snapshot can replace editable pages.
     let result: Parameters<api.OutlineStreamCallbacks['onDone']>[0] | undefined;
     const renderer = createStreamRenderer<api.OutlineStreamPage>(150, page => {
-      const project = get().currentProject;
-      if (project?.id !== projectId) return;
-      const tempId = 'streaming-' + page.index;
-      const preview: Project['pages'][number] = {
-        id: tempId,
-        page_id: tempId,
-        order_index: page.index,
-        outline_content: { title: page.title, points: page.points },
-        description_content: page.description_text
-          ? { text: page.description_text, extra_fields: page.extra_fields }
-          : undefined,
-        part: page.part,
-        status: page.description_text ? 'DESCRIPTION_GENERATED' : 'DRAFT',
-      };
-      set({ currentProject: { ...project, pages: [...project.pages, preview] } });
+      const previews = get().outlinePreviewPages;
+      if (previews && isViewingTargetProject()) set({ outlinePreviewPages: [...previews, page] });
     });
 
     try {
@@ -651,13 +649,10 @@ export const useProjectStore = create<ProjectState>((set, get, store) => {
           if (isViewingTargetProject()) set({ error: normalizeErrorMessage(message) });
         },
       }, undefined, lockPageCount);
-      await renderer.finish();
-
-      // Replace temp pages with real persisted pages
       const doneData = result;
       if (doneData) {
         const { currentProject: proj } = get();
-        if (proj?.id === projectId) {
+        if (proj && isViewingTargetProject()) {
           const normalized = normalizeProject({ ...proj, pages: doneData.pages });
           set({ currentProject: normalized });
         }
@@ -676,6 +671,10 @@ export const useProjectStore = create<ProjectState>((set, get, store) => {
       throw error;
     } finally {
       renderer.cancel();
+      const current = get();
+      if (!isViewingTargetProject() && current.isCurrentProject(projectId) && !current.currentProject?.pages.length) {
+        await current.syncProject(projectId);
+      }
       finishStream();
     }
   },
@@ -752,8 +751,6 @@ export const useProjectStore = create<ProjectState>((set, get, store) => {
             if (isCurrent()) set({ error: normalizeErrorMessage(message) });
           },
         }, undefined, detailLevel);
-        await renderer.finish();
-
         const project = get().currentProject;
         if (project?.id !== projectId) return;
         if (result) {

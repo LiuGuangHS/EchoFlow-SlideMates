@@ -11,7 +11,6 @@ export function createStreamRenderer<T>(interval: number, render: (event: T) => 
         await new Promise(resolve => setTimeout(resolve, interval));
       });
     },
-    finish: () => pending,
     cancel() {
       active = false;
     },

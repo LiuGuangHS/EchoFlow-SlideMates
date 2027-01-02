@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useDropzone } from 'react-dropzone';
 import { useSWRConfig } from 'swr';
 import { FileText, Loader2, Trash2, Upload } from 'lucide-react';
@@ -60,11 +60,11 @@ interface ReferenceFileSelectorProps {
   onSelect: (files: ReferenceFile[]) => void;
   multiple?: boolean; // 是否支持多选
   maxSelection?: number; // 最大选择数量
-  initialSelectedIds?: string[]; // 初始已选择的文件ID列表
+  initialSelection?: ReferenceFile[];
 }
 
 function ReferencePicker({
-  projectId, onClose, onSelect, multiple = true, maxSelection, initialSelectedIds = [],
+  projectId, onClose, onSelect, multiple = true, maxSelection, initialSelection,
 }: ReferenceFileSelectorProps) {
   const t = useT(referenceFileSelectorI18n);
   const { show } = useToast();
@@ -73,23 +73,16 @@ function ReferencePicker({
   const [uploading, setUploading] = useState(false);
   const [deleting, setDeleting] = useState<string>();
   const [submitting, setSubmitting] = useState(false);
-  const { selected, toggle, setAll, chosen, remove: deselect, clear } = useLibrarySelection<ReferenceFile>({
-    multiple, maxSelection,
+  const { selected, toggle, chosen, remove: deselect, clear } = useLibrarySelection<ReferenceFile>({
+    multiple, maxSelection, initialSelection,
     onLimit: count => show({ message: t('referenceFile.messages.maxSelection', { count }), type: 'info' }),
   });
-  const [initialized, setInitialized] = useState(false);
   const busy = uploading || submitting || !!deleting;
   const { mutate: updateLists } = useSWRConfig();
   const { data: files, mutate, isValidating, error } = useReferenceFiles(filter, {
     shouldRetryOnError: false,
     refreshInterval: data => data?.some(file => file.parse_status === 'parsing') ? 2000 : 0,
   });
-
-  useEffect(() => {
-    if (!files || initialized) return;
-    setAll(files.filter(file => initialSelectedIds.includes(file.id)).map(file => [file.id, file]));
-    setInitialized(true);
-  }, [files, initialSelectedIds, initialized, setAll]);
 
   async function confirm() {
     setSubmitting(true);

@@ -47,7 +47,7 @@ export function TemplateSelector({
   const { i18n } = useTranslation();
   const lang = i18n.language?.startsWith('zh') ? 'zh' : 'en';
   const { show } = useToast();
-  const { data: templates = [], error, mutate } = useSWR('user-templates', loadUserTemplates, {
+  const { data: templates = [], error, isValidating, mutate } = useSWR('user-templates', loadUserTemplates, {
     revalidateOnFocus: false,
     shouldRetryOnError: false,
   });
@@ -67,7 +67,10 @@ export function TemplateSelector({
     }
     const { data } = await uploadUserTemplate(file);
     if (!data) throw new Error(t('uploadFailed'));
-    await mutate((current = []) => [data, ...current.filter(item => item.template_id !== data.template_id)], false);
+    // SWR drops a list response overtaken by a mutation. Re-read it after that upload.
+    await mutate((current = []) => [data, ...current.filter(item => item.template_id !== data.template_id)], {
+      revalidate: isValidating || !!error,
+    });
     onSelect({ kind: 'saved', template: data });
     show({ message: t('uploaded'), type: 'success' });
   };

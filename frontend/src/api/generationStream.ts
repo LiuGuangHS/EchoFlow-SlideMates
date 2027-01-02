@@ -28,22 +28,31 @@ export async function streamGeneration<Item, Result>(
   }
 
   const itemEvent = stage === 'outline' ? 'page' : 'description';
-  await response.body
+  const reader = response.body
     .pipeThrough(new TextDecoderStream())
     .pipeThrough(new EventSourceParserStream())
-    .pipeTo(new WritableStream({
-      write({ event, data }) {
-        let payload;
-        try {
-          payload = JSON.parse(data);
-        } catch {
-          // A malformed message must not discard subsequent pages in the stream.
-          return;
-        }
-        if (!payload || typeof payload !== 'object') return;
-        if (event === itemEvent) onItem(payload);
-        else if (event === 'done') onDone(payload);
-        else if (event === 'error' && typeof payload.message === 'string') onError(payload.message);
-      },
-    }));
+    .getReader();
+  try {
+    for (let chunk = await reader.read(); !chunk.done; chunk = await reader.read()) {
+      const { event, data } = chunk.value;
+      let payload;
+      try {
+        payload = JSON.parse(data);
+      } catch {
+        // A malformed message must not discard subsequent pages in the stream.
+        continue;
+      }
+      if (!payload || typeof payload !== 'object') continue;
+      if (event === 'done') {
+        onDone(payload);
+        return;
+      }
+      if (event === itemEvent) onItem(payload);
+      else if (event === 'error' && typeof payload.message === 'string') onError(payload.message);
+    }
+  } finally {
+    // A provider can leave the connection open after sending the final snapshot.
+    void reader.cancel().catch(() => undefined);
+    reader.releaseLock();
+  }
 }

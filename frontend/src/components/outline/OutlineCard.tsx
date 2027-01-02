@@ -42,6 +42,7 @@ interface OutlineCardProps {
   isSelected: boolean;
   dragHandleProps?: React.HTMLAttributes<HTMLDivElement>;
   isAiRefining?: boolean;
+  readOnly?: boolean;
 }
 
 export const OutlineCard: React.FC<OutlineCardProps> = ({
@@ -54,6 +55,7 @@ export const OutlineCard: React.FC<OutlineCardProps> = ({
   isSelected,
   dragHandleProps,
   isAiRefining = false,
+  readOnly = false,
 }) => {
   const t = useT(outlineCardI18n);
   const { confirm, ConfirmDialog } = useConfirm();
@@ -75,12 +77,13 @@ export const OutlineCard: React.FC<OutlineCardProps> = ({
   }, [outline.title, outline.points, page.part, isEditing]);
 
   const handleSave = () => {
+    const part = editPart.trim();
     onUpdate({
       outline_content: {
         title: editTitle,
         points: persistedMarkdown(editPoints).split('\n').filter((p) => p.trim()),
       },
-      part: editPart.trim() || undefined,
+      ...(part !== (page.part ?? '') && { part }),
     });
     setIsEditing(false);
   };
@@ -132,6 +135,7 @@ export const OutlineCard: React.FC<OutlineCardProps> = ({
             <div className="ml-auto flex shrink-0 gap-1">
               <button
                 type="button" className="control-square size-8"
+                disabled={readOnly}
                 aria-label={t('common.edit')} title={t('common.edit')}
                 onClick={event => { event.stopPropagation(); setIsEditing(true); }}
               >
@@ -139,6 +143,7 @@ export const OutlineCard: React.FC<OutlineCardProps> = ({
               </button>
               <button
                 type="button" className="control-square size-8 hover:text-red-500"
+                disabled={readOnly}
                 aria-label={t('common.delete')} title={t('common.delete')}
                 onClick={event => {
                   event.stopPropagation();
@@ -172,7 +177,7 @@ export const OutlineCard: React.FC<OutlineCardProps> = ({
           />
           <div className="flex justify-end gap-2">
             <Button size="sm" variant="ghost" onClick={handleCancel} icon={<X size={15} />}>{t('common.cancel')}</Button>
-            <Button size="sm" onClick={handleSave} disabled={isUploading} icon={<Check size={15} />}>{t('common.save')}</Button>
+            <Button size="sm" onClick={handleSave} disabled={readOnly || isUploading} icon={<Check size={15} />}>{t('common.save')}</Button>
           </div>
         </div>
       ) : (

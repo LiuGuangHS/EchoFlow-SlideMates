@@ -18,7 +18,7 @@ async function saveFields(projectId: string, pageId: string, changes: PageEdit) 
     requests.push(api.updatePageNarration(projectId, pageId, changes.narration_text ?? ''));
   }
   if ('part' in changes) {
-    requests.push(api.updatePage(projectId, pageId, { part: changes.part }));
+    requests.push(api.updatePage(projectId, pageId, { part: changes.part ?? '' }));
   }
   if ('template_style_text' in changes) {
     requests.push(api.updatePageTemplate(projectId, pageId, {

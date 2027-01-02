@@ -1,15 +1,18 @@
 import { useMap } from 'usehooks-ts';
 
-interface SelectionOptions {
+interface SelectionOptions<Item> {
   multiple: boolean;
   maxSelection?: number;
+  initialSelection?: Item[];
   onLimit: (limit: number) => void;
 }
 
 export function useLibrarySelection<Item extends { id: string }>({
-  multiple, maxSelection, onLimit,
-}: SelectionOptions) {
-  const [selected, { set, setAll, remove, reset }] = useMap<string, Item>();
+  multiple, maxSelection, onLimit, initialSelection,
+}: SelectionOptions<Item>) {
+  const [selected, { set, setAll, remove, reset }] = useMap<string, Item>(
+    initialSelection?.map(item => [item.id, item])
+  );
 
   function toggle(item: Item) {
     if (!multiple) {

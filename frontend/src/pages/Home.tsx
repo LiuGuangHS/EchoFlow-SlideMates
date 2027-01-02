@@ -96,7 +96,7 @@ export function Home() {
   const [style, setStyle] = useState('');
   const [multi, setMulti] = useState(false);
   const creation = useProjectCreation({
-    ratio, multi, template: textStyle ? null : template, style: textStyle ? style : '',
+    ratio, multi, template: textStyle ? null : template, style,
   }, draft.clear);
 
   return (
